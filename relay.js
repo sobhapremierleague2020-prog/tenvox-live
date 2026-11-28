@@ -54,6 +54,15 @@
     while ((m = re.exec(html))) { try { s += JSON.parse(m[1]); } catch (e) { /* skip */ } }
     return { html, s };
   }
+  function progress(str) {
+    // rough freshness score: highest overs value and total runs mentioned in the live payload
+    let best = 0;
+    const re = /"(?:overs|over|summary_overs)":"?(\d+)\.(\d)/g; let m;
+    while ((m = re.exec(str))) best = Math.max(best, (+m[1]) * 6 + (+m[2]));
+    const r2 = /"(?:total_run|runs|team_score)":"?(\d+)/g; let tot = 0;
+    while ((m = r2.exec(str))) tot = Math.max(tot, +m[1]);
+    return best * 1000 + tot;
+  }
   function grab(s, key) {
     const i = s.indexOf('"' + key + '":');
     if (i < 0) return null;
@@ -198,14 +207,18 @@
   const state = { cycle: 0, running: false, results: {}, lists: null, squads: null, points: null, teams: null, tName: '', tInfo: null, log: [] };
 
   async function refreshFull() {
-    const [past, up, teams, pts] = await Promise.all([
+    const [past, up, past2, teams, pts] = await Promise.all([
       getPage(tPath('matches/past-matches')), getPage(tPath('matches/upcoming-matches')),
+      getPage(tPath('matches/past-matches')).catch(() => null),
       getPage(tPath('teams')), getPage(tPath('point-table')).catch(() => null)
     ]);
     const td = grab(teams.s, 'tournamentDetails');
     const tdd = td && (td.data || td);
     if (tdd) state.tInfo = { id: T.id, name: cleanName(tdd.name || tdd.tournament_name), city: tdd.city_name || '', from: tdd.from_date || tdd.start_date || '', to: tdd.to_date || tdd.end_date || '', logo: media('tournament_logo', tdd.tournament_logo || tdd.logo), cover: media('tournament_cover', tdd.tournament_cover || ''), organizer: cleanName(tdd.organizer_name || '') };
-    const pastList = arr(grab(past.s, 'matches')).map(listMatch);
+    // CricHeroes servers are not always in sync: merge two reads so a stale copy cannot hide a finished match
+    const pastMap = new Map();
+    [past, past2].forEach(pg => pg && arr(grab(pg.s, 'matches')).map(listMatch).forEach(m => pastMap.set(m.id, m)));
+    const pastList = [...pastMap.values()];
     const upList = arr(grab(up.s, 'matches')).map(listMatch);
     if (!state.tName) { const any = arr(grab(past.s, 'matches'))[0] || arr(grab(up.s, 'matches'))[0]; if (any) state.tName = any.tournament_name; }
     state.lists = { pastList, upList, pastHtml: past.html };
@@ -234,12 +247,24 @@
   async function build() {
     const full = state.cycle % FULL_EVERY === 0 || !state.lists;
     if (full) await refreshFull();
-    const livePg = await getPage(tPath('matches/live-matches'));
-    const liveList = arr(grab(livePg.s, 'matches')).map(listMatch);
+    // read the live list 3 times and keep matches seen in at least 2 reads (stale servers return old lists)
+    const reads = [];
+    for (let i = 0; i < 3; i++) { try { reads.push(await getPage(tPath('matches/live-matches') + '?r=' + Date.now() + i)); } catch (e) { log('Live list: ' + e.message); } }
+    if (!reads.length) throw new Error('CricHeroes live list unavailable');
+    const seen = new Map(), count = new Map();
+    reads.forEach(pg => arr(grab(pg.s, 'matches')).map(listMatch).forEach(m => { count.set(m.id, (count.get(m.id) || 0) + 1); seen.set(m.id, m); }));
+    const need = Math.min(2, reads.length);
+    const finished = new Set((state.lists.pastList || []).map(m => m.id));
+    const liveList = [...seen.values()].filter(m => count.get(m.id) >= need && !finished.has(m.id));
+    const livePg = reads.find(pg => liveList.every(m => pg.html.includes(String(m.id)))) || reads[0];
     const live = [];
     for (const m of liveList) {
       try {
-        const pg = await getPage(scorecardPath(livePg.html, m.id, 'live', m));
+        // read the live page twice and keep the more advanced copy
+        const path = scorecardPath(livePg.html, m.id, 'live', m);
+        const p1 = await getPage(path);
+        let pg = p1;
+        try { const p2 = await getPage(path + (path.includes('?') ? '&' : '?') + 'r=' + Date.now()); if (progress(p2.s) > progress(p1.s)) pg = p2; } catch (e) { }
         let sc = null; if (!grab(pg.s, 'scoreCardData') || !arr(grab(pg.s, 'scoreCardData')).length) { try { sc = await getPage(scorecardPath(livePg.html, m.id, 'scorecard', m)); } catch (e) { } }
         live.push(shapeLive(m, pg, sc));
       }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TENVOX Live Relay · Setup</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="assets.js"></script>
+<style>
+body{margin:0;background:#081428;color:#F4F1EA;font:15px/1.6 Poppins,system-ui,sans-serif}
+.w{max-width:680px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 32px Oswald;letter-spacing:.04em;margin:14px 0 4px}h1 b{color:#18C97A}
+.k{color:#B9C6D8}
+ol{padding-left:20px}li{margin:14px 0}
+.bm{display:inline-block;background:#18C97A;color:#081428;font-weight:800;text-decoration:none;padding:10px 18px;border-radius:999px;cursor:grab}
+code,textarea{background:#12284A;border:1px solid #22406e;border-radius:8px;color:#F4F1EA;font:12px ui-monospace,monospace}
+code{padding:2px 6px}textarea{width:100%;height:84px;padding:8px;box-sizing:border-box}
+.box{background:#0F2547;border:1px solid #1f3a66;border-radius:14px;padding:14px 16px;margin:16px 0}
+a{color:#18C97A}
+</style></head><body><div class="w">
+<img id="mk" alt="" style="height:54px">
+<h1><b>TENVOX</b> LIVE RELAY</h1>
+<div class="k">For the TENVOX team only. The relay reads the tournament from CricHeroes in your browser and publishes it to <a href="./">TENVOX Sports Live</a> every 30 seconds.</div>
+
+<div class="box"><b>Step 1 · Add the relay button (once)</b><br>
+Drag this button to your bookmarks bar: <a class="bm" id="bm" href="#">TENVOX Relay</a><br>
+<span class="k" style="font-size:13px">On a phone: copy the code below, add any bookmark, then edit it, name it <b>TENVOX Relay</b> and paste the code as its URL.</span>
+<textarea id="code" readonly></textarea></div>
+
+<div class="box"><b>Step 2 · Create the GitHub token (once)</b>
+<ol>
+<li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a> while signed in as <b>sobhapremierleague2020-prog</b>.</li>
+<li>Name: <code>TENVOX Relay</code> · Expiration: 90 days · Repository access: <b>Only select repositories → tenvox-live</b>.</li>
+<li>Permissions → Repository → <b>Contents: Read and write</b>. Nothing else.</li>
+<li>Generate and copy the token. You paste it into the relay box once; it stays only in that browser.</li>
+</ol></div>
+
+<div class="box"><b>Step 3 · On match day</b>
+<ol>
+<li>On a laptop or phone with steady internet, open the tournament on <b>cricheroes.com</b> (any page of the tournament).</li>
+<li>Tap the <b>TENVOX Relay</b> bookmark. A small TENVOX box appears at the bottom right.</li>
+<li>First time only: paste the token, then press <b>Start relay</b>.</li>
+<li>Keep that tab open (screen on, charger in). The box shows when it last published.</li>
+</ol>
+<span class="k" style="font-size:13px">To run the relay for another tournament, open that tournament's page on CricHeroes and tap the bookmark there.</span></div>
+</div>
+<script>
+document.getElementById('mk').src = window.TVX_MARK || '';
+const code = "javascript:(function(){var s=document.createElement('script');s.src='https://sobhapremierleague2020-prog.github.io/tenvox-live/relay.js?v='+Date.now();document.body.appendChild(s);})();";
+document.getElementById('bm').href = code; document.getElementById('code').value = code;
+document.getElementById('bm').onclick = e => { e.preventDefault(); alert('Drag this button to your bookmarks bar.'); };
+</script>
+</body></html>

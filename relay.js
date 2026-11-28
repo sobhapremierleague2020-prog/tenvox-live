@@ -27,9 +27,27 @@
   const T = tournamentFromUrl();
   const tPath = p => `/tournament/${T.id}/${T.slug}/${p}`;
 
-  async function getPage(path) {
+  let clearing = null;
+  function refreshClearance() {
+    if (clearing) return clearing;
+    clearing = new Promise(async ok => {
+      setStatus && setStatus('Re-verifying with CricHeroes…');
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;left:-10px;bottom:0;border:0';
+      f.src = tPath('matches/live-matches') + '?tvx=' + Date.now();
+      document.body.appendChild(f);
+      for (let i = 0; i < 30; i++) {
+        await sleep(1500);
+        try { const r = await fetch(tPath('about-us'), { cache: 'no-store' }); if (r.ok) break; } catch (e) { }
+      }
+      f.remove(); clearing = null; ok();
+    });
+    return clearing;
+  }
+  async function getPage(path, retried) {
     const r = await fetch(path, { credentials: 'include', cache: 'no-store' });
-    if (!r.ok) throw new Error(`CricHeroes ${r.status} on ${path}`);
+    if ((r.status === 403 || r.status === 503) && !retried) { await refreshClearance(); return getPage(path, true); }
+    if (!r.ok) { if (r.status === 403) showReverify(); throw new Error(`CricHeroes ${r.status} on ${path}`); }
     const html = await r.text();
     const re = /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g;
     let m, s = '';
@@ -54,6 +72,7 @@
     try { return JSON.parse(s.slice(st, j)); } catch (e) { return null; }
   }
   const arr = x => Array.isArray(x) ? x : (x && Array.isArray(x.data) ? x.data : []);
+  const dedupe = sc => { const p = String(sc || '').split('&').map(x => x.trim()).filter(Boolean); return p.length > 1 && p.every(x => x === p[0]) ? p[0] : String(sc || '').trim(); };
 
   // ---------- shaping ----------
   function listMatch(m) {
@@ -61,8 +80,8 @@
       id: m.match_id, status: m.status, round: m.tournament_round_name || '',
       ground: m.ground_name || '', city: m.city_name || '', overs: m.overs,
       start: m.match_start_time, summary: (m.match_summary && m.match_summary.summary) || '',
-      a: { id: m.team_a_id, name: cleanName(m.team_a), logo: media('team_logo', m.team_a_logo), score: m.team_a_summary || '' },
-      b: { id: m.team_b_id, name: cleanName(m.team_b), logo: media('team_logo', m.team_b_logo), score: m.team_b_summary || '' },
+      a: { id: m.team_a_id, name: cleanName(m.team_a), logo: media('team_logo', m.team_a_logo), score: dedupe(m.team_a_summary) },
+      b: { id: m.team_b_id, name: cleanName(m.team_b), logo: media('team_logo', m.team_b_logo), score: dedupe(m.team_b_summary) },
       pomId: m.pom_player_id || null, winner: m.winning_team || ''
     };
   }
@@ -84,20 +103,25 @@
       bowling: arr(x.bowling).map(b => ({ id: b.player_id, name: cleanName(b.name), o: b.overs + (b.balls ? '.' + b.balls : ''), m: b.maidens, r: b.runs, w: b.wickets, eco: b.economy_rate, wd: b.wide, nb: b.noball, dots: b['0s'] }))
     }));
   }
-  function teamFrom(t) { return t ? { id: t.id, name: cleanName(t.name), logo: media('team_logo', t.logo), score: t.summary || '', inns: innSummary(t) } : null; }
+  function teamFrom(t) { if (!t) return null; const inns = innSummary(t); return { id: t.id, name: cleanName(t.name), logo: media('team_logo', t.logo), score: inns.length ? inns.map(i => i.score).join(' & ') : (/yet to bat/i.test(t.summary || '') ? '' : dedupe(t.summary)), inns }; }
   function person(p) { return p ? { id: p.player_id, name: cleanName(p.name), photo: media('user_profile', p.profile_photo), r: p.runs, b: p.balls, f: p['4s'], s: p['6s'], sr: p.strike_rate } : null; }
   function bowler(p) { return p ? { id: p.player_id, name: cleanName(p.name), o: p.overs + (p.balls ? '.' + p.balls : ''), m: p.maidens, r: p.runs, w: p.wickets, eco: p.economy_rate } : null; }
 
-  function shapeLive(base, page) {
+  function shapeLive(base, page, scPage) {
     const mini = (grab(page.s, 'miniScorecard') || {}).data || {};
-    const scd = shapeScorecard(grab(page.s, 'scoreCardData'));
+    let scd = shapeScorecard(grab(page.s, 'scoreCardData'));
+    if (!scd.length && scPage) scd = shapeScorecard(grab(scPage.s, 'scoreCardData'));
     const bats = mini.batsmen || {}; const bowl = mini.bowlers || {};
     const ms = mini.match_summary || {};
     const last = scd[scd.length - 1];
+    const A = teamFrom(mini.team_a) || base.a, B = teamFrom(mini.team_b) || base.b;
+    const maxInn = t => Math.max(0, ...((t && t.inns) || []).map(i => i.inning));
+    let batId = last ? last.teamId : null;
+    if (!batId && A && B) batId = maxInn(B) > maxInn(A) ? B.id : A.id;
     return Object.assign({}, base, {
       status: mini.status || base.status,
-      a: teamFrom(mini.team_a) || base.a, b: teamFrom(mini.team_b) || base.b,
-      battingTeamId: last ? last.teamId : null, inning: mini.current_inning || 1,
+      a: A, b: B,
+      battingTeamId: batId, inning: mini.current_inning || 1,
       summary: ms.summary || base.summary, target: ms.target && ms.target !== '-' ? ms.target : '', rrr: ms.rrr && ms.rrr !== '0.00' ? ms.rrr : '',
       toss: mini.toss_details ? (mini.toss_details.toss_message || mini.toss_details.message || '') : '',
       striker: person(bats.sb), nonStriker: person(bats.nsb),
@@ -208,7 +232,11 @@
     const liveList = arr(grab(livePg.s, 'matches')).map(listMatch);
     const live = [];
     for (const m of liveList) {
-      try { const pg = await getPage(scorecardPath(livePg.html, m.id, 'live', m)); live.push(shapeLive(m, pg)); }
+      try {
+        const pg = await getPage(scorecardPath(livePg.html, m.id, 'live', m));
+        let sc = null; if (!grab(pg.s, 'scoreCardData') || !arr(grab(pg.s, 'scoreCardData')).length) { try { sc = await getPage(scorecardPath(livePg.html, m.id, 'scorecard', m)); } catch (e) { } }
+        live.push(shapeLive(m, pg, sc));
+      }
       catch (e) { live.push(m); log('Live ' + m.id + ': ' + e.message); }
     }
     // a match that just ended: drop its cached result so it is re-read
@@ -250,7 +278,8 @@
 
   // ---------- UI ----------
   function log(msg) { state.log.unshift(new Date().toLocaleTimeString() + ' ' + msg); state.log.length = Math.min(state.log.length, 6); ui.log.textContent = state.log.join('\n'); }
-  function setStatus(t) { ui.status.textContent = t; }
+  function setStatus(t) { if (ui.status) ui.status.textContent = t; }
+  function showReverify() { if (!ui.rv) return; ui.rv.style.display = ''; }
   const ui = {};
   (function build() {
     const box = document.createElement('div');
@@ -273,11 +302,13 @@
         <div class="tok"><input type="password" placeholder="Paste GitHub token (one-time)" autocomplete="off"></div>
         <button>Start relay</button>
         <div class="st">Tournament ${T.id}. Keep this tab open during matches.</div>
+        <button class="rv" style="display:none;background:#FFB020">Re-verify CricHeroes (tap once)</button>
         <pre></pre>
         <div style="margin-top:6px;font-size:11px;color:#7f93b3">Public page: <a href="https://${OWNER}.github.io/${REPO}/" target="_blank">${OWNER}.github.io/${REPO}</a> · <span class="clr" style="cursor:pointer;text-decoration:underline">forget token</span></div>
       </div>`;
     document.body.appendChild(box);
-    ui.box = box; ui.btn = box.querySelector('button'); ui.status = box.querySelector('.st'); ui.log = box.querySelector('pre');
+    ui.box = box; ui.btn = box.querySelector('button'); ui.status = box.querySelector('.st'); ui.log = box.querySelector('pre'); ui.rv = box.querySelector('.rv');
+    ui.rv.onclick = () => { const w = window.open(tPath('matches/live-matches'), 'tvxverify', 'width=480,height=640'); setTimeout(() => { try { w && w.close(); } catch (e) { } ui.rv.style.display = 'none'; }, 20000); };
     const inp = box.querySelector('input'); const tok = box.querySelector('.tok');
     if (localStorage.getItem(TOKEN_KEY)) tok.style.display = 'none';
     ui.btn.onclick = () => {

@@ -242,8 +242,17 @@
     }
     // completed scorecards (fetch once each)
     for (const m of pastList) {
-      if (state.results[m.id]) continue;
-      try { const pg = await getPage(scorecardPath(past.html, m.id, 'scorecard', m)); state.results[m.id] = shapeResult(m, pg); }
+      const have = state.results[m.id];
+      if (have && have.scorecard && have.scorecard.length) continue;   // only cache complete scorecards
+      try {
+        // up to 3 tries: an out-of-date CricHeroes server can return the page without the scorecard
+        for (let t = 0; t < 3; t++) {
+          const pg = await getPage(scorecardPath(past.html, m.id, 'scorecard', m) + (t ? '?r=' + Date.now() : ''));
+          const r = shapeResult(m, pg); state.results[m.id] = r;
+          if (r.scorecard && r.scorecard.length) break;
+          await sleep(600);
+        }
+      }
       catch (e) { log('Scorecard ' + m.id + ': ' + e.message); }
       await sleep(400);
     }

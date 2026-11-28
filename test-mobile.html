@@ -329,7 +329,9 @@ body:not(.admin) .adm{display:none!important}
 @media(max-width:760px){
   .acts{order:2;margin:8px 0 2px}
   .tabs{order:2}
-  .act{padding:6px 12px 6px 6px;font-size:12px}
+  .act{padding:6px 11px 6px 6px;font-size:12px;gap:6px}
+  .act .l,.act em{display:none}
+  .acts{justify-content:space-between}
 }
 </style>
 </head>
@@ -366,9 +368,9 @@ body:not(.admin) .adm{display:none!important}
   <div class="tvxband"><img id="tvx3" alt="TENVOX Sports"><div class="w">TENVOX<small>SPORTS</small></div><p>This live scoreboard, Fest insights and Lahari Legend cards are created and presented by <b>TENVOX Sports</b>.</p></div>
 
   <div class="acts" id="acts">
-    <button class="act no" id="actPledge"><span class="ic">NO</span>Say NO to Drugs · Take the pledge <em id="sixes2"></em></button>
-    <button class="act ab" id="actAbout"><span class="ic"><img id="alogo" alt=""></span>About the Fest</button>
-    <button class="act tv" id="actTvx"><span class="ic"><img id="tvx4" alt=""></span>About TENVOX Sports</button>
+    <button class="act no" id="actPledge"><span class="ic">NO</span>Say NO to Drugs<span class="l"> · Take the pledge</span> <em id="sixes2"></em></button>
+    <button class="act ab" id="actAbout"><span class="ic"><img id="alogo" alt=""></span>About<span class="l"> the</span> Fest</button>
+    <button class="act tv" id="actTvx"><span class="ic"><img id="tvx4" alt=""></span><span class="l">About </span>TENVOX<span class="l"> Sports</span></button>
   </div>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-v="live">● Live</button>

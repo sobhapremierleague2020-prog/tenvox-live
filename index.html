@@ -456,12 +456,13 @@ function insights(m) {
       <div class="meter"><div class="bar"><i class="a" style="width:${pA}%"></i><i class="b" style="width:${100 - pA}%"></i></div>
       <div class="lg2"><span>${tl(A.logo, A.name)}<b style="color:#F7B500">${pA}%</b></span><span><b style="color:#35A9FF">${100 - pA}%</b>${tl(B.logo, B.name)}</span></div></div>
       <div class="note">Based on runs, balls and wickets left, and this Fest's own scoring rate.</div></div>
-    <div class="box"><div class="t">INNINGS DNA <em>${esc(bat.name)}</em></div>
-      <div class="stat3"><div><b>${tot ? Math.round(bRuns / tot * 100) : 0}%</b><small>Runs in boundaries</small></div><div><b>${lb ? Math.round(dots / lb * 100) : 0}%</b><small>Dot balls</small></div><div><b>${bnd ? (bb / bnd).toFixed(1) : '-'}</b><small>Balls per boundary</small></div></div></div>
+    ${cur && bb ? `<div class="box"><div class="t">INNINGS DNA <em>${esc(bat.name)}</em></div>
+      <div class="stat3"><div><b>${tot ? Math.round(bRuns / tot * 100) : 0}%</b><small>Runs in boundaries</small></div><div><b>${lb ? Math.round(dots / lb * 100) : 0}%</b><small>Dot balls</small></div><div><b>${bnd ? (bb / bnd).toFixed(1) : '-'}</b><small>Balls per boundary</small></div></div></div>` : ''}
     ${ovRuns.length ? `<div class="box"><div class="t">MOMENTUM <em>LAST ${ovRuns.length} OVER${ovRuns.length > 1 ? 'S' : ''}</em></div><div class="mom">${ovRuns.map(o => `<i class="${o.w ? 'w' : ''}" style="height:${Math.max(6, o.r / mx * 100)}%"><span>${o.r}</span></i>`).join('')}</div><div class="note">Runs per over. Red bars are overs with a wicket.</div></div>` : ''}
-    <div class="box"><div class="t">TENVOX IMPACT RACE <em>THIS MATCH</em></div>
+    ${top.length ? `<div class="box"><div class="t">TENVOX IMPACT RACE <em>THIS MATCH</em></div>
       ${top.map((p, i) => `<div class="imp"><span class="rk">${i + 1}</span>${ph(photoOf(p.id), p.name)}<div class="n"><b>${esc(p.name)}</b><small>${p.bat ? `${p.bat.r}(${p.bat.b})` : ''}${p.bat && p.bowl ? ' · ' : ''}${p.bowl ? `${p.bowl.w}/${p.bowl.r}` : ''} · ${esc(p.team)}</small></div><div class="v">${p.imp}<small>IMPACT</small></div></div>`).join('')}
-      <div class="note">Batters earn points for runs, boundaries and strike rate. Bowlers earn them for wickets, dot balls and economy.</div></div>
+      <div class="note">Batters earn points for runs, boundaries and strike rate. Bowlers earn them for wickets, dot balls and economy.</div></div>` : ''}
+    ${!top.length ? `<div class="box"><div class="t">BALL-BY-BALL <em>COMING UP</em></div><div class="note" style="font-size:12.5px;color:#C3C8F2">Player-by-player figures appear here when the scorer publishes them on CricHeroes.</div></div>` : ''}
   </div>`;
 }
 function renderLive() {
@@ -557,7 +558,7 @@ function buildMsg() {
   const m = findMatch(S.fs.match); const p = m && playersOf(m).find(q => q.id === +S.fs.player); if (!p) return '';
   const title = ($('#fsTitle').value === '__c' ? ($('#fsTitleC').value || 'Lahari Legend') : $('#fsTitle').value);
   const tt = title.charAt(0) + title.slice(1).toLowerCase();
-  const bits = []; if (p.bat) bits.push(`${p.bat.r}${/not out|^$/i.test(p.bat.out) ? '*' : ''} off ${p.bat.b} balls (${p.bat.f}×4, ${p.bat.s}×6)`); if (p.bowl) bits.push(`${p.bowl.w}/${p.bowl.r} in ${p.bowl.o} overs`);
+  const bits = []; if (p.bat) bits.push(`${p.bat.r}${/not out|^$/i.test(p.bat.out) ? '*' : ''} off ${p.bat.b} balls (${p.bat.f}×4, ${p.bat.s}×6)`); if (p.bowl) bits.push(`${p.bowl.w}/${p.bowl.r} in ${p.bowl.o} over${+p.bowl.o === 1 ? '' : 's'}`);
   const facts = factsFor(p, m).map(f => '⭐ ' + f.charAt(0) + f.slice(1).toLowerCase()).join('\n');
   const note = $('#fsNote').value.trim();
   return `🏆 ${tt}: ${p.name} (${p.team})\n🏏 ${bits.join(' · ')}\n${facts ? facts + '\n' : ''}${note ? '“' + note + '”\n' : ''}\n${m.a.name} vs ${m.b.name}${m.summary ? ' – ' + m.summary : ''}\nUnited Cousins Cricket Fest Season 2 · Say NO to Drugs 🚭 ക്രിക്കറ്റ് ആണ് ലഹരി\n\n📊 Full scorecard on TENVOX Sports Live:\n${matchLink(m.id)}\n\n#TENVOXSports #LahariLegend #SayNoToDrugs`;
@@ -571,7 +572,7 @@ function openCard(mid, pid) {
 }
 const imgCache = {};
 const loadImg = (src, cors) => !src ? Promise.resolve(null) : (imgCache[src] = imgCache[src] || new Promise(ok => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }));
-const proxied = (u, w = 760) => u ? 'https://wsrv.nl/?url=' + encodeURIComponent(u.replace(/^https?:\/\//, '')) + `&w=${w}&h=${w}&fit=cover&a=attention&output=png` : '';
+const proxied = (u, w = 760) => u ? 'https://wsrv.nl/?url=' + encodeURIComponent(/^https?:/.test(u) ? u.replace(/^http:/, 'https:') : 'https://' + u) + `&w=${w}&h=${w}&fit=cover&a=attention&output=png` : '';
 let drawSeq = 0;
 function festPlayers() {
   const P = new Map();

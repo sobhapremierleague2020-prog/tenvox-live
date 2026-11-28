@@ -9,4 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm i puppeteer@23 --no-save
-      - run: node tools/probe-ticker.js https://webticker.cricheroes.com/midnight-fire/28348773/
+      - run: node tools/probe-ticker.js 28348773 28346608

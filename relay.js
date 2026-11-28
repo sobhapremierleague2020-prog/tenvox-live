@@ -15,7 +15,25 @@
   const DEFAULT_TOURNAMENT = { id: '2236309', slug: 'united-cousins-cricket-fest-season-2' };
 
   // ---------- helpers ----------
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Chrome throttles timers in background tabs (to once a minute after ~5 min hidden). Timers inside a
+  // Web Worker are not throttled that way, so waits run on a tiny worker clock when the page allows it.
+  let tick = null, tickId = 0; const tickWait = {};
+  try {
+    const src = 'onmessage=e=>setTimeout(()=>postMessage(e.data.id),e.data.ms)';
+    tick = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    tick.onmessage = e => { const f = tickWait[e.data]; delete tickWait[e.data]; f && f(); };
+  } catch (e) { tick = null; }
+  const sleep = ms => new Promise(r => {
+    if (!tick) return setTimeout(r, ms);
+    const id = ++tickId; tickWait[id] = r; tick.postMessage({ id, ms });
+    setTimeout(() => { if (tickWait[id]) { delete tickWait[id]; r(); } }, ms + 120000); // safety net
+  });
+  // every network call gives up after 25 s instead of hanging the relay
+  const tfetch = (url, opt = {}) => {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), 25000);
+    sleep(25000).then(() => c.abort());
+    return fetch(url, Object.assign({}, opt, { signal: c.signal })).finally(() => clearTimeout(t));
+  };
   const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const media = (folder, f) => !f ? '' : /^https?:/.test(f) ? f.split('?')[0] : `https://media.cricheroes.in/${folder}/${f}`;
   const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim();
@@ -38,14 +56,14 @@
       document.body.appendChild(f);
       for (let i = 0; i < 30; i++) {
         await sleep(1500);
-        try { const r = await fetch(tPath('about-us'), { cache: 'no-store' }); if (r.ok) break; } catch (e) { }
+        try { const r = await tfetch(tPath('about-us'), { cache: 'no-store' }); if (r.ok) break; } catch (e) { }
       }
       f.remove(); clearing = null; ok();
     });
     return clearing;
   }
   async function getPage(path, retried) {
-    const r = await fetch(path, { credentials: 'include', cache: 'no-store' });
+    const r = await tfetch(path, { credentials: 'include', cache: 'no-store' });
     if ((r.status === 403 || r.status === 503) && !retried) { await refreshClearance(); return getPage(path, true); }
     if (!r.ok) { if (r.status === 403) showReverify(); throw new Error(`CricHeroes ${r.status} on ${path}`); }
     const html = await r.text();
@@ -174,7 +192,7 @@
   const lastBody = {};
   async function gh(method, path, body) {
     const token = localStorage.getItem(TOKEN_KEY);
-    const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}${path}`, {
+    const r = await tfetch(`https://api.github.com/repos/${OWNER}/${REPO}${path}`, {
       method, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
       body: body ? JSON.stringify(body) : undefined
     });
@@ -319,9 +337,11 @@
     try { await ensureBranch(); } catch (e) { log(e.message); setStatus('Could not reach GitHub – check the token'); stop(); return; }
     while (state.running) {
       const t0 = Date.now();
-      try { await cycle(); } catch (e) { log(e.message); setStatus('Retrying… ' + e.message); }
+      // watchdog: a cycle that is still going after 3 minutes is abandoned and the next one starts
+      try { await Promise.race([cycle(), sleep(180000).then(() => { throw new Error('update took too long, starting over'); })]); }
+      catch (e) { log(e.message); setStatus('Retrying… ' + e.message); }
       const wait = Math.max(5000, LIVE_EVERY * 1000 - (Date.now() - t0));
-      for (let w = 0; w < wait && state.running; w += 1000) await sleep(1000);
+      await sleep(wait);
     }
   }
   function stop() { state.running = false; ui.btn.textContent = 'Start relay'; }

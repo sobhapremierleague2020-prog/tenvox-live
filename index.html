@@ -334,11 +334,20 @@ function setLogos(lg, cv) {
 }
 
 async function getJSON(name) { const r = await fetch(DATA + name + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
+// The relay also writes each update to a fresh 30-second "slot" file, which the raw-file cache has never seen.
+async function getLive() {
+  const b = Math.floor(Date.now() / 30000);
+  let best = null;
+  for (let k = 1; k <= 4 && !best; k++) { try { best = await getJSON('slot/' + (b - k) + '.json'); } catch (e) { } }
+  try { const L = await getJSON('live.json'); if (!best || new Date(L.updated) > new Date(best.updated)) best = L; } catch (e) { if (!best) throw e; }
+  return best;
+}
+async function getResults(rev) { try { return await getJSON('res/' + rev + '.json'); } catch (e) { return getJSON('results.json'); } }
 async function load() {
   clearTimeout(timer);
   try {
-    const L = await getJSON('live.json'); live = L;
-    if (!res || L.resultsRev !== resRev) { res = await getJSON('results.json'); resRev = L.resultsRev; }
+    const L = await getLive(); if (live && live.updated && new Date(L.updated) < new Date(live.updated)) { timer = setTimeout(load, POLL_LIVE); return; } live = L;
+    if (!res || L.resultsRev !== resRev) { res = await getResults(L.resultsRev); resRev = L.resultsRev; }
     render();
     const mq = new URLSearchParams(location.search).get('match'); if (mq && !load._opened && findMatch(mq)) { load._opened = 1; openScorecard(mq); }
   } catch (e) { if (!live) renderWaiting(); }

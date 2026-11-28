@@ -287,9 +287,14 @@
 
   async function cycle() {
     const { liveObj, resultsObj, live, results } = await build();
-    const pushedR = await publish('data/results.json', Object.assign({ updated: liveObj.updated }, resultsObj));
+    const resFull = Object.assign({ updated: liveObj.updated }, resultsObj);
+    const pushedR = await publish('data/results.json', resFull);
+    // GitHub's raw file server caches a path for 5 min, so fresh copies also go to never-seen-before paths:
+    // results by content hash, live data by 30-second time slot. Viewers read those first.
+    if (pushedR || !state.resPushed) { await publish(`data/res/${liveObj.resultsRev}.json`, resFull, true); state.resPushed = true; }
     // live.json is re-published at least every 2nd cycle as a heartbeat
     const pushedL = await publish('data/live.json', liveObj, live.length > 0 || state.cycle % 2 === 0);
+    if (pushedL || live.length) await publish(`data/slot/${Math.floor(Date.now() / 30000)}.json`, liveObj, true);
     state.cycle++;
     setStatus(`${live.length ? '● LIVE ' + live.map(l => l.a.name + ' v ' + l.b.name).join(', ') : 'No live match'} · ${results.length} results · ${pushedL || pushedR ? 'published' : 'no change'} ${new Date().toLocaleTimeString()}`);
   }

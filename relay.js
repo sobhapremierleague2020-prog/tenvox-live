@@ -84,10 +84,12 @@
   const dedupe = sc => { const p = String(sc || '').split('&').map(x => x.trim()).filter(Boolean); return p.length > 1 && p.every(x => x === p[0]) ? p[0] : String(sc || '').trim(); };
 
   // ---------- shaping ----------
+  // CricHeroes creates an empty 0/0 innings for the chasing side before it starts; ignore it when deciding who bats
+  const started = i => i && (String(i.overs || '0') !== '0' || (i.score && !/^0\/0$/.test(String(i.score).trim())) || (i.batting && i.batting.length));
   function listMatch(m) {
     const ms = m.match_summary || {};
     const inA = innSummary({ innings: arr(m.team_a_innings) }), inB = innSummary({ innings: arr(m.team_b_innings) });
-    const maxInn = a => Math.max(0, ...a.map(i => i.inning));
+    const maxInn = a => Math.max(0, ...a.filter(started).map(i => i.inning));
     return {
       id: m.match_id, status: m.status, round: m.tournament_round_name || '',
       ground: m.ground_name || '', city: m.city_name || '', overs: m.overs,
@@ -130,9 +132,12 @@
     const last = scd[scd.length - 1];
     const tA = teamFrom(mini.team_a), tB = teamFrom(mini.team_b);
     const A = tA && tA.inns.length ? tA : base.a, B = tB && tB.inns.length ? tB : base.b;
-    const maxInn = t => Math.max(0, ...((t && t.inns) || []).map(i => i.inning));
-    let batId = last ? last.teamId : (base.battingTeamId || null);
-    if (!batId && A && B) batId = maxInn(B) > maxInn(A) ? B.id : A.id;
+    const maxInn = t => Math.max(0, ...((t && t.inns) || []).filter(started).map(i => i.inning));
+    const lastStarted = [...scd].reverse().find(started);
+    let batId = null;
+    if (A && B && (maxInn(A) || maxInn(B))) batId = maxInn(B) > maxInn(A) ? B.id : A.id;   // live mini data first
+    if (!batId && lastStarted) batId = lastStarted.teamId;
+    if (!batId) batId = base.battingTeamId || null;
     return Object.assign({}, base, {
       status: mini.status || base.status,
       a: A, b: B,

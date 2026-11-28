@@ -285,14 +285,17 @@ body:not(.admin) .adm{display:none!important}
   .pc{padding:8px;gap:8px;border-radius:14px}
   .pc .ph{width:40px;height:40px}
   .pc .n{font-size:12.5px}.pc .r{font-size:24px}.pc .x{font-size:10px}
-  .pc .bat{top:5px;right:7px;font-size:8px}
+  .pc .bat{top:-8px;right:8px;font-size:8px;background:#0a0f4a;padding:1px 6px;border-radius:6px;border:1px solid rgba(247,181,0,.5)}
+  .crease{margin-top:16px}
   .bowl{margin:8px 10px 0}
   .over{margin:10px 10px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.over::-webkit-scrollbar{display:none}
   .ball{flex:none}
   /* insights become a swipe carousel */
   .ins{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -10px;padding:2px 10px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .ins::-webkit-scrollbar{display:none}
-  .ins .box{flex:0 0 86%;scroll-snap-align:center;min-height:170px}
+  .ins{align-items:flex-start}
+  .ins .box{flex:0 0 86%;scroll-snap-align:center}
+  .ah{font-size:10px;letter-spacing:.1em;padding:9px 12px}.ah .tv img{height:14px}
   .dots{display:flex;justify-content:center;gap:6px;margin:8px 0 4px}
   .dots i{width:7px;height:7px;border-radius:4px;background:#2a3392;transition:all .3s}
   .dots i.on{width:20px;background:var(--gold)}

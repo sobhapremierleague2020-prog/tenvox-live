@@ -232,6 +232,85 @@ body:not(.admin) .adm{display:none!important}
 .ah .tv{display:flex;align-items:center;gap:6px;color:#18C97A}.ah .tv img{height:16px}
 .share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#140d00;font-weight:700;padding:10px 16px;border-radius:999px;display:none;z-index:70}
+
+/* ===== Mobile live-first experience ===== */
+.mini{display:none}
+.cele{position:fixed;inset:0;z-index:80;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.cele .bx{position:relative;z-index:1;padding:0 12px;text-align:center;transform:scale(.4);opacity:0;animation:celeIn 2.2s cubic-bezier(.2,1.4,.4,1) forwards}
+.cele .w1{font:400 clamp(84px,26vw,190px)/.9 Anton;letter-spacing:.02em;background:linear-gradient(180deg,#FFF6C9,#F7B500 50%,#FF8A00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 30px rgba(247,181,0,.55))}
+.cele.four .w1{background:linear-gradient(180deg,#E6F6FF,#35A9FF 55%,#2b5bff);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 30px rgba(53,169,255,.6))}
+.cele.wkt .w1{background:linear-gradient(180deg,#FFE3EA,#E63964 55%,#9b1240);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 30px rgba(230,57,100,.6))}
+.cele.mile .w1,.cele.win .w1{font-size:clamp(64px,18vw,150px)}
+.cele .w2{margin-top:10px;font:600 clamp(15px,4.2vw,22px) Oswald;letter-spacing:.14em;color:#fff;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.cele .w3{margin-top:6px;font:600 13px Oswald;letter-spacing:.1em;color:#18C97A;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.cele:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(247,181,0,.3),rgba(5,7,42,.55) 65%);animation:celeBg 2.2s ease forwards}
+.cele.wkt:before{background:radial-gradient(circle at 50% 50%,rgba(230,57,100,.32),rgba(5,7,42,.6) 65%)}
+.cele.four:before{background:radial-gradient(circle at 50% 50%,rgba(53,169,255,.32),rgba(5,7,42,.55) 65%)}
+.cele i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:fall 2.4s linear forwards}
+@keyframes celeIn{0%{transform:scale(.4);opacity:0}14%{transform:scale(1.08);opacity:1}24%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
+@keyframes celeBg{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--r));opacity:.9}}
+.score.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.14);text-shadow:0 0 40px rgba(247,181,0,.9)}100%{transform:scale(1)}}
+.cheer{margin:8px 14px 0;text-align:center;font:600 12.5px Poppins;color:#18C97A;letter-spacing:.02em}
+.dots{display:none}
+@media (prefers-reduced-motion:reduce){.cele i{display:none}.cele .bx{animation-duration:1.4s}.ticker .tk{animation-duration:90s}}
+
+@media(max-width:760px){
+  .wrap{display:flex;flex-direction:column;padding:0 10px 30px}
+  .wrap>*{order:5}
+  .hero{order:1}.tabs{order:2}.view{order:3}.sayno{order:4}.tvxband{order:4}footer{order:9}
+  body:not(.islive) .tabs{order:4}body:not(.islive) .view{order:4}body:not(.islive) .sayno{order:2}body:not(.islive) .tvxband{order:3}
+  /* compact hero while a match is live */
+  body.islive .hero{margin:10px 0 4px;border-radius:18px}
+  body.islive .hero .in{grid-template-columns:auto 1fr;text-align:left;justify-items:start;padding:10px 12px;gap:10px}
+  body.islive .hero .lg{width:46px!important;height:46px!important;border-width:2px}
+  body.islive .hero h1{font-size:26px;margin:2px 0 0}
+  body.islive .hero p,body.islive .hero .k{display:none}
+  body.islive .hero .by{margin-top:5px;padding:3px 9px 3px 5px;font-size:9px}
+  body.islive .hero .by img{height:14px}
+  /* sticky tabs under the top bar */
+  .tabs{position:sticky;top:58px;z-index:25;margin:0 -10px;padding:8px 10px;background:rgba(6,9,48,.9);backdrop-filter:blur(10px)}
+  .tab{padding:9px 14px;font-size:13px}
+  /* arena tuned for phones */
+  .arena{margin:6px 0 12px;border-radius:22px}
+  .face{padding:14px 8px 4px;gap:4px}
+  .side .tl{width:50px;height:50px}
+  .side .nm{font-size:12px}
+  .mid .score{font-size:clamp(64px,21vw,92px)}
+  .mid .ov{font-size:15px}
+  .eq{font-size:15px}
+  .chips{gap:5px}.chip2{font-size:10.5px;padding:5px 9px}
+  .crease{grid-template-columns:1fr 1fr!important;gap:8px;margin:12px 10px 0}
+  .pc{padding:8px;gap:8px;border-radius:14px}
+  .pc .ph{width:40px;height:40px}
+  .pc .n{font-size:12.5px}.pc .r{font-size:24px}.pc .x{font-size:10px}
+  .pc .bat{top:-8px;right:8px;font-size:8px;background:#0a0f4a;padding:1px 6px;border-radius:6px;border:1px solid rgba(247,181,0,.5)}
+  .crease{margin-top:16px}
+  .bowl{margin:8px 10px 0}
+  .over{margin:10px 10px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.over::-webkit-scrollbar{display:none}
+  .ball{flex:none}
+  /* insights become a swipe carousel */
+  .ins{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -10px;padding:2px 10px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .ins::-webkit-scrollbar{display:none}
+  .ins{align-items:flex-start}
+  .ins .box{flex:0 0 86%;scroll-snap-align:center}
+  .ah{font-size:10px;letter-spacing:.1em;padding:9px 12px}.ah .tv img{height:14px}
+  .dots{display:flex;justify-content:center;gap:6px;margin:8px 0 4px}
+  .dots i{width:7px;height:7px;border-radius:4px;background:#2a3392;transition:all .3s}
+  .dots i.on{width:20px;background:var(--gold)}
+  .swipe{display:block;text-align:center;font:600 10px Oswald;letter-spacing:.24em;color:var(--mute);margin:2px 0 6px}
+  /* sticky mini scoreboard in the top bar */
+  .mini{display:flex;align-items:center;gap:8px;max-height:0;overflow:hidden;transition:max-height .35s ease,padding .35s ease;padding:0 12px;background:linear-gradient(90deg,#0B1060,#3a0e3f);border-top:1px solid rgba(247,181,0,.0);cursor:pointer}
+  body.showmini .mini{max-height:46px;padding:7px 12px;border-top-color:rgba(247,181,0,.25)}
+  body.showmini .tabs{top:104px}
+  .mini .d{width:8px;height:8px;border-radius:50%;background:var(--rose);animation:pulse 1.6s infinite;flex:none}
+  .mini .s{font:400 22px/1 Anton;color:#fff;letter-spacing:.02em}.mini .s span{color:var(--gold)}
+  .mini .o{font:500 12px Oswald;color:var(--soft)}
+  .mini .t{flex:1;min-width:0;font:600 11.5px Oswald;letter-spacing:.06em;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+  .sayno{margin-top:4px}
+}
+@media(min-width:761px){.swipe{display:none}}
 </style>
 </head>
 <body>
@@ -241,7 +320,7 @@ body:not(.admin) .adm{display:none!important}
   <a class="tvxtop" href="#" id="tvxTop" title="TENVOX Sports"><img id="tvx0" alt="TENVOX"><b>TENVOX<small>SPORTS</small></b></a>
   <div class="pill" id="pill"><i></i><span>CONNECTING</span></div>
   <button class="ibtn" id="share" title="Share" aria-label="Share"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
-</div></div>
+</div><div class="mini" id="mini"></div></div>
 
 <div class="wrap">
   <div class="hero"><div class="cov" id="cov"></div><div class="in">
@@ -412,7 +491,7 @@ function render() {
   if (T.logo && !/default/.test(T.logo)) setLogos(T.logo, T.cover || FALLBACK_COVER);
   const isLive = live && live.live && live.live.length;
   const fresh = live && Date.now() - new Date(live.updated) < 3 * 60000;
-  $('#pill').classList.toggle('on', !!isLive);
+  $('#pill').classList.toggle('on', !!isLive); document.body.classList.toggle('islive', !!isLive);
   $('#pill span').textContent = isLive ? (fresh ? 'LIVE NOW' : 'LIVE · DELAYED') : 'NO LIVE MATCH';
   $('#upd').textContent = live ? 'Updated ' + new Date(live.updated).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—';
   $('#nr').textContent = res && res.results ? res.results.length : '';
@@ -452,10 +531,11 @@ function insights(m) {
   const { A, B, bat } = sides(m);
   const inn = lastInn(bat) || { score: '0/0', overs: '0' }; const W = winMeter(m, inn);
   const pA = Math.round((bat === A ? W.p : 1 - W.p) * 100);
-  const cur = (m.scorecard || [])[(m.scorecard || []).length - 1];
+  const SC = m.scorecard || [];
+  const cur = [...SC].reverse().find(x => x.teamId === bat.id && (x.batting || []).length) || null;
   const bb = cur ? sum(cur.batting, b => b.b) : 0, bnd = cur ? sum(cur.batting, b => b.f + b.s) : 0;
-  const bRuns = cur ? sum(cur.batting, b => b.f * 4 + b.s * 6) : 0, tot = runsOf(inn.score);
-  const dots = cur ? sum(cur.bowling, b => b.dots) : 0, lb = balls(inn.overs);
+  const bRuns = cur ? sum(cur.batting, b => b.f * 4 + b.s * 6) : 0, tot = cur ? runsOf(cur.score) : 0;
+  const dots = cur ? sum(cur.bowling, b => b.dots) : 0, lb = cur ? balls(cur.overs) : 0;
   const overs = String(m.recent || '').split('|').map(o => o.trim()).filter(Boolean).slice(-6);
   const ovRuns = overs.map(o => ({ r: sum(o.split(/\s+/), b => { const n = parseInt(b, 10); const ex = /wd|nb/i.test(b) ? 1 : 0; return (isNaN(n) ? 0 : n) + ex; }), w: /W/.test(o.replace(/wd/gi, '')) }));
   const mx = Math.max(12, ...ovRuns.map(o => o.r));
@@ -466,7 +546,7 @@ function insights(m) {
       <div class="lg2"><span>${tl(A.logo, A.name)}<b style="color:#F7B500">${pA}%</b></span><span><b style="color:#35A9FF">${100 - pA}%</b>${tl(B.logo, B.name)}</span></div></div>
       <div class="note">Based on runs, balls and wickets left, and this Fest's own scoring rate.</div></div>
     ${cur && bb ? `<div class="box"><div class="t">INNINGS DNA <em>${esc(bat.name)}</em></div>
-      <div class="stat3"><div><b>${tot ? Math.round(bRuns / tot * 100) : 0}%</b><small>Runs in boundaries</small></div><div><b>${lb ? Math.round(dots / lb * 100) : 0}%</b><small>Dot balls</small></div><div><b>${bnd ? (bb / bnd).toFixed(1) : '-'}</b><small>Balls per boundary</small></div></div></div>` : ''}
+      <div class="stat3"><div><b>${tot ? Math.min(100, Math.round(bRuns / tot * 100)) : 0}%</b><small>Runs in boundaries</small></div><div><b>${lb ? Math.min(100, Math.round(dots / lb * 100)) : 0}%</b><small>Dot balls</small></div><div><b>${bnd ? (bb / bnd).toFixed(1) : '-'}</b><small>Balls per boundary</small></div></div></div>` : ''}
     ${ovRuns.length ? `<div class="box"><div class="t">MOMENTUM <em>LAST ${ovRuns.length} OVER${ovRuns.length > 1 ? 'S' : ''}</em></div><div class="mom">${ovRuns.map(o => `<i class="${o.w ? 'w' : ''}" style="height:${Math.max(6, o.r / mx * 100)}%"><span>${o.r}</span></i>`).join('')}</div><div class="note">Runs per over. Red bars are overs with a wicket.</div></div>` : ''}
     ${top.length ? `<div class="box"><div class="t">TENVOX IMPACT RACE <em>THIS MATCH</em></div>
       ${top.map((p, i) => `<div class="imp"><span class="rk">${i + 1}</span>${ph(photoOf(p.id), p.name)}<div class="n"><b>${esc(p.name)}</b><small>${p.bat ? `${p.bat.r}(${p.bat.b})` : ''}${p.bat && p.bowl ? ' · ' : ''}${p.bowl ? `${p.bowl.w}/${p.bowl.r}` : ''} · ${esc(p.team)}</small></div><div class="v">${p.imp}<small>IMPACT</small></div></div>`).join('')}
@@ -483,8 +563,62 @@ function renderLive() {
     const last = res && res.results && res.results[0];
     if (last) h += `<div class="h3">Latest result</div>${resultCard(last)}`;
   }
+  const keep = [...document.querySelectorAll('#v-live .ins')].map(e => e.scrollLeft);
+  const oldScore = ($('#v-live .score') || {}).textContent;
   $('#v-live').innerHTML = h; countdown();
+  document.querySelectorAll('#v-live .ins').forEach((el, i) => {
+    const n = el.children.length; if (keep[i]) el.scrollLeft = keep[i];
+    const d = document.createElement('div'); d.className = 'dots'; d.innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('');
+    const hint = document.createElement('div'); hint.className = 'swipe'; hint.textContent = 'SWIPE FOR TENVOX INSIGHTS →';
+    el.before(hint); el.after(d);
+    const upd = () => { const w = el.firstElementChild ? el.firstElementChild.offsetWidth + 10 : 1; const k = Math.round(el.scrollLeft / w); [...d.children].forEach((x, j) => x.classList.toggle('on', j === k)); };
+    el.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); upd();
+  });
+  const sc = $('#v-live .score'); if (sc && oldScore && oldScore !== sc.textContent) { sc.classList.add('pop'); }
+  miniBar(L[0]); celebrate(L);
 }
+// ---- sticky mini scoreboard (phones) ----
+function miniBar(m) {
+  const el = $('#mini'); if (!m) { el.innerHTML = ''; document.body.classList.remove('showmini'); return; }
+  const { bat } = sides(m); const inn = lastInn(bat) || { score: '0/0', overs: '0' }; const [r, w] = String(inn.score).split('/');
+  const W = winMeter(m, inn); const need = m.target ? +m.target - W.runs : 0;
+  const tag = m.target ? (need > 0 ? `NEED ${need} OFF ${W.left}` : esc(m.summary || '')) : `PROJ ${W.proj}`;
+  el.innerHTML = `<i class="d"></i><span class="s">${esc(r)}<span>/${esc(w || 0)}</span></span><span class="o">${esc(short(bat.name))} · ${esc(inn.overs)} ov</span><span class="t">${tag}</span>`;
+  el.onclick = () => { setTab('live'); const a = $('#v-live .arena'); a && window.scrollTo({ top: a.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); };
+  watchArena();
+}
+const short = n => { const w = clean(n).split(' '); return w.length > 1 ? w.map(x => x[0]).join('').slice(0, 4).toUpperCase() : clean(n).slice(0, 10); };
+function watchArena() {
+  if (watchArena._o) watchArena._o.disconnect();
+  const a = $('#v-live .arena'); if (!a || !('IntersectionObserver' in window)) return;
+  watchArena._o = new IntersectionObserver(([e]) => document.body.classList.toggle('showmini', !e.isIntersecting && e.boundingClientRect.top < 0 && $('#v-live').classList.contains('on')), { threshold: 0, rootMargin: '-60px 0px 0px 0px' });
+  watchArena._o.observe(a);
+}
+// ---- celebrations: SIX / FOUR / WICKET / milestones ----
+const seen = {};
+function celebrate(L) {
+  for (const m of L) {
+    const { bat } = sides(m); const inn = lastInn(bat) || {}; const runs = runsOf(inn.score), wk = +String(inn.score || '0/0').split('/')[1] || 0, bl = balls(inn.overs);
+    const ps = [m.striker, m.nonStriker].filter(Boolean);
+    const sig = { id: m.id, inning: m.target ? 2 : 1, runs, wk, bl, ps: Object.fromEntries(ps.map(p => [p.id, +p.r || 0])), sixes: sum(ps, p => p.s), fours: sum(ps, p => p.f) };
+    const prev = seen[m.id]; seen[m.id] = sig;
+    if (!prev || prev.inning !== sig.inning || document.hidden) continue;
+    const last = String(m.recent || '').trim().split(/\s+/).filter(b => b !== '|').pop() || '';
+    for (const p of ps) { const was = prev.ps[p.id]; if (was != null) for (const mark of [100, 50]) if (was < mark && p.r >= mark) return show('mile', mark === 100 ? 'CENTURY!' : 'FIFTY!', `${clean(p.name)} · ${p.r} off ${p.b}`); }
+    if (wk > prev.wk) return show('wkt', 'WICKET!', m.bowler ? `${clean(m.bowler.name)} strikes` : `${bat.name} ${inn.score}`);
+    if (runs > prev.runs && (/^6/.test(last) || sig.sixes > prev.sixes)) return show('six', 'SIX!', 'One more for a drug-free tomorrow', true);
+    if (runs > prev.runs && (/^4/.test(last) || sig.fours > prev.fours)) return show('four', 'FOUR!', `${bat.name} ${inn.score}`);
+  }
+}
+function show(kind, big, line, six) {
+  const c = document.createElement('div'); c.className = 'cele ' + kind;
+  const cols = kind === 'wkt' ? ['#E63964', '#fff', '#F7B500'] : kind === 'four' ? ['#35A9FF', '#fff', '#F7B500'] : ['#F7B500', '#FF8A00', '#fff', '#18C97A', '#E63964'];
+  const bits = matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : Array.from({ length: kind === 'wkt' ? 24 : 46 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};--dx:${(Math.random() * 120 - 60) | 0}px;--r:${(Math.random() * 720) | 0}deg;animation-delay:${(Math.random() * .5).toFixed(2)}s"></i>`).join('');
+  c.innerHTML = `${bits}<div class="bx"><div class="w1">${esc(big)}</div><div class="w2">${esc(line)}</div>${six ? '<div class="w3">SAY NO TO DRUGS · ക്രിക്കറ്റ് ആണ് ലഹരി</div>' : '<div class="w3">TENVOX SPORTS · LIVE</div>'}</div>`;
+  document.body.appendChild(c); if (navigator.vibrate && kind !== 'four') try { navigator.vibrate(kind === 'wkt' ? [60, 40, 60] : 80); } catch (e) { }
+  setTimeout(() => c.remove(), 2600);
+}
+window.TVX_CELE = show;
 function countdown() {
   const c = document.querySelector('[data-cd]'); if (!c) return;
   const tick = () => { const d = new Date(c.dataset.cd) - Date.now(); if (d <= 0) { c.textContent = 'STARTING SOON'; return; } const hh = Math.floor(d / 3.6e6), mm = Math.floor(d % 3.6e6 / 6e4), ss = Math.floor(d % 6e4 / 1e3); c.textContent = `${hh ? hh + 'H ' : ''}${String(mm).padStart(2, '0')}M ${String(ss).padStart(2, '0')}S`; };
@@ -757,7 +891,86 @@ document.addEventListener('click', e => {
 });
 const shareUrl = () => location.href.split('#')[0];
 $('#share').onclick = async () => { const d = { title: document.title, text: 'Follow United Cousins Cricket Fest live · Say NO to Drugs', url: shareUrl() }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); toast('Link copied'); } } catch (e) { } };
-$('#pledge').onclick = () => { const t = `I say NO to drugs. ക്രിക്കറ്റ് ആണ് ലഹരി 🏏\nDefeat Addiction · Embrace Sports · Reclaim Your Life\nUnited Cousins Cricket Fest live: ${shareUrl()}`; window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); };
+// ---- Say NO to Drugs pledge poster (anyone can make one with their name) ----
+$('#pledge').onclick = () => {
+  let nm = ''; try { nm = localStorage.getItem('ucfest-pledge-name') || ''; } catch (e) { }
+  $('#sheet').innerHTML = `<button class="ibtn x" data-close>✕</button><div class="login" style="max-width:520px;margin:0 auto">
+    <h2 style="margin-bottom:2px">Take the pledge</h2><p class="hint" style="margin-top:0">Type your name to get your own <b>Say NO to Drugs</b> poster to share.</p>
+    <input type="text" id="plName" maxlength="28" placeholder="Your name" value="${esc(nm)}" autocomplete="name">
+    <canvas id="plCv" width="1080" height="1350" style="width:100%;border-radius:14px;margin:10px 0;background:#0B1060"></canvas>
+    <button class="btn g" id="plShare" style="width:100%">📤 Share my pledge</button>
+    <div class="share-row" style="grid-template-columns:1fr"><button class="btn" id="plDl">⬇ Download poster</button></div></div>`;
+  $('#modal').classList.add('on');
+  const inp = $('#plName'); let tmr = null;
+  inp.oninput = () => { clearTimeout(tmr); tmr = setTimeout(drawPledge, 180); };
+  const need = () => { const v = inp.value.trim(); if (!v) { inp.focus(); toast('Type your name first'); return null; } try { localStorage.setItem('ucfest-pledge-name', v); } catch (e) { } return v; };
+  const blob = () => new Promise(ok => $('#plCv').toBlob(ok, 'image/png'));
+  const fname = v => 'Say-NO-to-Drugs-' + v.replace(/[^\wഀ-ൿ]+/g, '-') + '.png';
+  const text = v => `I, ${v}, say NO to drugs. ക്രിക്കറ്റ് ആണ് ലഹരി 🏏\nDefeat Addiction · Embrace Sports · Reclaim Your Life\nTake your pledge at United Cousins Cricket Fest Season 2 – live by TENVOX Sports:\n${shareUrl()}`;
+  $('#plDl').onclick = async () => { const v = need(); if (!v) return; await drawPledge(); const b = await blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname(v); document.body.appendChild(a); a.click(); a.remove(); toast('Poster downloaded'); };
+  $('#plShare').onclick = async () => {
+    const v = need(); if (!v) return; await drawPledge(); const b = await blob(); const f = new File([b], fname(v), { type: 'image/png' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text(v), title: 'I say NO to drugs' }); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname(v); document.body.appendChild(a); a.click(); a.remove();
+      window.open('https://wa.me/?text=' + encodeURIComponent(text(v)), '_blank', 'noopener'); toast('Poster downloaded · attach it in WhatsApp');
+    } catch (e) { if (e && e.name !== 'AbortError') toast('Could not share. Use Download'); }
+  };
+  drawPledge(); if (!nm) setTimeout(() => inp.focus(), 60);
+};
+let plSeq = 0;
+async function drawPledge() {
+  const cv = $('#plCv'); if (!cv) return; const seq = ++plSeq; const x = cv.getContext('2d'); const W = 1080, H = 1350;
+  const name = (($('#plName') || {}).value || '').trim() || 'YOUR NAME';
+  try { await Promise.all(['400 90px Anton', '600 30px Oswald', '500 30px Poppins', 'italic 700 34px "Playfair Display"', '800 30px "Noto Sans Malayalam"'].map(f => document.fonts.load(f, 'ക്രിക്കറ്റ് AB'))); } catch (e) { }
+  const T = (live && live.tournament) || (res && res.tournament) || {};
+  const [logo, cover, mark] = await Promise.all([loadImg(proxied(T.logo || FALLBACK_LOGO, 300), true), loadImg(proxied(T.cover || FALLBACK_COVER, 1080).replace('&h=1080', '&h=1350'), true), loadImg(MARK)]);
+  if (seq !== plSeq) return;
+  // background
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1a0f55'); g.addColorStop(.5, '#0B1060'); g.addColorStop(1, '#5c0f35');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  if (cover) { x.globalAlpha = .16; x.drawImage(cover, 0, 0, W, H); x.globalAlpha = 1; }
+  const glow = (cx, cy, r, c) => { const rg = x.createRadialGradient(cx, cy, 0, cx, cy, r); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H); };
+  glow(W * .85, 140, 520, 'rgba(230,57,100,.35)'); glow(W * .1, 420, 520, 'rgba(255,138,0,.22)'); glow(W / 2, 760, 480, 'rgba(247,181,0,.16)');
+  // rays
+  x.save(); x.translate(W / 2, 760); x.globalAlpha = .07; x.fillStyle = '#F7B500'; for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.beginPath(); x.moveTo(0, 0); x.lineTo(-40, -900); x.lineTo(40, -900); x.fill(); } x.restore(); x.globalAlpha = 1;
+  // gold frame
+  x.strokeStyle = 'rgba(247,181,0,.55)'; x.lineWidth = 4; rr(x, 30, 30, W - 60, H - 60, 34); x.stroke();
+  // header: UC logo + tournament
+  if (logo) { x.save(); x.beginPath(); x.arc(150, 150, 74, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip(); x.drawImage(logo, 76, 76, 148, 148); x.restore(); x.strokeStyle = '#F7B500'; x.lineWidth = 6; x.beginPath(); x.arc(150, 150, 74, 0, Math.PI * 2); x.stroke(); }
+  x.textAlign = 'left'; x.fillStyle = '#F7B500'; x.font = '600 24px Oswald'; spaced(x, 'UNITED COUSINS', 250, 128, 6);
+  x.fillStyle = '#fff'; x.font = '400 54px Anton'; x.fillText('CRICKET FEST SEASON 2', 250, 186);
+  x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '500 22px Poppins'; x.fillText('Telcon Cricket Ground, Akkikavu · 28–29 Nov 2026', 250, 222);
+  // pledge
+  x.textAlign = 'center';
+  x.fillStyle = '#18C97A'; x.font = '600 30px Oswald'; spaced(x, 'MY PLEDGE', W / 2, 340, 14, 'center');
+  x.fillStyle = 'rgba(255,255,255,.85)'; x.font = 'italic 700 44px "Playfair Display"'; x.fillText('I,', W / 2, 410);
+  let fs = 120; const nameU = name.toUpperCase(); x.font = `400 ${fs}px Anton, "Noto Sans Malayalam"`; while (x.measureText(nameU).width > W - 160 && fs > 54) { fs -= 4; x.font = `400 ${fs}px Anton, "Noto Sans Malayalam"`; }
+  const ng = x.createLinearGradient(0, 430, 0, 430 + fs); ng.addColorStop(0, '#FFF6C9'); ng.addColorStop(.55, '#F7B500'); ng.addColorStop(1, '#FF8A00');
+  x.shadowColor = 'rgba(247,181,0,.5)'; x.shadowBlur = 30; x.fillStyle = ng; x.fillText(nameU, W / 2, 420 + fs); x.shadowBlur = 0;
+  const yS = 420 + fs + 70;
+  x.fillStyle = '#fff'; x.font = '400 46px Anton'; spaced(x, 'PROUDLY SAY', W / 2, yS, 8, 'center');
+  // NO badge
+  const cy = yS + 150; x.save(); x.translate(W / 2, cy); x.fillStyle = '#E63964'; x.beginPath(); x.arc(0, 0, 112, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 10; x.beginPath(); x.arc(0, 0, 96, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#fff'; x.font = '400 104px Anton'; x.textBaseline = 'middle'; x.fillText('NO', 0, 8); x.textBaseline = 'alphabetic'; x.restore();
+  x.fillStyle = '#fff'; x.font = '400 84px Anton'; x.fillText('TO DRUGS', W / 2, cy + 210);
+  x.fillStyle = '#F7B500'; x.font = '800 46px "Noto Sans Malayalam"'; x.fillText('ക്രിക്കറ്റ് ആണ് ലഹരി', W / 2, cy + 280);
+  x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '600 26px Oswald'; spaced(x, 'DEFEAT ADDICTION · EMBRACE SPORTS · RECLAIM YOUR LIFE', W / 2, cy + 336, 3, 'center');
+  // sixes line
+  const sx = sum(allMatches(), m => sum(m.scorecard, i => sum(i.batting, b => b.s)));
+  if (sx) { x.fillStyle = '#18C97A'; x.font = '500 24px Poppins'; x.fillText(`${sx} sixes struck at Cricket Fest for a drug-free tomorrow`, W / 2, cy + 384); }
+  // footer: presented by TENVOX
+  const fy = H - 150; x.fillStyle = 'rgba(0,0,0,.28)'; rr(x, 60, fy, W - 120, 96, 22); x.fill();
+  x.strokeStyle = 'rgba(24,201,122,.5)'; x.lineWidth = 2; rr(x, 60, fy, W - 120, 96, 22); x.stroke();
+  x.textAlign = 'left'; x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 18px Oswald'; spaced(x, 'PRESENTED BY', 96, fy + 40, 4);
+  x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '500 20px Poppins'; x.fillText(new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), 96, fy + 72);
+  x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '800 40px Poppins'; x.fillText('TENVOX', W - 96, fy + 54);
+  x.fillStyle = '#18C97A'; x.font = '700 16px Poppins'; spaced(x, 'SPORTS', W - 96, fy + 78, 9, 'right');
+  const tw = (x.font = '800 40px Poppins', x.measureText('TENVOX').width);
+  if (mark) { const mh = 64, mw = mh * mark.width / mark.height; x.drawImage(mark, W - 96 - tw - mw - 14, fy + 16, mw, mh); }
+  x.textAlign = 'left';
+}
 const ADMIN_HASH = '6a5eb14dbf62652c9ebf9de49bbbab7efbc3a36958c6515b6521f7c092fa9212';
 const ADMIN_KEY = 'ucfest-organiser';
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''); }

@@ -311,6 +311,28 @@ body:not(.admin) .adm{display:none!important}
   .sayno{margin-top:4px}
 }
 @media(min-width:761px){.swipe{display:none}}
+
+/* ===== Scoreboard first: banners become buttons ===== */
+.wrap>.hero,.wrap>.sayno,.wrap>.tvxband{display:none!important}
+.acts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px 0 4px;padding:2px 0}
+.acts::-webkit-scrollbar{display:none}
+.act{flex:none;display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px 7px 8px;font:600 12.5px Poppins;cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);white-space:nowrap}
+.act .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:400 11px Anton;flex:none}
+.act.no{background:linear-gradient(90deg,#6b1240,#3a0e3f);border-color:rgba(230,57,100,.6)}
+.act.no .ic{background:#E63964;color:#fff;box-shadow:0 0 0 3px rgba(230,57,100,.25)}
+.act.no em{font-style:normal;font:600 11px Oswald;letter-spacing:.08em;color:#F7B500;margin-left:2px}
+.act.ab .ic{background:#fff;overflow:hidden}.act.ab .ic img{width:100%;height:100%;object-fit:cover}
+.act.tv{background:linear-gradient(90deg,#062a22,#0B1060);border-color:rgba(24,201,122,.5)}.act.tv .ic img{height:20px}
+.insheet .hero,.insheet .sayno,.insheet .tvxband{display:block!important;margin:10px 0}
+.insheet .sayno{display:grid!important}.insheet .tvxband{display:flex!important}
+.sheet .insheet{text-align:left}
+@media(max-width:760px){
+  .acts{order:2;margin:8px 0 2px}
+  .tabs{order:2}
+  .act{padding:5px 9px 5px 5px;font-size:11.5px;gap:6px}.act .ic{width:22px;height:22px;font-size:10px}.acts{gap:6px}
+  .act .l,.act em{display:none}
+  .acts{justify-content:space-between}
+}
 </style>
 </head>
 <body>
@@ -345,6 +367,11 @@ body:not(.admin) .adm{display:none!important}
 
   <div class="tvxband"><img id="tvx3" alt="TENVOX Sports"><div class="w">TENVOX<small>SPORTS</small></div><p>This live scoreboard, Fest insights and Lahari Legend cards are created and presented by <b>TENVOX Sports</b>.</p></div>
 
+  <div class="acts" id="acts">
+    <button class="act no" id="actPledge"><span class="ic">NO</span>Say NO to Drugs<span class="l"> · Take the pledge</span> <em id="sixes2"></em></button>
+    <button class="act ab" id="actAbout"><span class="ic"><img id="alogo" alt=""></span>About<span class="l"> the</span> Fest</button>
+    <button class="act tv" id="actTvx"><span class="ic"><img id="tvx4" alt=""></span><span class="l">About </span>TENVOX<span class="l"> Sports</span></button>
+  </div>
   <nav class="tabs" id="tabs">
     <button class="tab on" data-v="live">● Live</button>
     <button class="tab" data-v="matches">Matches<span class="n" id="nr"></span></button>
@@ -402,13 +429,24 @@ const FALLBACK_COVER = 'https://media.cricheroes.in/tournament_cover/17923933717
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MARK = window.TVX_MARK || '';
-['#tvx0', '#tvx1', '#tvx2', '#tvx3'].forEach(s => $(s).src = MARK);
-$('#tvxTop').onclick = e => { e.preventDefault(); document.querySelector('.tvxband').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+['#tvx0', '#tvx1', '#tvx2', '#tvx3', '#tvx4'].forEach(s => { const el = $(s); if (el) el.src = MARK; });
+$('#tvxTop').onclick = e => { e.preventDefault(); openInfo('tvx'); };
+// banners live in a pop-up sheet so the scoreboard keeps the top of the page
+function openInfo(which) {
+  const pick = which === 'tvx' ? ['.tvxband', '.hero'] : ['.hero', '.sayno', '.tvxband'];
+  const html = pick.map(q => { const el = document.querySelector('.wrap > ' + q); if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('[id]').forEach(n => { if (n.id === 'pledge') n.dataset.pledge = 1; n.removeAttribute('id'); }); return c.outerHTML; }).join('');
+  $('#sheet').innerHTML = `<button class="ibtn x" data-close>✕</button><div class="insheet">${html}</div>`;
+  $('#modal').classList.add('on');
+}
+$('#actAbout').onclick = () => openInfo('about');
+$('#actTvx').onclick = () => openInfo('tvx');
+$('#actPledge').onclick = () => $('#pledge').click();
+document.addEventListener('click', e => { if (e.target.closest('[data-pledge]')) { e.preventDefault(); $('#pledge').click(); } });
 let live = null, res = null, resRev = null, timer = null;
 const S = { fs: { match: null, player: null, photo: null } };
 setLogos(FALLBACK_LOGO, FALLBACK_COVER);
 function setLogos(lg, cv) {
-  $('#tlogo').src = lg; $('#hlogo').src = lg; $('#cov').style.backgroundImage = `url("${cv}")`;
+  $('#tlogo').src = lg; $('#hlogo').src = lg; if ($('#alogo')) $('#alogo').src = lg; $('#cov').style.backgroundImage = `url("${cv}")`;
   let ic = document.querySelector('link[rel=icon]'); if (!ic) { ic = document.createElement('link'); ic.rel = 'icon'; document.head.appendChild(ic); } ic.href = lg;
 }
 
@@ -495,7 +533,8 @@ function render() {
   $('#pill span').textContent = isLive ? (fresh ? 'LIVE NOW' : 'LIVE · DELAYED') : 'NO LIVE MATCH';
   $('#upd').textContent = live ? 'Updated ' + new Date(live.updated).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—';
   $('#nr').textContent = res && res.results ? res.results.length : '';
-  animateNum($('#sixes'), sum(allMatches(), m => sum(m.scorecard, i => sum(i.batting, b => b.s))));
+  const sx = sum(allMatches(), m => sum(m.scorecard, i => sum(i.batting, b => b.s)));
+  animateNum($('#sixes'), sx); $('#sixes2').textContent = sx ? `· ${sx} SIXES` : '';
   renderLive(); renderMatches(); renderStats(); renderTable(); fsFillMatches();
 }
 function animateNum(el, to) { const from = +el.dataset.v || 0; el.dataset.v = to; if (from === to) { el.textContent = to; return; } const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(from + (to - from) * k); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }

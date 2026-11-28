@@ -29,10 +29,10 @@ img{max-width:100%}
 .top{position:sticky;top:0;z-index:30;background:rgba(6,9,48,.86);backdrop-filter:blur(12px);border-bottom:1px solid rgba(247,181,0,.18)}
 .top .in{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px}
 .tlogo{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid var(--gold);flex:none}
-.tt{line-height:1.05;min-width:0}
-.tt b{display:block;font:400 18px Anton;letter-spacing:.04em;color:#fff;white-space:nowrap}
+.tt{line-height:1.05;min-width:0;flex:1;overflow:hidden}
+.tt b{display:block;font:400 18px Anton;letter-spacing:.04em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tt span{font:600 10px Oswald;letter-spacing:.24em;color:var(--gold)}
-.pill{margin-left:auto;display:flex;align-items:center;gap:6px;font:600 11px Oswald;letter-spacing:.14em;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.pill{display:flex;align-items:center;gap:6px;font:600 11px Oswald;letter-spacing:.14em;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
 .pill i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .pill.on{border-color:rgba(230,57,100,.6);color:#fff;background:rgba(230,57,100,.12)}.pill.on i{background:var(--rose);animation:pulse 1.6s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(230,57,100,.7)}70%{box-shadow:0 0 0 9px rgba(230,57,100,0)}100%{box-shadow:0 0 0 0 rgba(230,57,100,0)}}
@@ -219,6 +219,18 @@ body:not(.admin) .adm{display:none!important}
 .cam input{display:none}
 .login{max-width:380px;margin:0 auto;text-align:center}
 .login input{width:100%;background:#0a0f45;border:1px solid #2c3699;color:#FFF6E3;border-radius:12px;padding:12px;font:600 16px Poppins;text-align:center;margin:14px 0 10px}
+.tvxtop{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 6px;border-radius:999px;background:linear-gradient(90deg,rgba(24,201,122,.16),rgba(24,201,122,.04));border:1px solid rgba(24,201,122,.45);text-decoration:none;flex:none}
+.tvxtop img{height:24px}
+.tvxtop b{font:800 13px/1 Poppins;letter-spacing:.08em;color:#fff}
+.tvxtop b small{display:block;font:700 7.5px Poppins;letter-spacing:.42em;color:#18C97A;margin-top:2px}
+@media(max-width:560px){.tt b{font-size:14px}.tt span{display:block;font-size:8px;letter-spacing:.1em;white-space:nowrap}.tlogo{width:36px;height:36px}#share{display:none}.hero .in{padding:16px 14px;gap:8px}.hero .lg{width:72px!important;height:72px!important}.hero p{font-size:12px}.tvxband{padding:10px;gap:10px}.tvxband img{height:34px}.tvxband .w{font-size:18px}.tvxband p{font-size:11.5px}.tvxtop{padding:4px 8px 4px 5px}.tvxtop img{height:20px}.tvxtop b{font-size:11px}.pill span{font-size:10px}}
+.tvxband{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0;padding:12px 16px;border-radius:18px;background:linear-gradient(90deg,#062a22,#0B1060 55%,#062a22);border:1px solid rgba(24,201,122,.45);text-align:center}
+.tvxband img{height:44px}
+.tvxband .w{font:800 22px/1 Poppins;letter-spacing:.1em;color:#fff;text-align:left}
+.tvxband .w small{display:block;font:700 10px Poppins;letter-spacing:.5em;color:#18C97A;margin-top:4px}
+.tvxband p{margin:0;font-size:12.5px;color:#cfe9dd;max-width:420px;text-align:left}
+.ah .tv{display:flex;align-items:center;gap:6px;color:#18C97A}.ah .tv img{height:16px}
+.share-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#140d00;font-weight:700;padding:10px 16px;border-radius:999px;display:none;z-index:70}
 </style>
 </head>
@@ -226,6 +238,7 @@ body:not(.admin) .adm{display:none!important}
 <div class="top"><div class="in">
   <img class="tlogo" id="tlogo" alt="">
   <div class="tt"><b>UNITED COUSINS</b><span>CRICKET FEST · SEASON 2</span></div>
+  <a class="tvxtop" href="#" id="tvxTop" title="TENVOX Sports"><img id="tvx0" alt="TENVOX"><b>TENVOX<small>SPORTS</small></b></a>
   <div class="pill" id="pill"><i></i><span>CONNECTING</span></div>
   <button class="ibtn" id="share" title="Share" aria-label="Share"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
 </div></div>
@@ -250,6 +263,8 @@ body:not(.admin) .adm{display:none!important}
     </div>
     <div class="cnt"><div><b id="sixes">0</b><small>Sixes struck for a<br>drug-free tomorrow</small></div><button class="pl" id="pledge">Share the pledge</button></div>
   </div>
+
+  <div class="tvxband"><img id="tvx3" alt="TENVOX Sports"><div class="w">TENVOX<small>SPORTS</small></div><p>This live scoreboard, Fest insights and Lahari Legend cards are created and presented by <b>TENVOX Sports</b>.</p></div>
 
   <nav class="tabs" id="tabs">
     <button class="tab on" data-v="live">● Live</button>
@@ -280,7 +295,9 @@ body:not(.admin) .adm{display:none!important}
         <div class="fld"><label>Award moment photo</label>
           <div class="cam"><label class="btn g">📷 Take photo<input type="file" id="fsCam" accept="image/*" capture="environment"></label><label class="btn">🖼 From gallery<input type="file" id="fsGal" accept="image/*"></label></div>
           <span class="hint">Photograph the player receiving the award, right from this page. The CricHeroes profile photo goes into the gold medallion. <a href="#" id="fsClr">Remove photo</a></span></div>
-        <div style="display:flex;gap:8px"><button class="btn g" id="fsDl">Download card</button><button class="btn" id="fsShare">Share</button></div>
+        <div class="fld"><label>Share message</label><textarea id="fsMsg" rows="6"></textarea><span class="hint">Goes out with the card. It includes the TENVOX Sports scorecard link for this match. Edit freely. <a href="#" id="fsMsgReset">Reset</a></span></div>
+        <button class="btn g" id="fsShare" style="width:100%">📤 Share card + message</button>
+        <div class="share-row"><button class="btn" id="fsDl">⬇ Download card</button><button class="btn" id="fsCopy">📋 Copy message</button></div>
       </div>
       <div class="prev"><canvas id="fsCanvas" width="1080" height="1350"></canvas></div>
     </div>
@@ -306,7 +323,8 @@ const FALLBACK_COVER = 'https://media.cricheroes.in/tournament_cover/17923933717
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MARK = window.TVX_MARK || '';
-['#tvx1', '#tvx2'].forEach(s => $(s).src = MARK);
+['#tvx0', '#tvx1', '#tvx2', '#tvx3'].forEach(s => $(s).src = MARK);
+$('#tvxTop').onclick = e => { e.preventDefault(); document.querySelector('.tvxband').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 let live = null, res = null, resRev = null, timer = null;
 const S = { fs: { match: null, player: null, photo: null } };
 setLogos(FALLBACK_LOGO, FALLBACK_COVER);
@@ -322,6 +340,7 @@ async function load() {
     const L = await getJSON('live.json'); live = L;
     if (!res || L.resultsRev !== resRev) { res = await getJSON('results.json'); resRev = L.resultsRev; }
     render();
+    const mq = new URLSearchParams(location.search).get('match'); if (mq && !load._opened && findMatch(mq)) { load._opened = 1; openScorecard(mq); }
   } catch (e) { if (!live) renderWaiting(); }
   timer = setTimeout(load, live && live.live && live.live.length ? POLL_LIVE : POLL_IDLE);
 }
@@ -409,7 +428,7 @@ function arena(m) {
   const tick = ['Say NO to Drugs · ക്രിക്കറ്റ് ആണ് ലഹരി', m.toss, m.partnership ? 'Partnership ' + m.partnership : '', m.lastWicket ? 'Last wicket ' + m.lastWicket : '', oi ? `${bowl.name} ${oi.score} (${oi.overs})` : '', m.ground, 'Defeat Addiction · Embrace Sports · Reclaim Your Life', 'Live experience by TENVOX Sports'].filter(Boolean).map(esc).join('<b>✦</b>');
   const side = t => `<div class="side ${bat === t ? 'bat' : ''}">${tl(t.logo, t.name, 'tl')}<div class="nm">${esc(t.name)}</div><div class="sc2">${bat === t ? '<span class="tag">BATTING</span>' : esc((lastInn(t) || {}).score || 'YET TO BAT')}</div></div>`;
   return `<div class="arena"><div class="scr">
-    <div class="ah"><span class="lv"><i></i>LIVE · ${esc(m.round || 'Match')}</span><span>${esc(m.overs)} OVERS · ${m.target ? '2ND INNINGS' : '1ST INNINGS'}</span></div>
+    <div class="ah"><span class="lv"><i></i>LIVE · ${esc(m.round || 'Match')}</span><span class="tv"><img src="${MARK}" alt="">TENVOX ARENA · ${m.target ? '2ND INNS' : '1ST INNS'}</span></div>
     <div class="face">${side(A)}<div class="mid"><div class="score">${esc(r)}<span>/${esc(w || 0)}</span></div><div class="ov"><b>${esc(inn.overs || '0.0')}</b> / ${esc(m.overs)} ov · CRR <b>${esc(inn.rr || '-')}</b></div></div>${side(B)}</div>
     <div class="eq">${esc(eq)}</div>
     <div class="chips">${m.target ? `<span class="chip2">TARGET <b>${esc(m.target)}</b></span><span class="chip2">REQ RR <b>${esc(m.rrr || '-')}</b></span>` : `<span class="chip2">PROJECTED <b>${W.proj}</b></span><span class="chip2">FEST PAR <b>${W.par}</b></span>`}${m.partnership ? `<span class="chip2">P'SHIP <b>${esc(m.partnership)}</b></span>` : ''}<span class="chip2">WKTS LEFT <b>${W.wl}</b></span></div>
@@ -501,10 +520,12 @@ function findMatch(id) { id = +id; return allMatches().find(m => m.id === id); }
 function openScorecard(id) {
   const m = findMatch(id); if (!m) return; const inns = m.scorecard || [];
   $('#sheet').innerHTML = `<button class="ibtn x" data-close>✕</button>
+    <div style="display:flex;align-items:center;gap:8px;font:600 11px Oswald;letter-spacing:.2em;color:#18C97A;margin-bottom:6px"><img src="${MARK}" style="height:20px" alt="">TENVOX SPORTS · MATCH CENTRE</div>
     <div style="font:600 11px Oswald;letter-spacing:.2em;color:#8a90c9">${esc(m.round || '')} · ${esc(fmtTime(m.start))}</div>
     <h2>${esc(m.a.name)} <span style="color:#F7B500">vs</span> ${esc(m.b.name)}</h2>
     <div style="color:#F7B500;font-size:14px;margin-top:4px">${esc(m.summary || '')}</div>
     ${m.pom ? `<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="pom">${ph(m.pom.photo || photoOf(m.pom.id), m.pom.name)}★ Player of the match · ${esc(m.pom.name)}</span><button class="cbtn adm" data-fsp="${m.id}:${m.pom.id}">Make Lahari Legend card</button></div>` : ''}
+    <div style="margin-top:10px"><button class="cbtn" data-share-sc="${m.id}" style="margin:0">🔗 Share scorecard link</button></div>
     ${inns.length ? inns.map(i => `<div class="inn"><h3>${esc(i.team)} <span>${esc(i.score)} <small style="color:#C3C8F2">(${esc(i.overs)})</small></span></h3>
       <table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>
       ${i.batting.map(b => `<tr><td>${esc(b.name)}<button class="cbtn adm" data-fsp="${m.id}:${b.id}" title="Lahari Legend card">★</button><span class="out">${esc(b.out)}</span></td><td><b>${b.r}</b></td><td>${b.b}</td><td>${b.f}</td><td>${b.s}</td><td>${esc(b.sr)}</td></tr>`).join('')}</tbody></table>
@@ -530,6 +551,18 @@ function fsFillPlayers() {
   if (S.fs.player && ps.find(p => p.id === S.fs.player)) sel.value = S.fs.player; else S.fs.player = ps[0] ? ps[0].id : null;
   autoTitle(m); if (document.getElementById('v-cards').classList.contains('on')) drawCard();
 }
+let msgEdited = false;
+function matchLink(id) { return location.origin + location.pathname + '?match=' + id; }
+function buildMsg() {
+  const m = findMatch(S.fs.match); const p = m && playersOf(m).find(q => q.id === +S.fs.player); if (!p) return '';
+  const title = ($('#fsTitle').value === '__c' ? ($('#fsTitleC').value || 'Lahari Legend') : $('#fsTitle').value);
+  const tt = title.charAt(0) + title.slice(1).toLowerCase();
+  const bits = []; if (p.bat) bits.push(`${p.bat.r}${/not out|^$/i.test(p.bat.out) ? '*' : ''} off ${p.bat.b} balls (${p.bat.f}×4, ${p.bat.s}×6)`); if (p.bowl) bits.push(`${p.bowl.w}/${p.bowl.r} in ${p.bowl.o} overs`);
+  const facts = factsFor(p, m).map(f => '⭐ ' + f.charAt(0) + f.slice(1).toLowerCase()).join('\n');
+  const note = $('#fsNote').value.trim();
+  return `🏆 ${tt}: ${p.name} (${p.team})\n🏏 ${bits.join(' · ')}\n${facts ? facts + '\n' : ''}${note ? '“' + note + '”\n' : ''}\n${m.a.name} vs ${m.b.name}${m.summary ? ' – ' + m.summary : ''}\nUnited Cousins Cricket Fest Season 2 · Say NO to Drugs 🚭 ക്രിക്കറ്റ് ആണ് ലഹരി\n\n📊 Full scorecard on TENVOX Sports Live:\n${matchLink(m.id)}\n\n#TENVOXSports #LahariLegend #SayNoToDrugs`;
+}
+function refreshMsg(force) { if (force || !msgEdited) { $('#fsMsg').value = buildMsg(); msgEdited = false; } }
 function autoTitle(m) { if (m && m.pom && m.pom.id === +S.fs.player) $('#fsTitle').value = 'PLAYER OF THE MATCH'; }
 function openCard(mid, pid) {
   closeModal(); const m = findMatch(mid); S.fs.match = +mid;
@@ -660,6 +693,7 @@ async function drawCard() {
   const note = $('#fsNote').value.trim(); x.textAlign = 'center';
   if (note) { x.fillStyle = '#FFF6E3'; x.font = 'italic 700 30px "Playfair Display"'; wrap(x, '“' + note + '”', cx, L.note, W - 180, 36, 'center', award ? 1 : 2); }
   drawFooter(x, W, H, m, mark);
+  refreshMsg();
 }
 function drawFooter(x, W, H, m, mark) {
   const fy = H - 116; const fb = x.createLinearGradient(0, 0, W, 0); fb.addColorStop(0, '#6b1240'); fb.addColorStop(1, '#16208F');
@@ -667,10 +701,13 @@ function drawFooter(x, W, H, m, mark) {
   x.save(); x.translate(96, fy + 40); x.strokeStyle = '#E63964'; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 25, 0, Math.PI * 2); x.stroke(); x.rotate(-Math.PI / 4); x.fillStyle = '#E63964'; x.fillRect(-25, -3, 50, 6); x.restore();
   x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = '400 30px Anton'; x.fillText('SAY NO TO DRUGS', 138, fy + 38);
   x.fillStyle = '#F7B500'; x.font = '800 22px "Noto Sans Malayalam"'; x.fillText('ക്രിക്കറ്റ് ആണ് ലഹരി', 138, fy + 66);
-  x.textAlign = 'right';
-  if (m) { x.fillStyle = '#E6E8FF'; x.font = '500 17px Poppins'; x.fillText(`${m.a.name} ${m.a.score || ''}  v  ${m.b.name} ${m.b.score || ''}`.slice(0, 56), W - 66, fy + 34); }
-  x.fillStyle = '#fff'; x.font = '600 16px Oswald'; spaced(x, 'LIVE BY TENVOX SPORTS', W - 66, fy + 64, 3, 'right');
-  if (mark) { x.font = '600 16px Oswald'; const tw = [...'LIVE BY TENVOX SPORTS'].reduce((a, c) => a + x.measureText(c).width + 3, -3); x.drawImage(mark, W - 66 - tw - 40, fy + 44, 30, 30 * mark.height / mark.width); }
+  // TENVOX Sports block (right)
+  const bx2 = W - 66; x.textAlign = 'right';
+  x.fillStyle = '#18C97A'; x.font = '700 15px Poppins'; spaced(x, 'SPORTS', bx2, fy + 64, 9, 'right');
+  x.fillStyle = '#fff'; x.font = '800 34px Poppins'; x.fillText('TENVOX', bx2, fy + 42);
+  const tw = x.measureText('TENVOX').width;
+  if (mark) { const mh = 56, mw = mh * mark.width / mark.height; x.drawImage(mark, bx2 - tw - mw - 12, fy + 12, mw, mh); }
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '600 12px Oswald'; spaced(x, 'PRESENTED BY', bx2 - tw / 2 - 30, fy + 14, 3, 'center');
   x.textAlign = 'left';
 }
 function spaced(x, t, X, Y, sp, align) { const ch = [...t]; const w = ch.reduce((a, c) => a + x.measureText(c).width + sp, -sp); let s = align === 'right' ? X - w : align === 'center' ? X - w / 2 : X; const ta = x.textAlign; x.textAlign = 'left'; ch.forEach(c => { x.fillText(c, s, Y); s += x.measureText(c).width + sp; }); x.textAlign = ta; }
@@ -679,9 +716,20 @@ function wrap(x, t, X, Y, max, lh, align, maxLines = 3) { const ws = t.split(' '
 const cardBlob = () => new Promise((ok, no) => { try { $('#fsCanvas').toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png'); } catch (e) { no(e); } });
 function cardName() { const m = findMatch(S.fs.match); const p = m && playersOf(m).find(q => q.id === +S.fs.player); return `Lahari_Legend_${(p ? p.name : 'card').replace(/[^a-z0-9]+/gi, '_')}.png`; }
 $('#fsDl').onclick = async () => { try { const b = await cardBlob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = cardName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Lahari Legend card downloaded'); } catch (e) { toast('That photo could not be used. Upload one and try again'); } };
-$('#fsShare').onclick = async () => { try { const b = await cardBlob(); const f = new File([b], cardName(), { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Lahari Legend', text: 'Lahari Legend · United Cousins Cricket Fest · Say NO to Drugs ' + location.href.split('#')[0] }); else $('#fsDl').click(); } catch (e) { } };
-$('#fsMatch').onchange = () => { S.fs.player = null;  fsFillPlayers(); drawCard(); };
-$('#fsPlayer').onchange = e => { S.fs.player = +e.target.value;  autoTitle(findMatch(S.fs.match)); drawCard(); };
+$('#fsShare').onclick = async () => {
+  const text = $('#fsMsg').value || buildMsg();
+  try {
+    const b = await cardBlob(); const f = new File([b], cardName(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.clipboard.writeText(text); } catch (e) { } await navigator.share({ files: [f], text, title: 'Lahari Legend · TENVOX Sports' }); return; }
+    $('#fsDl').click(); try { await navigator.clipboard.writeText(text); } catch (e) { }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); toast('Card downloaded · attach it in WhatsApp');
+  } catch (e) { if (e && e.name !== 'AbortError') toast('Could not share. Use Download + Copy message'); }
+};
+$('#fsCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#fsMsg').value); toast('Message copied'); } catch (e) { $('#fsMsg').select(); document.execCommand('copy'); toast('Message copied'); } };
+$('#fsMsg').oninput = () => { msgEdited = true; };
+$('#fsMsgReset').onclick = e => { e.preventDefault(); refreshMsg(true); };
+$('#fsMatch').onchange = () => { msgEdited = false; S.fs.player = null;  fsFillPlayers(); drawCard(); };
+$('#fsPlayer').onchange = e => { msgEdited = false; S.fs.player = +e.target.value;  autoTitle(findMatch(S.fs.match)); drawCard(); };
 $('#fsTitle').onchange = e => { $('#fsTitleC').style.display = e.target.value === '__c' ? '' : 'none'; drawCard(); };
 $('#fsTitleC').oninput = drawCard; $('#fsNote').oninput = drawCard;
 const takePhoto = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { S.fs.photo = r.result; drawCard(); toast('Award photo added'); }; r.readAsDataURL(f); e.target.value = ''; };
@@ -691,6 +739,7 @@ $('#fsClr').onclick = e => { e.preventDefault(); S.fs.photo = null; drawCard(); 
 function setTab(v) { document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v)); document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); if (v === 'cards') drawCard(); history.replaceState(null, '', v === 'live' ? location.pathname + location.search : '#' + v); }
 $('#tabs').onclick = e => { const t = e.target.closest('.tab'); if (t) setTab(t.dataset.v); };
 document.addEventListener('click', e => {
+  const ss = e.target.closest('[data-share-sc]'); if (ss) { const m = findMatch(ss.dataset.shareSc); const d = { title: `${m.a.name} vs ${m.b.name} · TENVOX Sports`, text: `${m.a.name} vs ${m.b.name}${m.summary ? ' – ' + m.summary : ''}\nFull scorecard on TENVOX Sports Live:`, url: matchLink(m.id) }; (navigator.share ? navigator.share(d) : navigator.clipboard.writeText(d.text + ' ' + d.url).then(() => toast('Link copied'))).catch(() => {}); return; }
   const fsp = e.target.closest('[data-fsp]'); if (fsp) { e.stopPropagation(); const [mid, pid] = fsp.dataset.fsp.split(':'); openCard(mid, pid); return; }
   const fs = e.target.closest('[data-fs]'); if (fs) { openCard(fs.dataset.fs); return; }
   const sc = e.target.closest('[data-sc]'); if (sc) { openScorecard(sc.dataset.sc); return; }

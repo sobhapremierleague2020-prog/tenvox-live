@@ -11,7 +11,7 @@ const puppeteer = require('puppeteer');
       }
     });
     await p.goto(`https://webticker.cricheroes.com/midnight-fire/${id}/`, { waitUntil: 'networkidle2', timeout: 60000 });
-    await new Promise(r => setTimeout(r, 25000));
+    await new Promise(r => setTimeout(r, 8000));
     console.log('=== ID', id, 'TITLE', await p.title());
     for (const [k, v] of Object.entries(hits)) console.log('--', k, '\n', v.slice(0, k.includes('mini') ? 6000 : 300));
     await p.close();

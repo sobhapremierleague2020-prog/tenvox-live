@@ -76,12 +76,17 @@
 
   // ---------- shaping ----------
   function listMatch(m) {
+    const ms = m.match_summary || {};
+    const inA = innSummary({ innings: arr(m.team_a_innings) }), inB = innSummary({ innings: arr(m.team_b_innings) });
+    const maxInn = a => Math.max(0, ...a.map(i => i.inning));
     return {
       id: m.match_id, status: m.status, round: m.tournament_round_name || '',
       ground: m.ground_name || '', city: m.city_name || '', overs: m.overs,
-      start: m.match_start_time, summary: (m.match_summary && m.match_summary.summary) || '',
-      a: { id: m.team_a_id, name: cleanName(m.team_a), logo: media('team_logo', m.team_a_logo), score: dedupe(m.team_a_summary) },
-      b: { id: m.team_b_id, name: cleanName(m.team_b), logo: media('team_logo', m.team_b_logo), score: dedupe(m.team_b_summary) },
+      start: m.match_start_time, summary: ms.summary || '',
+      target: ms.target && ms.target !== '-' ? String(ms.target) : '', rrr: ms.rrr && ms.rrr !== '0.00' ? ms.rrr : '',
+      a: { id: m.team_a_id, name: cleanName(m.team_a), logo: media('team_logo', m.team_a_logo), score: inA.length ? inA.map(i => i.score).join(' & ') : dedupe(m.team_a_summary), inns: inA },
+      b: { id: m.team_b_id, name: cleanName(m.team_b), logo: media('team_logo', m.team_b_logo), score: inB.length ? inB.map(i => i.score).join(' & ') : dedupe(m.team_b_summary), inns: inB },
+      battingTeamId: (inA.length || inB.length) ? (maxInn(inB) > maxInn(inA) ? m.team_b_id : m.team_a_id) : null,
       pomId: m.pom_player_id || null, winner: m.winning_team || ''
     };
   }
@@ -114,15 +119,16 @@
     const bats = mini.batsmen || {}; const bowl = mini.bowlers || {};
     const ms = mini.match_summary || {};
     const last = scd[scd.length - 1];
-    const A = teamFrom(mini.team_a) || base.a, B = teamFrom(mini.team_b) || base.b;
+    const tA = teamFrom(mini.team_a), tB = teamFrom(mini.team_b);
+    const A = tA && tA.inns.length ? tA : base.a, B = tB && tB.inns.length ? tB : base.b;
     const maxInn = t => Math.max(0, ...((t && t.inns) || []).map(i => i.inning));
-    let batId = last ? last.teamId : null;
+    let batId = last ? last.teamId : (base.battingTeamId || null);
     if (!batId && A && B) batId = maxInn(B) > maxInn(A) ? B.id : A.id;
     return Object.assign({}, base, {
       status: mini.status || base.status,
       a: A, b: B,
       battingTeamId: batId, inning: mini.current_inning || 1,
-      summary: ms.summary || base.summary, target: ms.target && ms.target !== '-' ? ms.target : '', rrr: ms.rrr && ms.rrr !== '0.00' ? ms.rrr : '',
+      summary: ms.summary || base.summary, target: ms.target && ms.target !== '-' ? ms.target : base.target, rrr: ms.rrr && ms.rrr !== '0.00' ? ms.rrr : base.rrr,
       toss: mini.toss_details ? (mini.toss_details.toss_message || mini.toss_details.message || '') : '',
       striker: person(bats.sb), nonStriker: person(bats.nsb),
       bowler: bowler(bowl.sb), otherBowler: bowler(bowl.nsb),

@@ -80,6 +80,24 @@
     const last = {}; r.scorecard.forEach(i => { last[i.teamId] = String(i.score || '').trim(); });
     return Object.keys(fin).every(id => last[id] === undefined || last[id] === fin[id]) && Object.keys(last).length >= Object.keys(fin).length;
   }
+  // An out-of-date CricHeroes server can hand back an older copy of a live match.
+  // Published scores only ever move forward: an older copy is ignored and the last good one is kept.
+  function liveKey(x) {
+    let k = 0;
+    [x.a, x.b].forEach(t => ((t && t.inns) || []).forEach(i => {
+      const [o, b] = String(i.overs || '0').split('.'); const balls = (+o || 0) * 6 + (+b || 0);
+      const [r, w] = String(i.score || '0/0').split('/');
+      if (!balls && !(+r) && !(+w)) return;   // the chasing side's empty 0/0 placeholder doesn't count
+      k = Math.max(k, (+i.inning || 1) * 1e6 + balls * 1e3 + (+r || 0) + (+w || 0) * 300);
+    }));
+    return k;
+  }
+  function forwardOnly(x) {
+    state.best = state.best || {};
+    const prev = state.best[x.id], k = liveKey(x);
+    if (prev && k < prev.k) { log('Ignored an older CricHeroes copy of match ' + x.id); return prev.x; }
+    state.best[x.id] = { k, x }; return x;
+  }
   function progress(str) {
     // rough freshness score: highest overs value and total runs mentioned in the live payload
     let best = 0;
@@ -317,9 +335,9 @@
         if (progress(p1.s) < (state.prog[m.id] || 0)) { try { const p2 = await getPage(path + (path.includes('?') ? '&' : '?') + 'r=' + Date.now()); if (progress(p2.s) > progress(p1.s)) pg = p2; } catch (e) { } }
         state.prog[m.id] = Math.max(state.prog[m.id] || 0, progress(pg.s));
         let sc = null; if (!grab(pg.s, 'scoreCardData') || !arr(grab(pg.s, 'scoreCardData')).length) { try { sc = await getPage(scorecardPath(livePg.html, m.id, 'scorecard', m)); } catch (e) { } }
-        live.push(shapeLive(m, pg, sc));
+        live.push(forwardOnly(shapeLive(m, pg, sc)));
       }
-      catch (e) { live.push(m); log('Live ' + m.id + ': ' + e.message); }
+      catch (e) { live.push(forwardOnly(m)); log('Live ' + m.id + ': ' + e.message); }
     }
     // a match that just ended: drop its cached result so it is re-read
     (state.prevLive || []).forEach(id => { if (!liveList.find(m => m.id === id)) { delete state.results[id]; state.cycle = -1; } });

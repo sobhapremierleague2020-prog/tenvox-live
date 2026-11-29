@@ -399,6 +399,38 @@ body:not(.admin) .adm{display:none!important}
 .cele .fin4{margin-top:14px;display:inline-block;font:600 clamp(13px,3.6vw,18px) Poppins;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(247,181,0,.5);border-radius:999px;padding:8px 18px}
 .cele .fin5{margin-top:10px;font:600 12px Oswald;letter-spacing:.2em;color:#C3C8F2}
 @keyframes finIn{0%{transform:scale(.3);opacity:0}10%{transform:scale(1.08);opacity:1}16%{transform:scale(1)}88%{opacity:1}100%{opacity:0}}
+
+/* ===== Match preview (before the first ball) ===== */
+.pv{border-radius:24px;overflow:hidden;border:1.5px solid rgba(247,181,0,.45);background:linear-gradient(160deg,#16208F,#0B1060 55%,#2a0d40);margin:6px 0 14px}
+.pv .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:rgba(0,0,0,.25);font:600 11px Oswald;letter-spacing:.2em;color:#F7B500}
+.pv .hd .tv{display:flex;align-items:center;gap:6px;color:#18C97A}.pv .hd .tv img{height:16px}
+.pv .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:16px 12px 6px;text-align:center}
+.pv .vs .lgx{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#fff;border:3px solid rgba(247,181,0,.6);font:400 20px Anton;color:#0B1060}
+.pv .vs .nm{font:400 18px/1.05 Anton;letter-spacing:.02em;text-transform:uppercase}
+.pv .vs .pos{margin-top:4px;font:600 11px Oswald;letter-spacing:.12em;color:#9FA8E0}
+.pv .vs .mid{font:400 30px Anton;color:#F7B500}
+.pv .when{text-align:center;padding:4px 10px 10px}
+.pv .when .count{font:400 34px Anton;color:#F7B500}
+.pv .when .soon{display:inline-flex;align-items:center;gap:8px;font:600 13px Oswald;letter-spacing:.16em;color:#fff;background:#E63964;border-radius:999px;padding:6px 14px}
+.pv .when .soon i{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.4s infinite}
+.pv .when small{display:block;margin-top:6px;color:#C3C8F2;font:500 12px Poppins}
+.pv .edge{margin:6px 14px 4px}
+.pv .edge .lbl{display:flex;justify-content:space-between;font:600 10px Oswald;letter-spacing:.16em;color:#9FA8E0;margin-bottom:5px}
+.pv .edge .bar{height:12px;border-radius:8px;background:#35A9FF;overflow:hidden}.pv .edge .bar i{display:block;height:100%;background:linear-gradient(90deg,#FF8A00,#F7B500);border-radius:8px 0 0 8px}
+.pv .edge .epc{display:flex;justify-content:space-between;font:400 20px Anton;margin-top:4px}.pv .edge .epc b:first-child{color:#F7B500}.pv .edge .epc b:last-child{color:#35A9FF}
+.pv .cmp{margin:10px 14px 4px;border-radius:16px;background:rgba(255,255,255,.05);padding:4px 12px}
+.pv .cmp .r{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);text-align:center}
+.pv .cmp .r:last-child{border-bottom:0}
+.pv .cmp .r b{font:400 19px Anton;color:#fff}.pv .cmp .r b.up{color:#F7B500}
+.pv .cmp .r span{font:600 10px Oswald;letter-spacing:.14em;color:#9FA8E0}
+.pv .cmp .frm{display:flex;gap:3px;justify-content:center}.pv .cmp .frm i{font:600 10px Oswald;font-style:normal;width:18px;height:18px;border-radius:5px;display:grid;place-items:center;background:#2a3392}.pv .cmp .frm i.W{background:#18C97A;color:#04261a}.pv .cmp .frm i.L{background:#E63964}
+.pv .kp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 14px 14px}
+.pv .kp .col h4{margin:0 0 6px;font:600 10px Oswald;letter-spacing:.16em;color:#9FA8E0;text-align:center}
+.pv .kp .pl{display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:6px}
+.pv .kp .pl .ph{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font:400 14px Anton;background:#0a0f4a;border:2px solid #F7B500}
+.pv .kp .pl.bw .ph{border-color:#35A9FF}.pv .kp .pl.x6 .ph{border-color:#E63964}
+.pv .kp .pl .n{font:600 12px/1.15 Poppins}.pv .kp .pl .t{font:600 10px Oswald;letter-spacing:.08em;color:#F7B500;margin-top:2px}.pv .kp .pl.bw .t{color:#35A9FF}.pv .kp .pl.x6 .t{color:#FF7AA0}
+.pv .foot{padding:0 14px 14px;font:500 11.5px Poppins;color:#9FA8E0;text-align:center}
 </style>
 </head>
 <body>
@@ -668,7 +700,7 @@ function renderLive() {
   if (L.length) h = L.map(m => `<div class="grid2"><div>${arena(m)}</div><div>${insights(m)}</div></div>`).join('');
   else {
     const nx = ((live && live.upcoming) || []).slice().sort((a, b) => new Date(a.start) - new Date(b.start))[0];
-    h = `<div class="empty"><b>NO LIVE MATCH RIGHT NOW</b>${nx ? `Next up · <strong>${esc(nx.a.name)}</strong> vs <strong>${esc(nx.b.name)}</strong><div class="count" data-cd="${esc(nx.start)}"></div>${esc(fmtTime(nx.start))}${nx.ground ? ' · ' + esc(nx.ground) : ''}` : 'See the results, Fest stats and Lahari Legend cards.'}</div>`;
+    h = nx ? previewHTML(nx) : `<div class="empty"><b>NO LIVE MATCH RIGHT NOW</b>See the results, Fest stats and Lahari Legend cards.</div>`;
     const last = res && res.results && res.results[0];
     if (last) h += `<div class="h3">Latest result</div>${resultCard(last)}`;
   }
@@ -766,6 +798,56 @@ const VICES = [
   ['TOBACCO', '<svg class="obj" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 8C18 24 16 52 40 72 64 52 62 24 40 8z" fill="#8B6A2B"/><path d="M40 14v56M40 30l-12-8M40 40l14-9M40 50l-14-8M40 58l12-7" stroke="#D9B26A" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>']
 ];
 const XMARK = d => `<svg class="x" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" style="animation-delay:${d}s"/><line x1="20" y1="20" x2="80" y2="80" style="animation-delay:${d + .12}s"/></svg>`;
+
+// ---- match preview: team comparison and key players until the first ball ----
+function teamStats(id, list) {
+  let inns = 0, runs = 0, bl = 0, six = 0, four = 0, best = 0, wk = 0;
+  list.forEach(m => (m.scorecard || []).forEach(i => {
+    if (i.teamId === id) { inns++; const r = runsOf(i.score); runs += r; bl += balls(i.overs); best = Math.max(best, r); (i.batting || []).forEach(b => { six += +b.s || 0; four += +b.f || 0; }); }
+    else if (m.a.id === id || m.b.id === id) { wk += +String(i.score || '0/0').split('/')[1] || 0; }
+  }));
+  return { inns, avg: inns ? Math.round(runs / inns) : 0, rr: bl ? (runs / bl * 6) : 0, six, four, best, wk };
+}
+function previewHTML(nx) {
+  const done = (res && res.results) || [];
+  const rows = ((res && res.points) || []).flatMap(g => g.rows || []);
+  const rowOf = id => rows.find(r => r.id === id) || null;
+  const posOf = id => { const i = rows.findIndex(r => r.id === id); return i >= 0 ? i + 1 : 0; };
+  const A = nx.a, B = nx.b, SA = teamStats(A.id, done), SB = teamStats(B.id, done), RA = rowOf(A.id), RB = rowOf(B.id);
+  // pre-match edge from Fest form: run rate, wickets taken and points so far (a bit of fun, labelled as such)
+  const sc = (S, R) => 1 + S.rr * 1.2 + (S.inns ? S.wk / S.inns : 0) * .8 + (R ? (+R.w || 0) * 2 + (+R.nrr || 0) * .6 : 0);
+  const ea = Math.max(.05, sc(SA, RA)), eb = Math.max(.05, sc(SB, RB)); let pa = Math.round(ea / (ea + eb) * 100); pa = Math.min(70, Math.max(30, pa));
+  const started = new Date(nx.start) <= Date.now();
+  const FP = festPlayers(done);
+  const of = t => FP.filter(q => q.team === t.name);
+  const key = t => {
+    const ps = of(t), out = [];
+    const bat = ps.filter(q => q.r).sort((x, y) => y.r - x.r)[0]; if (bat) out.push(['', bat, `${bat.r} RUNS · SR ${bat.b ? Math.round(bat.r / bat.b * 100) : 0}`]);
+    const bw = ps.filter(q => q.w).sort((x, y) => y.w - x.w || x.rc - y.rc)[0]; if (bw) out.push(['bw', bw, `${bw.w} WKTS · ECON ${bw.bb ? (bw.rc / bw.bb * 6).toFixed(1) : '–'}`]);
+    const sx = ps.filter(q => q.s && (!bat || q.id !== bat.id)).sort((x, y) => y.s - x.s)[0]; if (sx && sx.s >= 2) out.push(['x6', sx, `${sx.s} SIXES · X-FACTOR`]);
+    return out.length ? out.map(([c, q, line]) => `<div class="pl ${c}">${ph(photoOf(q.id), q.name)}<div><div class="n">${esc(clean(q.name))}</div><div class="t">${line}</div></div></div>`).join('') : '<div class="pl"><div class="n" style="padding:6px">First match of the Fest – every player starts fresh</div></div>';
+  };
+  const frm = R => R && R.last5 ? `<div class="frm">${String(R.last5).split('-').filter(Boolean).map(x => `<i class="${x}">${esc(x)}</i>`).join('')}</div>` : '<b>–</b>';
+  const cmp = (label, a, b, hi = 'max') => { const na = parseFloat(a), nb = parseFloat(b); const ua = !isNaN(na) && !isNaN(nb) && na !== nb && (hi === 'max' ? na > nb : na < nb), ub = !isNaN(na) && !isNaN(nb) && na !== nb && !ua; return `<div class="r"><b class="${ua ? 'up' : ''}">${esc(a)}</b><span>${label}</span><b class="${ub ? 'up' : ''}">${esc(b)}</b></div>`; };
+  const met = done.some(m => (m.a.id === A.id && m.b.id === B.id) || (m.a.id === B.id && m.b.id === A.id));
+  const posTxt = id => { const p = posOf(id), R = rowOf(id); return p ? `${ord(p)} · ${R.pts} PTS` : 'FIRST MATCH'; };
+  const logo = t => (((res && res.teams) || []).find(x => x.id === t.id) || {}).logo || t.logo;
+  return `<div class="pv"><div class="hd"><span>MATCH PREVIEW · ${esc(nx.round || 'NEXT MATCH')}</span><span class="tv"><img src="${MARK}" alt="">TENVOX ARENA</span></div>
+    <div class="vs"><div>${tl(logo(A), A.name)}<div class="nm">${esc(A.name)}</div><div class="pos">${posTxt(A.id)}</div></div><div class="mid">VS</div><div>${tl(logo(B), B.name)}<div class="nm">${esc(B.name)}</div><div class="pos">${posTxt(B.id)}</div></div></div>
+    <div class="when">${started ? '<span class="soon"><i></i>STARTING SOON</span><small>Toss and teams getting ready · first ball any moment</small>' : `<div class="count" data-cd="${esc(nx.start)}"></div><small>${esc(fmtTime(nx.start))}${nx.ground ? ' · ' + esc(nx.ground) : ''} · ${esc(nx.overs || '')} overs</small>`}</div>
+    <div class="edge"><div class="lbl"><span>TENVOX PRE-MATCH EDGE</span><span>FROM FEST FORM</span></div><div class="bar"><i style="width:${pa}%"></i></div><div class="epc"><b>${pa}%</b><b>${100 - pa}%</b></div></div>
+    <div class="cmp">
+      <div class="r">${frm(RA)}<span>FORM</span>${frm(RB)}</div>
+      ${cmp('AVG SCORE', SA.inns ? SA.avg : '–', SB.inns ? SB.avg : '–')}
+      ${cmp('RUN RATE', SA.inns ? SA.rr.toFixed(2) : '–', SB.inns ? SB.rr.toFixed(2) : '–')}
+      ${cmp('BEST TOTAL', SA.inns ? SA.best : '–', SB.inns ? SB.best : '–')}
+      ${cmp('SIXES HIT', SA.six, SB.six)}
+      ${cmp('WICKETS TAKEN', SA.wk, SB.wk)}
+      ${cmp('NET RUN RATE', RA ? RA.nrr : '–', RB ? RB.nrr : '–')}
+    </div>
+    <div class="kp"><div class="col"><h4>${esc(A.name).toUpperCase()} · KEY PLAYERS</h4>${key(A)}</div><div class="col"><h4>${esc(B.name).toUpperCase()} · KEY PLAYERS</h4>${key(B)}</div></div>
+    <div class="foot">${met ? 'These teams have met earlier in the Fest – see Matches for that scorecard.' : 'First meeting of these two teams at the Fest.'} Edge is a bit of fun from Fest form, not a prediction.</div></div>`;
+}
 window.TVX_CELE = show;
 // ---- player intro card: new batter at the crease / new bowler into the attack ----
 const introSeen = {}, introQ = []; let introBusy = false;

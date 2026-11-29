@@ -552,6 +552,20 @@ body:not(.admin) .adm{display:none!important}
 .pu details b{color:#fff}
 .pu .fine{color:var(--mute);font-size:11.5px;text-align:center;margin-top:10px}
 @media(max-width:520px){.pu .parts small{display:none}.pu .det .g3 b{font-size:20px}}
+/* Winning moment video in the Fest Review */
+.fr .wm{margin-top:18px;border-radius:20px;overflow:hidden;background:#16182B;border:1.5px solid var(--ink2);box-shadow:0 12px 30px rgba(22,24,43,.25)}
+.fr .wm .vb{position:relative;aspect-ratio:16/9;background:#000}
+.fr .wm video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.fr .wm .play{position:absolute;inset:0;border:0;padding:0;cursor:pointer;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.65));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff}
+.fr .wm .play i{width:78px;height:78px;border-radius:50%;background:#F7B500;display:grid;place-items:center;box-shadow:0 0 0 10px rgba(247,181,0,.28);animation:wmPulse 1.8s ease-in-out infinite}
+.fr .wm .play i:after{content:"";margin-left:6px;border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #16182B}
+.fr .wm .play b{font:700 15px Poppins;letter-spacing:.14em;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+@keyframes wmPulse{0%,100%{box-shadow:0 0 0 8px rgba(247,181,0,.3)}50%{box-shadow:0 0 0 18px rgba(247,181,0,.08)}}
+@media (prefers-reduced-motion:reduce){.fr .wm .play i{animation:none}}
+.fr .wm.on .play{display:none}
+.fr .wm .cap{display:flex;align-items:center;gap:12px;padding:12px 16px;color:#fff}
+.fr .wm .cap .k{color:#F7B500;letter-spacing:.22em}
+.fr .wm .cap p{margin:2px 0 0;font:italic 700 15px/1.4 'Playfair Display',Georgia,serif;color:#fff}
 </style>
 </head>
 <body>
@@ -910,6 +924,8 @@ function honourCard(h) {
     <div class="fx">${fx.map(([v, l]) => `<div><b>${esc(v)}</b><small>${l}</small></div>`).join('')}</div>
     ${mo || tidbits.length ? `<div class="mo">${mo ? `Signature moment: ${esc(mo)} v ${esc(oppOf(best.m, best.q.team))} in the ${esc(shortRound(best.m.round))}.` : ''}${tidbits.length ? ' ' + esc(tidbits.join(' ')) : ''}</div>` : ''}</div>`;
 }
+// the Final's winning moment (video hosted with the page, in assets/)
+const WIN_VIDEO = { src: 'assets/winning-moment.mp4', poster: 'assets/winning-moment.jpg', cap: 'Titans needed 5 off the last 5 balls. Invaders held their nerve to win the Final by 3 runs and lift the title.' };
 function reviewHTML() {
   const R = (res && res.results) || []; const f = finalMatch(); const champ = f.winner; const runner = oppOf(f, champ);
   const T = (res && res.tournament) || {};
@@ -931,6 +947,7 @@ function reviewHTML() {
     <div class="hd"><div class="k">${esc(T.name || 'The Fest')}</div><h2>The Fest in Review</h2><p>${esc([f.ground, f.city].filter(Boolean).join(', '))}${dates ? ' · ' + esc(dates) : ''}</p></div>
     <div class="champ"><div class="c1">${tl(teamLogo(champ), champ)}<div><div class="k">🏆 Champions</div><b>${esc(champ)}</b><small>Runners-up · <strong>${esc(runner)}</strong></small></div></div>
       <div class="c2"><div class="k">The Final</div><div class="r"><span>${esc(f.a.name)}</span><span>${sc(f.a.name)}</span></div><div class="r"><span>${esc(f.b.name)}</span><span>${sc(f.b.name)}</span></div><div class="m">${esc(margin)}${tight ? ', in a last-over finish' : ''}</div></div></div>
+    ${WIN_VIDEO.src ? `<div class="wm" id="wm"><div class="vb"><video src="${WIN_VIDEO.src}" poster="${WIN_VIDEO.poster}" preload="none" playsinline controls controlsList="nodownload" aria-label="The winning moment"></video><button class="play" data-wmplay aria-label="Play the winning moment"><i></i><b>WATCH THE WINNING MOMENT</b></button></div><div class="cap"><div><div class="k">THE WINNING MOMENT</div><p>${esc(WIN_VIDEO.cap)}</p></div></div></div>` : ''}
     ${story ? `<div class="story">${esc(story)}</div>` : ''}
     <div class="rule"><span>Fest Honours</span></div>
     ${H.length ? `<div class="hon ${H.length === 1 ? 'one' : ''}">${H.map(honourCard).join('')}</div>` : `<div class="wait"><b>Official Fest honours coming soon</b>The organisers' awards appear here, with each winner's story, as soon as they are published.</div>`}
@@ -944,6 +961,9 @@ function reviewHTML() {
     <div class="shr"><button class="p" data-frshare>Share the Fest Review</button><button data-frres>All results</button></div>
   </div>`;
 }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-wmplay]')) { const w = document.getElementById('wm'), v = w && w.querySelector('video'); if (v) { w.classList.add('on'); v.play().catch(() => { }); } }
+});
 document.addEventListener('click', e => {
   if (e.target.closest('[data-frres]')) { setTab('matches'); window.scrollTo({ top: document.getElementById('tabs').offsetTop - 60, behavior: 'smooth' }); }
   if (e.target.closest('[data-frshare]')) {
@@ -1081,7 +1101,14 @@ function renderLive() {
   const L = (live && live.live) || []; let h = '';
   const ended = !L.length && festEnded();
   const t0 = document.querySelector('.tab[data-v="live"]'); if (t0) t0.textContent = ended ? '🏆 Fest Review' : '● Live';
-  if (ended) { loadHonours(); h = reviewHTML(); }
+  if (ended) {
+    loadHonours(); h = reviewHTML();
+    // don't redraw over a playing video, or when nothing changed
+    const v = document.querySelector('#wm video');
+    if (h === renderLive._last && document.querySelector('#v-live .fr')) return;
+    if (v && !v.paused && !v.ended) return;
+    renderLive._last = h;
+  }
   else if (L.length) h = L.map(m => `<div class="grid2"><div>${arena(m)}</div><div>${insights(m)}</div></div>`).join('');
   else {
     const nx = ((live && live.upcoming) || []).slice().sort((a, b) => new Date(a.start) - new Date(b.start))[0];

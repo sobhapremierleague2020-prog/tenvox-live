@@ -9,7 +9,7 @@
 <meta property="og:title" content="United Cousins Cricket Fest · Season 2 · LIVE">
 <meta property="og:description" content="Defeat Addiction · Embrace Sports · Reclaim Your Life. Live scores presented by TENVOX Sports.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,700&family=Noto+Sans+Malayalam:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Noto+Sans+Malayalam:wght@700;800&display=swap" rel="stylesheet">
 <script src="assets.js"></script>
 <style>
 :root{
@@ -431,6 +431,76 @@ body:not(.admin) .adm{display:none!important}
 .pv .kp .pl.bw .ph{border-color:#35A9FF}.pv .kp .pl.x6 .ph{border-color:#E63964}
 .pv .kp .pl .n{font:600 12px/1.15 Poppins}.pv .kp .pl .t{font:600 10px Oswald;letter-spacing:.08em;color:#F7B500;margin-top:2px}.pv .kp .pl.bw .t{color:#35A9FF}.pv .kp .pl.x6 .t{color:#FF7AA0}
 .pv .foot{padding:0 14px 14px;font:500 11.5px Poppins;color:#9FA8E0;text-align:center}
+/* ===== Fest in Review (shown once the Final is done) ===== */
+.fr{--pp:#FBF7EE;--ink2:#16182B;--mut:#5E6173;background:var(--pp);color:var(--ink2);border-radius:26px;padding:34px 26px 26px;position:relative;overflow:hidden;margin:6px 0 14px;font-family:Poppins,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.fr:before,.fr:after{content:"";position:absolute;left:0;right:0;height:8px;background:linear-gradient(90deg,#E4405F 0 12.5%,#2F6FED 12.5% 25%,#18A36B 25% 37.5%,#E07A12 37.5% 50%,#7A4CE0 50% 62.5%,#0E97A6 62.5% 75%,#C99400 75% 87.5%,#D9443A 87.5% 100%)}
+.fr:before{top:0}.fr:after{bottom:0}
+.fr .pf{font-family:'Playfair Display',Georgia,serif}
+.fr .k{font:700 11.5px Poppins;letter-spacing:.26em;color:var(--mut);text-transform:uppercase}
+.fr .hd{text-align:center}
+.fr .hd h2{margin:6px 0 4px;font:italic 900 clamp(34px,8vw,60px)/1 'Playfair Display',Georgia,serif;color:var(--ink2)}
+.fr .hd p{margin:0;color:var(--mut);font-size:13px}
+.fr .champ{display:grid;border:1.5px solid var(--ink2);border-radius:18px;overflow:hidden;background:#fff;margin-top:20px}
+@media(min-width:640px){.fr .champ{grid-template-columns:1.1fr 1fr}}
+.fr .champ .c1{background:#FFF6DC;padding:16px 20px;display:flex;align-items:center;gap:14px}
+.fr .champ .c1 .lgx,.fr .champ .c1 img.lgx{width:64px;height:64px;border-radius:50%;border:3px solid #C99400;object-fit:cover;flex:none;display:grid;place-items:center;background:#fff;color:#9A7200;font-weight:800}
+.fr .champ .c1 .k{color:#9A7200}
+.fr .champ .c1 b{display:block;font:900 clamp(30px,6vw,44px)/1 'Playfair Display',Georgia,serif;margin:2px 0 4px}
+.fr .champ .c1 small{font-weight:600;font-size:13px}
+.fr .champ .c2{padding:14px 20px;display:flex;flex-direction:column;justify-content:center;gap:6px;border-top:1.5px solid var(--ink2)}
+@media(min-width:640px){.fr .champ .c2{border-top:0;border-left:1.5px solid var(--ink2)}}
+.fr .champ .c2 .r{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.fr .champ .c2 .r span:last-child{font-weight:800}
+.fr .champ .c2 .m{font:italic 700 16px 'Playfair Display',Georgia,serif;color:#C8243F}
+.fr .story{text-align:center;font:italic 700 15.5px/1.5 'Playfair Display',Georgia,serif;margin:16px auto 0;max-width:620px}
+.fr .rule{display:flex;align-items:center;gap:12px;margin:26px 0 14px}
+.fr .rule:before,.fr .rule:after{content:"";flex:1;height:1.5px;background:var(--ink2)}
+.fr .rule span{font:900 22px 'Playfair Display',Georgia,serif;white-space:nowrap}
+.fr .kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+@media(min-width:700px){.fr .kp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fr .kp>div{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.fr .ring{width:92px;height:92px;border-radius:50%;padding:4px;box-sizing:border-box;background:var(--c);margin-bottom:6px}
+.fr .ring .ph,.fr .ring img.ph{width:100%;height:100%;border-radius:50%;border:3px solid var(--pp);box-sizing:border-box;object-fit:cover;display:grid;place-items:center;background:#fff;color:var(--ink2);font-weight:800;font-size:22px}
+.fr .kp .tg{font:700 11px Poppins;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.fr .kp b{font:700 18px/1.15 'Playfair Display',Georgia,serif}
+.fr .kp .st{font-weight:600;font-size:12.5px}
+.fr .kp small{color:var(--mut);font-size:11.5px}
+.fr .nums{display:grid;grid-template-columns:repeat(3,1fr);border-top:1.5px solid var(--ink2);border-bottom:1.5px solid var(--ink2);padding:10px 0;margin-top:24px;row-gap:10px}
+@media(min-width:640px){.fr .nums{grid-template-columns:repeat(5,1fr)}}
+.fr .nums div{text-align:center}.fr .nums b{display:block;font:900 30px/1 'Playfair Display',Georgia,serif}.fr .nums b.hot{color:#E4405F}
+.fr .nums small{font:600 10.5px Poppins;letter-spacing:.16em;color:var(--mut);text-transform:uppercase}
+.fr .facts{display:grid;gap:10px;margin-top:4px}
+@media(min-width:640px){.fr .facts{grid-template-columns:1fr 1fr}}
+.fr .fact{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #E5DCC5;border-radius:14px;background:#fff}
+.fr .fact i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;font:800 15px Poppins;color:#fff;background:var(--c)}
+.fr .fact b{display:block;font:700 15px/1.25 'Playfair Display',Georgia,serif}
+.fr .fact span{font-size:12.5px;color:var(--mut)}
+.fr .purpose{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:#FCE8EC;border:1.5px solid #E4405F;margin-top:22px}
+.fr .purpose b{font:700 16px/1.3 'Playfair Display',Georgia,serif}.fr .purpose b em{font-style:normal;color:#C8243F}
+.fr .purpose .ml{font:700 13px 'Noto Sans Malayalam',sans-serif;color:#C8243F;margin-top:2px}
+.fr .ft{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:20px}
+.fr .ft p{margin:0;font:italic 700 15px/1.45 'Playfair Display',Georgia,serif}
+.fr .ft .tv{display:flex;align-items:center;gap:6px;opacity:.75;font:600 11px Poppins;letter-spacing:.14em;color:var(--mut)}.fr .ft .tv img{height:16px}
+.fr .shr{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.fr .shr button{border:1.5px solid var(--ink2);background:#fff;color:var(--ink2);font:700 13px Poppins;padding:9px 16px;border-radius:999px;cursor:pointer}
+.fr .shr button.p{background:var(--ink2);color:#fff}
+/* Fest Honours: official awards, shown once the organisers publish them */
+.fr .hon{display:grid;gap:14px}
+@media(min-width:700px){.fr .hon{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fr .hon.one{grid-template-columns:1fr}
+.fr .medal{position:relative;border-radius:20px;padding:18px 16px 16px;background:linear-gradient(160deg,#fff 0%,#FFF8E6 100%);border:1.5px solid #E3C774;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.fr .medal .mr{width:96px;height:96px;border-radius:50%;padding:5px;box-sizing:border-box;background:conic-gradient(from 200deg,#F3D36B,#B8860B,#FFE9A8,#C99400,#F3D36B);box-shadow:0 6px 16px rgba(153,114,0,.25)}
+.fr .medal .mr .ph,.fr .medal .mr img.ph{width:100%;height:100%;border-radius:50%;border:3px solid #fff;box-sizing:border-box;object-fit:cover;display:grid;place-items:center;background:#fff;font-weight:800;font-size:22px;color:var(--ink2)}
+.fr .medal .rb{display:inline-block;background:#16182B;color:#F3D36B;font:700 10.5px Poppins;letter-spacing:.18em;text-transform:uppercase;padding:5px 10px;border-radius:6px}
+.fr .medal b{display:block;font:900 22px/1.1 'Playfair Display',Georgia,serif;margin:6px 0 1px}
+.fr .medal .tm{font-size:12px;color:var(--mut)}
+.fr .medal .fx{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fr .medal .fx div{background:#fff;border:1px solid #EDE2C4;border-radius:12px;padding:8px 6px;text-align:center}
+.fr .medal .fx div b{font:900 20px/1 'Playfair Display',Georgia,serif;margin:0}
+.fr .medal .fx div small{display:block;font:600 10px Poppins;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-top:3px}
+.fr .medal .mo{grid-column:1/-1;font:italic 700 13.5px/1.4 'Playfair Display',Georgia,serif;color:#5b4300;border-top:1px dashed #E3C774;padding-top:10px}
+.fr .wait{text-align:center;border:1.5px dashed #D9C78F;border-radius:16px;padding:14px;color:#7a6a3a;font-size:13px;background:#FFFBEF}
+.fr .wait b{display:block;font:700 16px 'Playfair Display',Georgia,serif;color:var(--ink2);margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -633,7 +703,7 @@ function render() {
   const isLive = live && live.live && live.live.length;
   const fresh = live && Date.now() - new Date(live.updated) < 3 * 60000;
   $('#pill').classList.toggle('on', !!isLive); document.body.classList.toggle('islive', !!isLive);
-  $('#pill span').textContent = isLive ? (fresh ? 'LIVE NOW' : 'LIVE · DELAYED') : 'NO LIVE MATCH';
+  $('#pill span').textContent = isLive ? (fresh ? 'LIVE NOW' : 'LIVE · DELAYED') : festEnded() ? 'FEST COMPLETE' : 'NO LIVE MATCH';
   $('#upd').textContent = live ? 'Updated ' + new Date(live.updated).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—';
   $('#nr').textContent = res && res.results ? res.results.length : '';
   const sx = sum(allMatches(), m => sum(m.scorecard, i => sum(i.batting, b => b.s)));
@@ -696,10 +766,145 @@ function insights(m) {
     ${!top.length ? `<div class="box"><div class="t">BALL-BY-BALL <em>COMING UP</em></div><div class="note" style="font-size:12.5px;color:#C3C8F2">Player-by-player figures appear here when the scorer publishes them on CricHeroes.</div></div>` : ''}
   </div>`;
 }
+// ===== Fest in Review: replaces the Live tab once the Final is done =====
+// Two players are listed on CricHeroes under nicknames; the Fest uses their registered names.
+const NAME_FIX = { 3309125: 'Ajayan B', 1909714: 'Harikrishnan' };
+const nmOf = (id, n) => NAME_FIX[id] || clean(n);
+const FR_COL = ['#E4405F', '#2F6FED', '#18A36B', '#E07A12', '#7A4CE0', '#0E97A6', '#C99400', '#D9443A'];
+let honoursManual = null, honoursAsked = 0;
+function finalMatch() { return ((res && res.results) || []).find(m => /final/i.test(m.round || '') && !/semi|quarter|qualif|elim/i.test(m.round || '')); }
+function festEnded() { const f = finalMatch(); return !!(f && f.winner && !((live && live.live) || []).length && !((live && live.upcoming) || []).length); }
+function loadHonours() {
+  // organisers' official awards: from the relay (CricHeroes) or a hand-published honours.json
+  if (Date.now() - honoursAsked < 5 * 60000) return; honoursAsked = Date.now();
+  getJSON('honours.json').then(h => { honoursManual = h && h.honours ? h.honours : null; if (festEnded()) renderLive(); }).catch(() => { });
+}
+const teamLogo = name => { const t = ((res && res.teams) || []).find(x => x.name.toLowerCase() === String(name || '').toLowerCase()); return t ? t.logo : ''; };
+const shortRound = r => String(r || 'match').replace(/ matches?$/i, '').toLowerCase();
+const oppOf = (m, team) => (m.a.name === team ? m.b.name : m.a.name);
+function champStory(champ, f) {
+  const R = ((res && res.results) || []).filter(m => m.a.name === champ || m.b.name === champ).sort((a, b) => new Date(a.start) - new Date(b.start));
+  const losses = R.map((m, i) => (m.winner && m.winner !== champ ? i : -1)).filter(i => i >= 0);
+  const opp = oppOf(f, champ);
+  if (!losses.length) return R.length > 1 ? `${champ} went through the Fest unbeaten: ${R.length} matches, ${R.length} wins.` : '';
+  const li = losses[losses.length - 1], lm = R[li], after = R.length - 1 - li;
+  if (after < 2) return '';
+  return `Beaten by ${lm.winner} in the ${shortRound(lm.round)}, ${champ} did not lose again: ${after} wins in a row${lm.winner === opp ? `, turning the tables on the same ${lm.winner} in the Final` : ''}.`;
+}
+function keyPerformers() {
+  const R = (res && res.results) || []; const FP = festPlayers(R); const used = new Set(), out = [];
+  const pick = (arr, tag, st) => { const p = arr.find(q => !used.has(q.id)); if (!p) return; used.add(p.id); out.push({ p, tag, st: st(p), c: FR_COL[out.length % 8] }); };
+  const sr = p => p.b ? Math.round(p.r / p.b * 100) : 0;
+  pick(FP.filter(p => p.r >= 50 && p.w >= 3).sort((a, b) => (b.r + 20 * b.w) - (a.r + 20 * a.w)), 'All-round show', p => `${p.r} runs · ${p.s} sixes · ${p.w} wkts`);
+  const f = finalMatch();
+  if (f) {
+    const fp = playersOf(f).filter(q => !used.has(q.id))[0];
+    const q = fp && FP.find(x => x.id === fp.id);
+    if (q) { used.add(q.id); const bat = fp.bat && fp.bat.r >= (fp.bowl ? fp.bowl.w * 15 : 0); out.push({ p: q, tag: bat ? 'Big final knock' : 'Final spell', st: bat ? `${fp.bat.r} off ${fp.bat.b} in the Final` : `${fp.bowl.w}/${fp.bowl.r} in the Final`, c: FR_COL[out.length % 8] }); }
+  }
+  const wk = FP.filter(p => p.w).sort((a, b) => b.w - a.w || a.rc - b.rc);
+  const wst = p => `${p.w} wkts · best ${p.best ? p.best.w + '/' + p.best.r : '-'}`;
+  pick(wk, 'Wicket magnet', wst); pick(wk, 'Wicket taker', wst);
+  pick(FP.filter(p => p.s).sort((a, b) => b.s - a.s || b.r - a.r), 'Six machine', p => `${p.r} runs · ${p.s} sixes`);
+  pick(FP.filter(p => p.b >= 40).sort((a, b) => sr(b) - sr(a)), 'Fast scoring', p => `${p.r} off ${p.b} · SR ${sr(p)}`);
+  pick(FP.filter(p => p.b >= 25).sort((a, b) => sr(b) - sr(a)), 'Blitzkrieg', p => `${p.r} off ${p.b} · SR ${sr(p)}`);
+  pick(FP.slice().sort((a, b) => (b.r + 20 * b.w) - (a.r + 20 * a.w)), 'Mr. Dependable', p => p.w ? `${p.r} runs + ${p.w} wkts` : `${p.r} runs`);
+  return out;
+}
+function festFacts() {
+  const R = (res && res.results) || []; const F = [];
+  const loser = m => oppOf(m, m.winner);
+  const byRuns = R.map(m => ({ m, n: +((m.summary || '').match(/by (\d+) runs?/i) || [])[1] })).filter(x => x.n).sort((a, b) => a.n - b.n);
+  if (byRuns.length && byRuns[0].n <= 12) { const x = byRuns[0]; F.push({ i: '⏱', b: `Closest finish: ${x.m.winner} by ${x.n} run${x.n > 1 ? 's' : ''}`, s: `v ${loser(x.m)} · ${x.m.round}` }); }
+  if (byRuns.length > 1) { const x = byRuns[byRuns.length - 1]; F.push({ i: '💪', b: `Biggest win: ${x.n} runs`, s: `${x.m.winner} v ${loser(x.m)} · ${x.m.round}` }); }
+  const chases = R.map(m => { const mm = (m.summary || '').match(/by (\d+) wickets?/i); const ch = (m.scorecard || [])[1]; return mm && ch ? { m, ch } : null; }).filter(Boolean).sort((a, b) => balls(a.ch.overs) - balls(b.ch.overs));
+  if (chases.length) { const x = chases[0]; F.push({ i: '🚀', b: `Fastest chase: ${x.ch.score} in ${x.ch.overs} overs`, s: `${x.m.winner} v ${loser(x.m)} · ${x.m.round}` }); }
+  const inns = R.flatMap(m => (m.scorecard || []).map(i => ({ i, m })));
+  const hi = inns.slice().sort((a, b) => runsOf(b.i.score) - runsOf(a.i.score))[0];
+  if (hi) F.push({ i: '📈', b: `Highest total: ${hi.i.score}`, s: `${hi.i.team} v ${oppOf(hi.m, hi.i.team)} · ${hi.m.round}` });
+  const bats = inns.flatMap(x => (x.i.batting || []).map(b => ({ b, x })));
+  const ts = bats.slice().sort((a, b) => b.b.r - a.b.r || a.b.b - b.b.b)[0];
+  if (ts) F.push({ i: '🏏', b: `Top score: ${ts.b.r}${/not out/i.test(ts.b.out) ? '*' : ''} off ${ts.b.b} by ${nmOf(ts.b.id, ts.b.name)}`, s: `${ts.x.i.team} v ${oppOf(ts.x.m, ts.x.i.team)} · ${ts.x.m.round}` });
+  const ms = bats.slice().sort((a, b) => b.b.s - a.b.s || b.b.r - a.b.r)[0];
+  if (ms && ms.b.s >= 3 && ms !== ts) F.push({ i: '💥', b: `${ms.b.s} sixes in one knock: ${nmOf(ms.b.id, ms.b.name)}`, s: `${ms.b.r} off ${ms.b.b} · ${ms.x.m.round}` });
+  const bwl = inns.flatMap(x => (x.i.bowling || []).map(b => ({ b, x, opp: x.i.team })));
+  const bb = bwl.slice().sort((a, b) => b.b.w - a.b.w || a.b.r - b.b.r)[0];
+  if (bb && bb.b.w >= 2) F.push({ i: '🎯', b: `Best figures: ${bb.b.w}/${bb.b.r} by ${nmOf(bb.b.id, bb.b.name)}`, s: `v ${bb.opp} · ${bb.x.m.round}` });
+  const runs = sum(inns, x => runsOf(x.i.score)), bR = sum(bats, x => x.b.f * 4 + x.b.s * 6), bf = sum(bats, x => x.b.b), sx = sum(bats, x => x.b.s);
+  if (runs && sx) F.push({ i: '6', b: `A six every ${(bf / sx).toFixed(1)} balls`, s: `${Math.round(bR / runs * 100)}% of all runs came in fours and sixes` });
+  const wonChasing = chases.length, decided = R.filter(m => /won by/i.test(m.summary || '')).length;
+  if (decided) F.push({ i: '⚖', b: `Chasing sides won ${wonChasing} of ${decided}`, s: wonChasing * 2 > decided ? 'Setting a target was the harder job' : 'Runs on the board did the trick' });
+  return F.slice(0, 8).map((f, k) => Object.assign(f, { c: FR_COL[k % 8] }));
+}
+function honourCard(h) {
+  const FP = festPlayers((res && res.results) || []); const p = FP.find(q => q.id === h.id) || { r: 0, b: 0, s: 0, w: 0, rc: 0, bb: 0, mt: 0 };
+  const name = nmOf(h.id, h.name || p.name), photo = h.photo || photoOf(h.id);
+  const bowlAward = /bowl|wicket/i.test(h.award), batAward = /bat|run|six|strik/i.test(h.award);
+  const sr = p.b ? Math.round(p.r / p.b * 100) : 0, eco = p.bb ? (p.rc / p.bb * 6).toFixed(1) : '-';
+  const rankR = FP.filter(q => q.r).sort((a, b) => b.r - a.r).findIndex(q => q.id === h.id) + 1;
+  const rankW = FP.filter(q => q.w).sort((a, b) => b.w - a.w || a.rc - b.rc).findIndex(q => q.id === h.id) + 1;
+  const fx = bowlAward ? [[p.w, 'Wickets'], [eco, 'Economy'], [p.best ? p.best.w + '/' + p.best.r : '-', 'Best']]
+    : batAward ? [[p.r, 'Runs'], [sr || '-', 'Strike rate'], [p.s, 'Sixes']]
+    : [[p.r, 'Runs'], [p.w, 'Wickets'], [p.s, 'Sixes']];
+  // signature moment: the single match where this player had the biggest impact
+  let best = null;
+  ((res && res.results) || []).forEach(m => { const q = playersOf(m).find(x => x.id === h.id); if (q && (!best || q.imp > best.q.imp)) best = { q, m }; });
+  const mo = best ? [best.q.bat && best.q.bat.r >= 10 ? `${best.q.bat.r} off ${best.q.bat.b}` : '', best.q.bowl && best.q.bowl.w ? `${best.q.bowl.w}/${best.q.bowl.r}` : ''].filter(Boolean).join(' and ') : '';
+  const rk = (n, what) => n === 1 ? `the most ${what} in the Fest` : `${ord(n)} most ${what} in the Fest`;
+  const ranks = [rankR && rankR <= 3 && p.r ? rk(rankR, 'runs') : '', rankW && rankW <= 3 && p.w ? rk(rankW, 'wickets') : ''].filter(Boolean);
+  const tidbits = [ranks.length ? 'Finished with ' + ranks.join(' and ') + '.' : '', !bowlAward && p.s >= 2 && p.b ? `Hit a six every ${(p.b / p.s).toFixed(1)} balls.` : ''].filter(Boolean);
+  return `<div class="medal"><div class="mr">${ph(photo, name)}</div><div><span class="rb">${esc(h.award)}</span><b>${esc(name)}</b><div class="tm">${esc(h.team || p.team || '')}${p.mt ? ` · ${p.mt} match${p.mt > 1 ? 'es' : ''}` : ''}</div></div>
+    <div class="fx">${fx.map(([v, l]) => `<div><b>${esc(v)}</b><small>${l}</small></div>`).join('')}</div>
+    ${mo || tidbits.length ? `<div class="mo">${mo ? `Signature moment: ${esc(mo)} v ${esc(oppOf(best.m, best.q.team))} in the ${esc(shortRound(best.m.round))}.` : ''}${tidbits.length ? ' ' + esc(tidbits.join(' ')) : ''}</div>` : ''}</div>`;
+}
+function reviewHTML() {
+  const R = (res && res.results) || []; const f = finalMatch(); const champ = f.winner; const runner = oppOf(f, champ);
+  const T = (res && res.tournament) || {};
+  const starts = R.map(m => new Date(m.start)).sort((a, b) => a - b);
+  const d0 = starts[0], d1 = starts[starts.length - 1];
+  const dd = d => d.toLocaleDateString('en-IN', { ...IST, day: 'numeric' }), mm = d => d.toLocaleDateString('en-IN', { ...IST, month: 'long', year: 'numeric' });
+  const dates = d0 ? (dd(d0) === dd(d1) ? `${dd(d1)} ${mm(d1)}` : `${dd(d0)}–${dd(d1)} ${mm(d1)}`) : '';
+  const sc = t => { const tm = f.a.name === t ? f.a : f.b; const i = lastInn(tm) || {}; return `${esc(i.score || tm.score || '')} <small style="color:#5E6173;font-weight:500">(${esc(i.overs || '')})</small>`; };
+  const margin = String(f.summary || '').replace(new RegExp('^' + champ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*', 'i'), '').replace(/^won/i, 'Won');
+  const tight = /by ([1-6]) runs?|by ([12]) wickets?/i.test(f.summary || '');
+  const story = champStory(champ, f);
+  const kp = keyPerformers(), facts = festFacts();
+  const bats = R.flatMap(m => (m.scorecard || []).flatMap(i => i.batting || []));
+  const hiInn = R.flatMap(m => m.scorecard || []).sort((a, b) => runsOf(b.score) - runsOf(a.score))[0];
+  const sixes = sum(bats, b => b.s);
+  const H = (res && res.honours && res.honours.length ? res.honours : honoursManual) || [];
+  const abbr = n => String(n || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 3);
+  return `<div class="fr">
+    <div class="hd"><div class="k">${esc(T.name || 'The Fest')}</div><h2>The Fest in Review</h2><p>${esc([f.ground, f.city].filter(Boolean).join(', '))}${dates ? ' · ' + esc(dates) : ''}</p></div>
+    <div class="champ"><div class="c1">${tl(teamLogo(champ), champ)}<div><div class="k">🏆 Champions</div><b>${esc(champ)}</b><small>Runners-up · <strong>${esc(runner)}</strong></small></div></div>
+      <div class="c2"><div class="k">The Final</div><div class="r"><span>${esc(f.a.name)}</span><span>${sc(f.a.name)}</span></div><div class="r"><span>${esc(f.b.name)}</span><span>${sc(f.b.name)}</span></div><div class="m">${esc(margin)}${tight ? ', in a last-over finish' : ''}</div></div></div>
+    ${story ? `<div class="story">${esc(story)}</div>` : ''}
+    <div class="rule"><span>Fest Honours</span></div>
+    ${H.length ? `<div class="hon ${H.length === 1 ? 'one' : ''}">${H.map(honourCard).join('')}</div>` : `<div class="wait"><b>Official Fest honours coming soon</b>The organisers' awards appear here, with each winner's story, as soon as they are published.</div>`}
+    <div class="rule"><span>Key Performers</span></div>
+    <div class="kp">${kp.map(k => `<div style="--c:${k.c}"><div class="ring">${ph(photoOf(k.p.id), nmOf(k.p.id, k.p.name))}</div><span class="tg">${esc(k.tag)}</span><b>${esc(nmOf(k.p.id, k.p.name))}</b><span class="st">${esc(k.st)}</span><small>${esc(k.p.team)}</small></div>`).join('')}</div>
+    <div class="nums"><div><b>${R.length}</b><small>Matches</small></div><div><b>${((res && res.teams) || []).length}</b><small>Teams</small></div><div><b class="hot">${sixes}</b><small>Sixes</small></div><div><b>${sum(bats, b => b.f)}</b><small>Fours</small></div>${hiInn ? `<div><b>${runsOf(hiInn.score)}</b><small>Top total · ${esc(abbr(hiInn.team))}</small></div>` : ''}</div>
+    <div class="rule"><span>Fest Facts</span></div>
+    <div class="facts">${facts.map(x => `<div class="fact" style="--c:${x.c}"><i>${esc(x.i)}</i><div><b>${esc(x.b)}</b><span>${esc(x.s)}</span></div></div>`).join('')}</div>
+    <div class="purpose"><svg width="40" height="40" viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="30" fill="none" stroke="#C8243F" stroke-width="6"/><path d="M14 14l42 42" stroke="#C8243F" stroke-width="6"/></svg><div><b>A Fest with a purpose: ${sixes} sixes, ${sixes} tributes to <em>Say NO to Drugs</em></b><div class="ml">ക്രിക്കറ്റ് ആണ് ലഹരി</div></div></div>
+    <div class="ft"><p>Congratulations to the organisers, all ${((res && res.teams) || []).length || ''} teams<br>and every player who made this Fest special.</p><div class="tv"><img src="${MARK}" alt="">TENVOX SPORTS</div></div>
+    <div class="shr"><button class="p" data-frshare>Share the Fest Review</button><button data-frres>All results</button></div>
+  </div>`;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-frres]')) { setTab('matches'); window.scrollTo({ top: document.getElementById('tabs').offsetTop - 60, behavior: 'smooth' }); }
+  if (e.target.closest('[data-frshare]')) {
+    const f = finalMatch(); const txt = `🏆 ${f ? f.winner + ' are the champions of ' : ''}${((res && res.tournament) || {}).name || 'the Fest'}!\nThe Fest in Review: final, key performers and Fest facts 👇\n${location.origin + location.pathname}`;
+    if (navigator.share) navigator.share({ text: txt }).catch(() => { }); else window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+  }
+});
 const TK0 = performance.now();
 function renderLive() {
   const L = (live && live.live) || []; let h = '';
-  if (L.length) h = L.map(m => `<div class="grid2"><div>${arena(m)}</div><div>${insights(m)}</div></div>`).join('');
+  const ended = !L.length && festEnded();
+  const t0 = document.querySelector('.tab[data-v="live"]'); if (t0) t0.textContent = ended ? '🏆 Fest Review' : '● Live';
+  if (ended) { loadHonours(); h = reviewHTML(); }
+  else if (L.length) h = L.map(m => `<div class="grid2"><div>${arena(m)}</div><div>${insights(m)}</div></div>`).join('');
   else {
     const nx = ((live && live.upcoming) || []).slice().sort((a, b) => new Date(a.start) - new Date(b.start))[0];
     h = nx ? previewHTML(nx) : `<div class="empty"><b>NO LIVE MATCH RIGHT NOW</b>See the results, Fest stats and Lahari Legend cards.</div>`;

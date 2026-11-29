@@ -9,8 +9,8 @@
   const OWNER = 'sobhapremierleague2020-prog';
   const REPO = 'tenvox-live';
   const BRANCH = 'data';
-  const LIVE_EVERY = 20;          // seconds between live refreshes
-  const FULL_EVERY = 8;           // every Nth cycle refresh lists, squads & points (about every 2.5 min)
+  const LIVE_EVERY = 15;          // seconds between live refreshes
+  const FULL_EVERY = 10;          // every Nth cycle refresh lists, squads & points (about every 2.5 min)
   const TOKEN_KEY = 'tenvoxRelayToken';
   const DEFAULT_TOURNAMENT = { id: '2236309', slug: 'united-cousins-cricket-fest-season-2' };
 
@@ -313,7 +313,9 @@
     // one read normally; two more (majority vote) only when the set of live matches seems to change
     const reads = [];
     const readList = async i => { try { reads.push(await getPage(tPath('matches/live-matches') + '?r=' + Date.now() + i)); } catch (e) { log('Live list: ' + e.message); } };
-    await readList(0);
+    // during a match the list is re-read every 2nd update; in between, the last list is reused and only the match page is fetched
+    if (state.cycle % 2 === 1 && state.lastList && (state.prevLive || []).length && Date.now() - state.lastList.t < 45000) reads.push(state.lastList.pg);
+    else { await readList(0); if (reads[0]) state.lastList = { pg: reads[0], t: Date.now() }; }
     const ids0 = reads[0] ? arr(grab(reads[0].s, 'matches')).map(x => x.match_id).sort().join() : null;
     if (ids0 === null || ids0 !== (state.prevLive || []).slice().sort().join()) { await readList(1); await readList(2); }
     if (!reads.length) throw new Error('CricHeroes live list unavailable');
@@ -366,11 +368,11 @@
     // GitHub writes stay near 4 a minute.
     let pushedL = false;
     if (live.length) {
-      await publish(`data/slot20/${Math.floor(Date.now() / 20000)}.json`, liveObj, true); pushedL = true;
-      if (state.cycle % 3 === 0) await publish('data/live.json', liveObj, true);
+      await publish(`data/slot15/${Math.floor(Date.now() / 15000)}.json`, liveObj, true); pushedL = true;
+      if (state.cycle % 4 === 0) await publish('data/live.json', liveObj, true);
     } else {
       pushedL = await publish('data/live.json', liveObj, state.cycle % 3 === 0);
-      if (pushedL) await publish(`data/slot20/${Math.floor(Date.now() / 20000)}.json`, liveObj, true);
+      if (pushedL) await publish(`data/slot15/${Math.floor(Date.now() / 15000)}.json`, liveObj, true);
     }
     state.cycle++;
     setStatus(`${live.length ? '● LIVE ' + live.map(l => l.a.name + ' v ' + l.b.name).join(', ') : 'No live match'} · ${results.length} results · ${pushedL || pushedR ? 'published' : 'no change'} ${new Date().toLocaleTimeString()}`);

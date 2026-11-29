@@ -334,6 +334,27 @@ body:not(.admin) .adm{display:none!important}
   .act .l,.act em{display:none}
   .acts{justify-content:space-between}
 }
+
+/* ===== Player intro card (new batter / new bowler) ===== */
+.intro{position:fixed;left:50%;bottom:22px;z-index:70;width:min(440px,calc(100vw - 20px));transform:translate(-50%,140%);transition:transform .55s cubic-bezier(.2,1.25,.4,1);border-radius:24px;overflow:hidden;background:linear-gradient(150deg,#16208F 0%,#0B1060 55%,#3a0e3f 100%);border:1.5px solid rgba(247,181,0,.55);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 6px rgba(247,181,0,.08);color:#fff;cursor:pointer}
+.intro.on{transform:translate(-50%,0)}
+.intro .top2{display:flex;align-items:center;gap:8px;padding:9px 14px;background:rgba(0,0,0,.25);font:600 11px Oswald;letter-spacing:.22em;color:var(--gold)}
+.intro.bw .top2{color:#35A9FF}
+.intro .top2 .tv{margin-left:auto;display:flex;align-items:center;gap:5px;color:#18C97A;letter-spacing:.14em}.intro .top2 .tv img{height:14px}
+.intro .who{display:flex;align-items:center;gap:14px;padding:14px 16px 6px}
+.intro .who .ph{width:78px;height:78px;border-radius:50%;object-fit:cover;border:3px solid var(--gold);background:#0a0f4a;display:grid;place-items:center;font:400 28px Anton;flex:none}
+.intro.bw .who .ph{border-color:#35A9FF}
+.intro .who .nm{font:400 30px/1 Anton;letter-spacing:.01em;text-transform:uppercase}
+.intro .who .tm{margin-top:5px;font:500 12.5px Poppins;color:#C3C8F2}
+.intro .st4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 14px 4px}
+.intro .st4 div{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 4px;text-align:center}
+.intro .st4 b{display:block;font:400 24px/1 Anton;color:#fff}.intro .st4 span{display:block;margin-top:4px;font:600 9px Oswald;letter-spacing:.12em;color:#9FA8E0}
+.intro .fx{padding:8px 14px 14px;display:flex;flex-wrap:wrap;gap:6px}
+.intro .fx span{font:600 11px Oswald;letter-spacing:.08em;padding:5px 10px;border-radius:999px;background:rgba(247,181,0,.14);color:#FFD66B;border:1px solid rgba(247,181,0,.35)}
+.intro.bw .fx span{background:rgba(53,169,255,.14);color:#9FD6FF;border-color:rgba(53,169,255,.4)}
+.intro .bar{height:3px;background:var(--gold);transform-origin:left;animation:introBar 5.5s linear forwards}.intro.bw .bar{background:#35A9FF}
+@keyframes introBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(min-width:761px){.intro{left:auto;right:24px;bottom:24px;transform:translateX(130%)}.intro.on{transform:translateX(0)}}
 </style>
 </head>
 <body>
@@ -617,7 +638,7 @@ function renderLive() {
     el.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); upd();
   });
   const sc = $('#v-live .score'); if (sc && oldScore && oldScore !== sc.textContent) { sc.classList.add('pop'); }
-  miniBar(L[0]); celebrate(L);
+  miniBar(L[0]); celebrate(L); intros(L);
 }
 // ---- sticky mini scoreboard (phones) ----
 function miniBar(m) {
@@ -661,6 +682,63 @@ function show(kind, big, line, six) {
   setTimeout(() => c.remove(), 2600);
 }
 window.TVX_CELE = show;
+// ---- player intro card: new batter at the crease / new bowler into the attack ----
+const introSeen = {}, introQ = []; let introBusy = false;
+function intros(L) {
+  for (const m of L) {
+    const batIds = [m.striker, m.nonStriker].filter(Boolean), bw = m.bowler;
+    const prev = introSeen[m.id];
+    const now = { bat: new Set([...(prev ? prev.bat : []), ...batIds.map(p => p.id)]), bowl: new Set([...(prev ? prev.bowl : []), ...(bw ? [bw.id] : [])]) };
+    introSeen[m.id] = now;
+    if (!prev) continue;
+    const { bat, bowl } = sides(m);
+    batIds.filter(p => !prev.bat.has(p.id)).forEach(p => introQ.push({ kind: 'bat', p, team: bat.name, m }));
+    if (bw && !prev.bowl.has(bw.id)) introQ.push({ kind: 'bowl', p: bw, team: bowl.name, m });
+  }
+  runIntro();
+}
+function runIntro() {
+  if (introBusy || !introQ.length || document.hidden) return;
+  if (document.querySelector('.cele')) { setTimeout(runIntro, 1500); return; }
+  introBusy = true; const it = introQ.shift();
+  const el = document.createElement('div'); el.className = 'intro' + (it.kind === 'bowl' ? ' bw' : ''); el.setAttribute('role', 'status');
+  el.innerHTML = introHTML(it); document.body.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  const done = () => { if (!el.isConnected) return; el.classList.remove('on'); setTimeout(() => { el.remove(); introBusy = false; runIntro(); }, 500); };
+  el.onclick = done; setTimeout(done, 5500);
+}
+window.TVX_INTRO = (kind) => { const m = live && live.live && live.live[0]; if (!m) return 'no live match'; const { bat, bowl } = sides(m); introQ.push(kind === 'bowl' ? { kind, p: m.bowler, team: bowl.name, m } : { kind: 'bat', p: m.striker, team: bat.name, m }); runIntro(); return 'ok'; };
+function introHTML({ kind, p, team, m }) {
+  const done = ((res && res.results) || []).filter(x => x.id !== m.id);    // Fest record before this match
+  const FP = festPlayers(done); const me = FP.find(q => q.id === p.id);
+  const photo = p.photo || photoOf(p.id);
+  const sc = done.flatMap(x => x.scorecard || []);
+  const tiles = [], facts = [];
+  const pomCount = done.filter(x => x.pom && x.pom.id === p.id).length;
+  if (kind === 'bat') {
+    const r = me ? me.r : 0, b = me ? me.b : 0, inn = me ? me.inns : 0;
+    tiles.push([r, 'FEST RUNS'], [inn, 'INNINGS'], [b ? Math.round(r / b * 100) : '–', 'STRIKE RATE'], [me && me.inns ? me.hs : '–', 'TOP SCORE']);
+    if (me && me.r) { const rank = FP.filter(q => q.r).sort((x, y) => y.r - x.r).findIndex(q => q.id === p.id) + 1; if (rank && rank <= 10) facts.push(`#${rank} RUN-SCORER OF THE FEST`); }
+    if (me && me.s) facts.push(`${me.s} SIX${me.s > 1 ? 'ES' : ''} IN THE FEST`);
+    if (me && b >= 6) { const bd = me.f + me.s; if (bd) facts.push(`BOUNDARY EVERY ${Math.max(1, Math.round(b / bd))} BALLS`); }
+    if (me && b >= 6 && r / b * 100 >= 150) facts.push('FEST POWER-HITTER');
+    if (!me || !me.inns) facts.push('FIRST INNINGS OF THE FEST');
+  } else {
+    const w = me ? me.w : 0, bb = me ? me.bb : 0, rc = me ? me.rc : 0;
+    const dots = sc.flatMap(i => (i.bowling || []).filter(x => x.id === p.id)).reduce((a, x) => a + (+x.dots || 0), 0);
+    tiles.push([w, 'FEST WICKETS'], [bb ? `${Math.floor(bb / 6)}${bb % 6 ? '.' + bb % 6 : ''}` : '–', 'OVERS'], [bb ? (rc / bb * 6).toFixed(1) : '–', 'ECONOMY'], [me && me.best ? `${me.best.w}-${me.best.r}` : '–', 'BEST']);
+    if (me && me.w) { const rank = FP.filter(q => q.w).sort((x, y) => y.w - x.w || x.rc - y.rc).findIndex(q => q.id === p.id) + 1; if (rank && rank <= 10) facts.push(`#${rank} WICKET-TAKER OF THE FEST`); }
+    if (bb >= 6 && dots) facts.push(`${Math.round(dots / bb * 100)}% DOT BALLS`);
+    if (w && bb) facts.push(`A WICKET EVERY ${Math.round(bb / w)} BALLS`);
+    if (bb >= 12 && rc / bb * 6 <= 6) facts.push('FEST ECONOMY STAR');
+    if (!bb) facts.push('FIRST SPELL OF THE FEST');
+  }
+  if (pomCount) facts.unshift(`${pomCount}× PLAYER OF THE MATCH`);
+  return `<div class="top2">${kind === 'bat' ? 'NEW AT THE CREASE' : 'INTO THE ATTACK'}<span class="tv"><img src="${MARK}" alt="">TENVOX ARENA</span></div>
+    <div class="who">${ph(photo, p.name)}<div><div class="nm">${esc(clean(p.name))}</div><div class="tm">${esc(team)} · Fest record so far</div></div></div>
+    <div class="st4">${tiles.map(([v, l]) => `<div><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="fx">${[...new Set(facts)].slice(0, 3).map(f => `<span>${esc(f)}</span>`).join('')}</div><div class="bar"></div>`;
+}
 function countdown() {
   const c = document.querySelector('[data-cd]'); if (!c) return;
   const tick = () => { const d = new Date(c.dataset.cd) - Date.now(); if (d <= 0) { c.textContent = 'STARTING SOON'; return; } const hh = Math.floor(d / 3.6e6), mm = Math.floor(d % 3.6e6 / 6e4), ss = Math.floor(d % 6e4 / 1e3); c.textContent = `${hh ? hh + 'H ' : ''}${String(mm).padStart(2, '0')}M ${String(ss).padStart(2, '0')}S`; };
@@ -759,9 +837,9 @@ const imgCache = {};
 const loadImg = (src, cors) => !src ? Promise.resolve(null) : (imgCache[src] = imgCache[src] || new Promise(ok => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }));
 const proxied = (u, w = 760) => u ? 'https://wsrv.nl/?url=' + encodeURIComponent(/^https?:/.test(u) ? u.replace(/^http:/, 'https:') : 'https://' + u) + `&w=${w}&h=${w}&fit=cover&a=attention&output=png` : '';
 let drawSeq = 0;
-function festPlayers() {
+function festPlayers(list) {
   const P = new Map();
-  allMatches().forEach(m => playersOf(m).forEach(p => {
+  (list || allMatches()).forEach(m => playersOf(m).forEach(p => {
     const q = P.get(p.id) || { id: p.id, name: p.name, team: p.team, r: 0, b: 0, s: 0, f: 0, w: 0, rc: 0, bb: 0, inns: 0, hs: 0, best: null, imp: 0, mt: 0 };
     q.mt++;
     if (p.bat) { q.r += p.bat.r; q.b += p.bat.b; q.s += p.bat.s; q.f += p.bat.f; q.inns++; q.hs = Math.max(q.hs, p.bat.r); }

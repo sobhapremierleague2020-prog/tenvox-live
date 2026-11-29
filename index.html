@@ -521,7 +521,7 @@ body:not(.admin) .adm{display:none!important}
 <script>
 (() => {
 const DATA = 'https://raw.githubusercontent.com/sobhapremierleague2020-prog/tenvox-live/data/data/';
-const POLL_LIVE = 10000, POLL_IDLE = 60000;
+const POLL_LIVE = 5000, POLL_IDLE = 60000;
 const FALLBACK_LOGO = 'https://media.cricheroes.in/tournament_logo/1792393371354_J4KqplyhS46a.jpg';
 const FALLBACK_COVER = 'https://media.cricheroes.in/tournament_cover/1792393371730_rU84AhXCYaww.jpg';
 const $ = s => document.querySelector(s);
@@ -552,8 +552,9 @@ async function getJSON(name) { const r = await fetch(DATA + name + '?t=' + Date.
 // The relay also writes each update to a fresh 30-second "slot" file, which the raw-file cache has never seen.
 async function getLive() {
   // newest relay: 20-second slots; older relay: 30-second slots
-  const now = Date.now(), b2 = Math.floor(now / 20000), b = Math.floor(now / 30000);
+  const now = Date.now(), b3 = Math.floor(now / 15000), b2 = Math.floor(now / 20000), b = Math.floor(now / 30000);
   let best = null;
+  for (let k = 1; k <= 3 && !best; k++) { try { best = await getJSON('slot15/' + (b3 - k) + '.json'); } catch (e) { } }
   for (let k = 1; k <= 3 && !best; k++) { try { best = await getJSON('slot20/' + (b2 - k) + '.json'); } catch (e) { } }
   for (let k = 1; k <= 3 && !best; k++) { try { best = await getJSON('slot/' + (b - k) + '.json'); } catch (e) { } }
   try { const L = await getJSON('live.json'); if (!best || new Date(L.updated) > new Date(best.updated)) best = L; } catch (e) { if (!best) throw e; }

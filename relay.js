@@ -233,6 +233,16 @@
     await gh('POST', '/git/refs', { ref: `refs/heads/${BRANCH}`, sha: main.object.sha });
   }
   function b64(str) { return btoa(unescape(encodeURIComponent(str))); }
+  // The laptop clock can be wrong (one was 80 s fast). Viewers find updates by time slot, so slots are named
+  // by true time, learned from GitHub's own commit timestamps.
+  let clockOff = 0, clockSet = false;
+  const trueNow = () => Date.now() + clockOff;
+  function learnClock(res) {
+    const d = res && res.commit && res.commit.committer && Date.parse(res.commit.committer.date);
+    if (!d) return;
+    const off = d - Date.now() + 500;   // commit time has 1-second resolution
+    if (!clockSet || Math.abs(off - clockOff) > 3000) { clockOff = off; clockSet = true; if (Math.abs(off) > 5000) log('Laptop clock is ' + Math.round(-off / 1000) + ' s off; using GitHub time'); }
+  }
   async function publish(path, obj, always) {
     const text = JSON.stringify(obj);
     const cmp = JSON.stringify(Object.assign({}, obj, { updated: 0 }));
@@ -248,7 +258,7 @@
       if (/GitHub (409|422)/.test(e.message)) { const cur = await gh('GET', `/contents/${path}?ref=${BRANCH}`); shaCache[path] = cur ? cur.sha : null; res = await put(); }
       else throw e;
     }
-    shaCache[path] = res.content.sha; lastBody[path] = cmp;
+    shaCache[path] = res.content.sha; lastBody[path] = cmp; learnClock(res);
     return true;
   }
 
@@ -349,7 +359,7 @@
       .sort((x, y) => new Date(y.start) - new Date(x.start));
     const tournament = state.tInfo || { id: T.id, name: cleanName(state.tName) };
     if (!tournament.name) tournament.name = cleanName(state.tName);
-    const now = new Date().toISOString();
+    const now = new Date(trueNow()).toISOString();
     const resultsObj = { v: 1, tournament, results, points: state.points || [], teams: state.teams || [], squads: state.squads || {} };
     const rev = hash(JSON.stringify(resultsObj));
     const liveObj = { v: 1, updated: now, tournament, live, upcoming: state.lists.upList.filter(u => !liveList.find(l => l.id === u.id)), resultsRev: rev, relay: { every: LIVE_EVERY } };
@@ -368,11 +378,11 @@
     // GitHub writes stay near 4 a minute.
     let pushedL = false;
     if (live.length) {
-      await publish(`data/slot15/${Math.floor(Date.now() / 15000)}.json`, liveObj, true); pushedL = true;
+      await publish(`data/slot15/${Math.floor(trueNow() / 15000)}.json`, liveObj, true); pushedL = true;
       if (state.cycle % 4 === 0) await publish('data/live.json', liveObj, true);
     } else {
       pushedL = await publish('data/live.json', liveObj, state.cycle % 3 === 0);
-      if (pushedL) await publish(`data/slot15/${Math.floor(Date.now() / 15000)}.json`, liveObj, true);
+      if (pushedL) await publish(`data/slot15/${Math.floor(trueNow() / 15000)}.json`, liveObj, true);
     }
     state.cycle++;
     setStatus(`${live.length ? '● LIVE ' + live.map(l => l.a.name + ' v ' + l.b.name).join(', ') : 'No live match'} · ${results.length} results · ${pushedL || pushedR ? 'published' : 'no change'} ${new Date().toLocaleTimeString()}`);

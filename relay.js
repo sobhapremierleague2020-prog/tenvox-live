@@ -278,10 +278,23 @@
     const pastMap = new Map();
     [past, past2].forEach(pg => pg && arr(grab(pg.s, 'matches')).map(listMatch).forEach(m => pastMap.set(m.id, m)));
     (state.lists && state.lists.pastList || []).forEach(m => { if (!pastMap.has(m.id)) pastMap.set(m.id, m); });
+    // CricHeroes lists only 12 completed matches per page. Past that, each team's own list is read too
+    // (slowly, at most every 15 minutes) so no match is left out.
+    if (pastMap.size >= 12 && (!state.sweepAt || Date.now() - state.sweepAt > 15 * 60000)) {
+      state.sweepAt = Date.now(); let extra = '';
+      for (const t of arr(grab(teams.s, 'teamResponse'))) {
+        try {
+          const pg = await getPage(tPath('matches/past-matches') + '?teamId=' + t.team_id); extra += pg.html;
+          arr(grab(pg.s, 'matches')).map(listMatch).forEach(m => { if (!pastMap.has(m.id)) { pastMap.set(m.id, m); log('Found older match ' + m.id + ' via team list'); } });
+        } catch (e) { log('Team list ' + t.team_id + ': ' + e.message); }
+        await sleep(2500);
+      }
+      if (extra) state.pastHtmlExtra = extra;
+    }
     const pastList = [...pastMap.values()];
     const upList = arr(grab(up.s, 'matches')).map(listMatch);
     if (!state.tName) { const any = arr(grab(past.s, 'matches'))[0] || arr(grab(up.s, 'matches'))[0]; if (any) state.tName = any.tournament_name; }
-    state.lists = { pastList, upList, pastHtml: past.html };
+    state.lists = { pastList, upList, pastHtml: past.html + (state.pastHtmlExtra || '') };
     // squads
     const tr = arr(grab(teams.s, 'teamResponse'));
     const squads = {}; const teamList = [];
@@ -302,7 +315,7 @@
       try {
         // up to 3 tries: an out-of-date CricHeroes server can return the page without the scorecard
         for (let t = 0; t < 3; t++) {
-          const pg = await getPage(scorecardPath(past.html, m.id, 'scorecard', m) + (t ? '?r=' + Date.now() : ''));
+          const pg = await getPage(scorecardPath(state.lists.pastHtml, m.id, 'scorecard', m) + (t ? '?r=' + Date.now() : ''));
           const r = shapeResult(m, pg);
           // never replace a fuller copy with an emptier one
           const prev = state.results[m.id];

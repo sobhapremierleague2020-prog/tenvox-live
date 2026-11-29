@@ -355,6 +355,22 @@ body:not(.admin) .adm{display:none!important}
 .intro .bar{height:3px;background:var(--gold);transform-origin:left;animation:introBar 5.5s linear forwards}.intro.bw .bar{background:#35A9FF}
 @keyframes introBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(min-width:761px){.intro{left:auto;right:24px;bottom:24px;transform:translateX(130%)}.intro.on{transform:translateX(0)}}
+
+/* ===== SIX = tribute to Say NO to Drugs (two-stage celebration) ===== */
+.cele.six .bx{animation:sixIn 1.5s cubic-bezier(.2,1.4,.4,1) forwards}
+.cele.six .bx2{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 16px;opacity:0;animation:noIn 2.6s ease 1.25s forwards}
+.cele.six:before{animation-duration:3.9s;background:radial-gradient(circle at 50% 45%,rgba(230,57,100,.35),rgba(5,7,42,.9) 70%)}
+.cele .badge{position:relative;width:min(46vw,210px);height:min(46vw,210px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff5a85,#E63964 55%,#a3123f);box-shadow:0 0 0 8px rgba(255,255,255,.95),0 0 0 18px rgba(230,57,100,.35),0 20px 60px rgba(230,57,100,.6);display:grid;place-items:center;animation:stamp .55s cubic-bezier(.3,1.6,.5,1) 1.25s both}
+.cele .badge b{position:relative;z-index:1;font:400 min(20vw,96px)/1 Anton;color:#fff;letter-spacing:.02em;text-shadow:0 4px 14px rgba(0,0,0,.35)}
+.cele .badge:after{content:"";position:absolute;left:6%;right:6%;top:46%;height:8%;background:rgba(255,255,255,.55);border-radius:6px;transform:rotate(-40deg);z-index:0}
+.cele .say{margin-top:22px;font:400 clamp(40px,11vw,84px)/.95 Anton;color:#fff;letter-spacing:.02em;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+.cele .say span{color:#F7B500}
+.cele .trib{margin-top:10px;font:600 clamp(14px,3.8vw,20px) Oswald;letter-spacing:.14em;color:#FFD66B;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.cele .trib em{font-style:normal;color:#fff;background:#E63964;border-radius:8px;padding:1px 8px;margin-right:6px}
+.cele .ml{margin-top:8px;font:800 clamp(16px,4.4vw,24px) 'Noto Sans Malayalam',sans-serif;color:#18C97A;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+@keyframes sixIn{0%{transform:scale(.4);opacity:0}20%{transform:scale(1.1);opacity:1}35%{transform:scale(1)}75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6) translateY(-30%)}}
+@keyframes noIn{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
+@keyframes stamp{0%{transform:scale(2.4) rotate(-25deg);opacity:0}60%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
 </style>
 </head>
 <body>
@@ -663,13 +679,13 @@ function celebrate(L) {
   for (const m of L) {
     const { bat } = sides(m); const inn = lastInn(bat) || {}; const runs = runsOf(inn.score), wk = +String(inn.score || '0/0').split('/')[1] || 0, bl = balls(inn.overs);
     const ps = [m.striker, m.nonStriker].filter(Boolean);
-    const sig = { id: m.id, inning: m.target ? 2 : 1, runs, wk, bl, ps: Object.fromEntries(ps.map(p => [p.id, +p.r || 0])), sixes: sum(ps, p => p.s), fours: sum(ps, p => p.f) };
+    const sig = { id: m.id, inning: m.target ? 2 : 1, runs, wk, bl, ps: Object.fromEntries(ps.map(p => [p.id, +p.r || 0])), p6: Object.fromEntries(ps.map(p => [p.id, +p.s || 0])), sixes: sum(ps, p => p.s), fours: sum(ps, p => p.f) };
     const prev = seen[m.id]; seen[m.id] = sig;
     if (!prev || prev.inning !== sig.inning || document.hidden) continue;
     const last = String(m.recent || '').trim().split(/\s+/).filter(b => b !== '|').pop() || '';
     for (const p of ps) { const was = prev.ps[p.id]; if (was != null) for (const mark of [100, 50]) if (was < mark && p.r >= mark) return show('mile', mark === 100 ? 'CENTURY!' : 'FIFTY!', `${clean(p.name)} · ${p.r} off ${p.b}`); }
     if (wk > prev.wk) return show('wkt', 'WICKET!', m.bowler ? `${clean(m.bowler.name)} strikes` : `${bat.name} ${inn.score}`);
-    if (runs > prev.runs && (/^6/.test(last) || sig.sixes > prev.sixes)) return show('six', 'SIX!', 'One more for a drug-free tomorrow', true);
+    if (runs > prev.runs && (/^6/.test(last) || sig.sixes > prev.sixes)) { const hit = ps.find(p => prev.p6 && (+p.s || 0) > (prev.p6[p.id] || 0)); return show('six', 'SIX!', hit ? `${clean(hit.name)} goes BIG!` : `${bat.name} ${inn.score}`, true); }
     if (runs > prev.runs && (/^4/.test(last) || sig.fours > prev.fours)) return show('four', 'FOUR!', `${bat.name} ${inn.score}`);
   }
 }
@@ -677,9 +693,17 @@ function show(kind, big, line, six) {
   const c = document.createElement('div'); c.className = 'cele ' + kind;
   const cols = kind === 'wkt' ? ['#E63964', '#fff', '#F7B500'] : kind === 'four' ? ['#35A9FF', '#fff', '#F7B500'] : ['#F7B500', '#FF8A00', '#fff', '#18C97A', '#E63964'];
   const bits = matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : Array.from({ length: kind === 'wkt' ? 24 : 46 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};--dx:${(Math.random() * 120 - 60) | 0}px;--r:${(Math.random() * 720) | 0}deg;animation-delay:${(Math.random() * .5).toFixed(2)}s"></i>`).join('');
-  c.innerHTML = `${bits}<div class="bx"><div class="w1">${esc(big)}</div><div class="w2">${esc(line)}</div>${six ? '<div class="w3">SAY NO TO DRUGS · ക്രിക്കറ്റ് ആണ് ലഹരി</div>' : '<div class="w3">TENVOX SPORTS · LIVE</div>'}</div>`;
-  document.body.appendChild(c); if (navigator.vibrate && kind !== 'four') try { navigator.vibrate(kind === 'wkt' ? [60, 40, 60] : 80); } catch (e) { }
-  setTimeout(() => c.remove(), 2600);
+  if (kind === 'six') {
+    // stage 1: unmistakable SIX! · stage 2: the six becomes a Say NO to Drugs tribute, numbered across the Fest
+    const n = sum(allMatches(), m => sum(m.scorecard, i => sum(i.batting, b => b.s))) || '';
+    c.innerHTML = `${bits}<div class="bx"><div class="w1">SIX!</div><div class="w2">${esc(line)}</div></div>
+      <div class="bx2"><div class="badge"><b>NO</b></div><div class="say">SAY <span>NO</span> TO DRUGS</div>
+      <div class="trib">${n ? `<em>SIX #${n}</em>` : ''}A tribute to a drug-free tomorrow</div><div class="ml">ക്രിക്കറ്റ് ആണ് ലഹരി</div></div>`;
+  } else {
+    c.innerHTML = `${bits}<div class="bx"><div class="w1">${esc(big)}</div><div class="w2">${esc(line)}</div><div class="w3">TENVOX SPORTS · LIVE</div></div>`;
+  }
+  document.body.appendChild(c); if (navigator.vibrate && kind !== 'four') try { navigator.vibrate(kind === 'wkt' ? [60, 40, 60] : kind === 'six' ? [80, 60, 160] : 80); } catch (e) { }
+  setTimeout(() => c.remove(), kind === 'six' ? 4000 : 2600);
 }
 window.TVX_CELE = show;
 // ---- player intro card: new batter at the crease / new bowler into the attack ----

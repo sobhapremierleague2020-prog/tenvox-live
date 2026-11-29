@@ -359,7 +359,7 @@ body:not(.admin) .adm{display:none!important}
 /* ===== SIX = tribute to Say NO to Drugs (two-stage celebration) ===== */
 .cele.six .bx{animation:sixIn 1.5s cubic-bezier(.2,1.4,.4,1) forwards}
 .cele.six .bx2{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 16px;opacity:0;animation:noIn 2.6s ease 1.25s forwards}
-.cele.six:before{animation-duration:3.9s;background:radial-gradient(circle at 50% 45%,rgba(230,57,100,.35),rgba(5,7,42,.9) 70%)}
+.cele.six:before{animation-duration:4.7s;background:radial-gradient(circle at 50% 45%,rgba(120,20,60,.88),rgba(5,7,42,.94) 70%)}
 .cele .badge{position:relative;width:min(46vw,210px);height:min(46vw,210px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff5a85,#E63964 55%,#a3123f);box-shadow:0 0 0 8px rgba(255,255,255,.95),0 0 0 18px rgba(230,57,100,.35),0 20px 60px rgba(230,57,100,.6);display:grid;place-items:center;animation:stamp .55s cubic-bezier(.3,1.6,.5,1) 1.25s both}
 .cele .badge b{position:relative;z-index:1;font:400 min(20vw,96px)/1 Anton;color:#fff;letter-spacing:.02em;text-shadow:0 4px 14px rgba(0,0,0,.35)}
 .cele .badge:after{content:"";position:absolute;left:6%;right:6%;top:46%;height:8%;background:rgba(255,255,255,.55);border-radius:6px;transform:rotate(-40deg);z-index:0}
@@ -371,6 +371,34 @@ body:not(.admin) .adm{display:none!important}
 @keyframes sixIn{0%{transform:scale(.4);opacity:0}20%{transform:scale(1.1);opacity:1}35%{transform:scale(1)}75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6) translateY(-30%)}}
 @keyframes noIn{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}
 @keyframes stamp{0%{transform:scale(2.4) rotate(-25deg);opacity:0}60%{transform:scale(.92) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg)}}
+
+/* ===== SIX knocks addiction out of the park ===== */
+.cele .row3{display:flex;gap:min(4vw,22px);justify-content:center;margin:6px 0 4px;position:relative}
+.cele .vice{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;animation:viceIn .35s cubic-bezier(.2,1.5,.4,1) forwards}
+.cele .vice .ic{position:relative;width:min(24vw,104px);height:min(24vw,104px);border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#e9ecf6);box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 4px rgba(255,255,255,.15);display:grid;place-items:center;overflow:hidden}
+.cele .vice .ic svg.obj{width:72%;height:72%}
+.cele .vice .ic svg.x{position:absolute;inset:0;width:100%;height:100%}
+.cele .vice .ic svg.x circle,.cele .vice .ic svg.x line{fill:none;stroke:#E63964;stroke-width:9;stroke-linecap:round;stroke-dasharray:300;stroke-dashoffset:300;animation:slash .35s ease forwards}
+.cele .vice span{font:600 clamp(10px,2.8vw,13px) Oswald;letter-spacing:.16em;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.cele .ballfly{position:absolute;top:calc(min(12vw,52px) - 14px);left:-40px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff6a6a,#c0141c 60%,#7a0a10);box-shadow:0 0 18px rgba(255,80,80,.8);animation:fly .75s cubic-bezier(.4,.1,.6,1) 1.3s forwards;opacity:0}
+.cele .ballfly:after{content:"";position:absolute;left:45%;top:8%;bottom:8%;width:2px;background:#fff;opacity:.8;border-radius:2px}
+.cele .hd{font:600 clamp(13px,3.6vw,18px) Oswald;letter-spacing:.3em;color:#FFD66B;margin-bottom:10px;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+@keyframes viceIn{from{opacity:0;transform:translateY(20px) scale(.6)}to{opacity:1;transform:none}}
+@keyframes slash{to{stroke-dashoffset:0}}
+@keyframes fly{0%{opacity:1;transform:translateX(0) rotate(0)}100%{opacity:1;transform:translateX(min(96vw,520px)) rotate(900deg)}}
+.cele.six .bx2{animation:noIn 3.4s ease 1.2s forwards}
+.cele.six .bx2 .say{animation:sayIn .5s cubic-bezier(.2,1.5,.4,1) 2.25s both}
+@keyframes sayIn{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:none}}
+/* ===== Finisher ===== */
+.cele.fin:before{background:radial-gradient(circle at 50% 40%,rgba(120,80,0,.9),rgba(5,7,42,.95) 70%);animation-duration:6s}
+.cele.fin .bx{z-index:3}.cele.fin i{z-index:1}
+.cele.fin .bx{animation:finIn 6s cubic-bezier(.2,1.3,.4,1) forwards}
+.cele .fin1{font:600 clamp(13px,3.6vw,18px) Oswald;letter-spacing:.34em;color:#18C97A}
+.cele .fin2{font:400 clamp(54px,15vw,130px)/.92 Anton;color:#fff;text-transform:uppercase;text-shadow:0 8px 40px rgba(247,181,0,.6);margin-top:6px}
+.cele .fin3{font:400 clamp(30px,8.4vw,66px)/1 Anton;letter-spacing:.03em;background:linear-gradient(180deg,#FFF6C9,#F7B500 55%,#FF8A00);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:8px}
+.cele .fin4{margin-top:14px;display:inline-block;font:600 clamp(13px,3.6vw,18px) Poppins;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(247,181,0,.5);border-radius:999px;padding:8px 18px}
+.cele .fin5{margin-top:10px;font:600 12px Oswald;letter-spacing:.2em;color:#C3C8F2}
+@keyframes finIn{0%{transform:scale(.3);opacity:0}10%{transform:scale(1.08);opacity:1}16%{transform:scale(1)}88%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -654,7 +682,7 @@ function renderLive() {
     el.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); upd();
   });
   const sc = $('#v-live .score'); if (sc && oldScore && oldScore !== sc.textContent) { sc.classList.add('pop'); }
-  miniBar(L[0]); celebrate(L); intros(L);
+  miniBar(L[0]); celebrate(L); finishers(L); intros(L);
 }
 // ---- sticky mini scoreboard (phones) ----
 function miniBar(m) {
@@ -674,7 +702,25 @@ function watchArena() {
   watchArena._o.observe(a);
 }
 // ---- celebrations: SIX / FOUR / WICKET / milestones ----
-const seen = {};
+const seen = {}, lastLive = {}, finished = {};
+function finishers(L) {
+  const ids = new Set(L.map(m => m.id));
+  Object.keys(lastLive).forEach(id => {
+    if (ids.has(+id)) return;
+    const was = lastLive[id], r = ((res && res.results) || []).find(x => x.id === +id);
+    if (!r) { if (Date.now() - was.t > 240000) delete lastLive[id]; return; }
+    delete lastLive[id];
+    if (finished[id] || document.hidden || !was.m.target) return;
+    const chase = r.scorecard && r.scorecard[r.scorecard.length - 1]; if (!chase) return;
+    const { bat } = sides(was.m); const before = lastInn(bat) || {};
+    const runsBefore = runsOf(before.score), wkBefore = +String(before.score || '0/0').split('/')[1] || 0;
+    const fin = runsOf(chase.score), finW = +String(chase.score || '0/0').split('/')[1] || 0;
+    if (!/won/i.test(r.summary || '') || fin < +was.m.target || fin - runsBefore !== 6 || finW !== wkBefore) return;
+    const hit = [was.m.striker, was.m.nonStriker].filter(Boolean).find(p => { const b = (chase.batting || []).find(x => x.id === p.id); return b && b.r - (+p.r || 0) === 6; });
+    finished[id] = 1; show('fin', hit ? clean(hit.name) : bat.name, r.summary);
+  });
+  L.forEach(m => { lastLive[m.id] = { m, t: Date.now() }; });
+}
 function celebrate(L) {
   for (const m of L) {
     const { bat } = sides(m); const inn = lastInn(bat) || {}; const runs = runsOf(inn.score), wk = +String(inn.score || '0/0').split('/')[1] || 0, bl = balls(inn.overs);
@@ -685,26 +731,39 @@ function celebrate(L) {
     const last = String(m.recent || '').trim().split(/\s+/).filter(b => b !== '|').pop() || '';
     for (const p of ps) { const was = prev.ps[p.id]; if (was != null) for (const mark of [100, 50]) if (was < mark && p.r >= mark) return show('mile', mark === 100 ? 'CENTURY!' : 'FIFTY!', `${clean(p.name)} · ${p.r} off ${p.b}`); }
     if (wk > prev.wk) return show('wkt', 'WICKET!', m.bowler ? `${clean(m.bowler.name)} strikes` : `${bat.name} ${inn.score}`);
-    if (runs > prev.runs && (/^6/.test(last) || sig.sixes > prev.sixes)) { const hit = ps.find(p => prev.p6 && (+p.s || 0) > (prev.p6[p.id] || 0)); return show('six', 'SIX!', hit ? `${clean(hit.name)} goes BIG!` : `${bat.name} ${inn.score}`, true); }
+    if (runs > prev.runs && (/^6/.test(last) || sig.sixes > prev.sixes)) { const hit = ps.find(p => prev.p6 && (+p.s || 0) > (prev.p6[p.id] || 0));
+      if (m.target && runs >= +m.target && prev.runs < +m.target) { finished[m.id] = 1; return show('fin', hit ? clean(hit.name) : bat.name, `${bat.name} win · ${inn.score}`); }
+      return show('six', 'SIX!', hit ? `${clean(hit.name)} goes BIG!` : `${bat.name} ${inn.score}`, true); }
     if (runs > prev.runs && (/^4/.test(last) || sig.fours > prev.fours)) return show('four', 'FOUR!', `${bat.name} ${inn.score}`);
   }
 }
 function show(kind, big, line, six) {
   const c = document.createElement('div'); c.className = 'cele ' + kind;
-  const cols = kind === 'wkt' ? ['#E63964', '#fff', '#F7B500'] : kind === 'four' ? ['#35A9FF', '#fff', '#F7B500'] : ['#F7B500', '#FF8A00', '#fff', '#18C97A', '#E63964'];
-  const bits = matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : Array.from({ length: kind === 'wkt' ? 24 : 46 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};--dx:${(Math.random() * 120 - 60) | 0}px;--r:${(Math.random() * 720) | 0}deg;animation-delay:${(Math.random() * .5).toFixed(2)}s"></i>`).join('');
+  const cols = kind === 'fin' ? ['#F7B500', '#FF8A00', '#fff', '#18C97A'] : kind === 'wkt' ? ['#E63964', '#fff', '#F7B500'] : kind === 'four' ? ['#35A9FF', '#fff', '#F7B500'] : ['#F7B500', '#FF8A00', '#fff', '#18C97A', '#E63964'];
+  const bits = matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : Array.from({ length: kind === 'wkt' ? 24 : kind === 'fin' ? 90 : 46 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[Math.floor(Math.random() * cols.length)]};--dx:${(Math.random() * 120 - 60) | 0}px;--r:${(Math.random() * 720) | 0}deg;animation-delay:${(Math.random() * .5).toFixed(2)}s"></i>`).join('');
   if (kind === 'six') {
-    // stage 1: unmistakable SIX! · stage 2: the six becomes a Say NO to Drugs tribute, numbered across the Fest
+    // stage 1: unmistakable SIX! · stage 2: the ball knocks smoking, pan masala and tobacco out of the park
     const n = sum(allMatches(), m => sum(m.scorecard, i => sum(i.batting, b => b.s))) || '';
+    const row = VICES.map(([lbl, svg], i) => `<div class="vice" style="animation-delay:${1.35 + i * .2}s"><div class="ic">${svg}${XMARK(1.5 + i * .22)}</div><span>${lbl}</span></div>`).join('');
     c.innerHTML = `${bits}<div class="bx"><div class="w1">SIX!</div><div class="w2">${esc(line)}</div></div>
-      <div class="bx2"><div class="badge"><b>NO</b></div><div class="say">SAY <span>NO</span> TO DRUGS</div>
+      <div class="bx2"><div class="hd">THIS SIX KNOCKS OUT</div><div class="row3">${row}<i class="ballfly"></i></div>
+      <div class="say">SAY <span>NO</span> TO DRUGS</div>
       <div class="trib">${n ? `<em>SIX #${n}</em>` : ''}A tribute to a drug-free tomorrow</div><div class="ml">ക്രിക്കറ്റ് ആണ് ലഹരി</div></div>`;
+  } else if (kind === 'fin') {
+    c.innerHTML = `${bits}<div class="bx"><div class="fin1">A SIX TO WIN IT</div><div class="fin2">${esc(big)}</div><div class="fin3">FINISHES OFF IN STYLE!</div><div class="fin4">${esc(line)}</div><div class="fin5">TENVOX ARENA · LIVE</div></div>`;
   } else {
     c.innerHTML = `${bits}<div class="bx"><div class="w1">${esc(big)}</div><div class="w2">${esc(line)}</div><div class="w3">TENVOX SPORTS · LIVE</div></div>`;
   }
   document.body.appendChild(c); if (navigator.vibrate && kind !== 'four') try { navigator.vibrate(kind === 'wkt' ? [60, 40, 60] : kind === 'six' ? [80, 60, 160] : 80); } catch (e) { }
-  setTimeout(() => c.remove(), kind === 'six' ? 4000 : 2600);
+  setTimeout(() => c.remove(), kind === 'six' ? 4800 : kind === 'fin' ? 6200 : 2600);
 }
+
+const VICES = [
+  ['SMOKING', '<svg class="obj" viewBox="0 0 80 80" aria-hidden="true"><path d="M58 30c4-5-2-9 2-14M66 32c4-6-3-10 1-16" stroke="#9aa3b8" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="6" y="38" width="64" height="13" rx="3" fill="#fff" stroke="#c9cfdd"/><rect x="6" y="38" width="18" height="13" rx="3" fill="#E8A35C"/><rect x="66" y="38" width="7" height="13" rx="2" fill="#FF5A2A"/></svg>'],
+  ['PAN MASALA', '<svg class="obj" viewBox="0 0 80 80" aria-hidden="true"><path d="M16 18l6-5 6 5 6-5 6 5 6-5 6 5 6-5 6 5v50a5 5 0 0 1-5 5H21a5 5 0 0 1-5-5z" fill="#1F8F55"/><rect x="22" y="30" width="36" height="22" rx="4" fill="#F7B500"/><text x="40" y="39" text-anchor="middle" font-family="Anton" font-size="8" fill="#0B1060">PAN</text><text x="40" y="49" text-anchor="middle" font-family="Anton" font-size="8" fill="#0B1060">MASALA</text></svg>'],
+  ['TOBACCO', '<svg class="obj" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 8C18 24 16 52 40 72 64 52 62 24 40 8z" fill="#8B6A2B"/><path d="M40 14v56M40 30l-12-8M40 40l14-9M40 50l-14-8M40 58l12-7" stroke="#D9B26A" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>']
+];
+const XMARK = d => `<svg class="x" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" style="animation-delay:${d}s"/><line x1="20" y1="20" x2="80" y2="80" style="animation-delay:${d + .12}s"/></svg>`;
 window.TVX_CELE = show;
 // ---- player intro card: new batter at the crease / new bowler into the attack ----
 const introSeen = {}, introQ = []; let introBusy = false;

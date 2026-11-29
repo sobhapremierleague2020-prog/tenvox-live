@@ -501,6 +501,57 @@ body:not(.admin) .adm{display:none!important}
 .fr .medal .mo{grid-column:1/-1;font:italic 700 13.5px/1.4 'Playfair Display',Georgia,serif;color:#5b4300;border-top:1px dashed #E3C774;padding-top:10px}
 .fr .wait{text-align:center;border:1.5px dashed #D9C78F;border-radius:16px;padding:14px;color:#7a6a3a;font-size:13px;background:#FFFBEF}
 .fr .wait b{display:block;font:700 16px 'Playfair Display',Georgia,serif;color:var(--ink2);margin-bottom:2px}
+/* ===== Skill Rating Pulse ===== */
+.pu{--neon:#18C97A;--neon2:#7CF5B8}
+.pu .top{position:relative;overflow:hidden;border-radius:24px;padding:22px 20px 18px;background:radial-gradient(500px 220px at 90% 0%,rgba(24,201,122,.22),transparent 70%),linear-gradient(160deg,#0b1f3a,#0B1060 70%);border:1px solid rgba(24,201,122,.35)}
+.pu .top h2{margin:0;font:400 clamp(30px,7vw,46px)/1 Anton,sans-serif;letter-spacing:.02em;color:#fff}
+.pu .top h2 span{color:var(--neon)}
+.pu .top p{margin:8px 0 0;color:var(--soft);font-size:13.5px;max-width:640px}
+.pu .ecg{display:block;width:100%;height:44px;margin:8px 0 2px}
+.pu .ecg path{fill:none;stroke:var(--neon);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:pulseDraw 3.2s ease-out infinite;filter:drop-shadow(0 0 6px rgba(24,201,122,.8))}
+@keyframes pulseDraw{0%{stroke-dashoffset:900;opacity:1}70%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.pu .ecg path{animation:none;stroke-dashoffset:0}}
+.pu .parts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.pu .parts div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px}
+.pu .parts b{display:block;font:400 22px/1 Anton,sans-serif;color:var(--c)}
+.pu .parts em{display:block;font:600 11px Oswald,sans-serif;letter-spacing:.16em;color:#fff;font-style:normal;margin-top:4px}
+.pu .parts small{display:block;color:var(--soft);font-size:11.5px;margin-top:3px;line-height:1.35}
+.pu .pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;margin:18px 0 6px}
+.pu .pod>div{text-align:center;border-radius:20px;padding:14px 8px 12px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line);cursor:pointer}
+.pu .pod>div.p1{border-color:rgba(247,181,0,.6);background:linear-gradient(180deg,rgba(247,181,0,.16),rgba(255,255,255,.02))}
+.pu .pod .rk{font:400 15px Anton;letter-spacing:.05em;color:var(--mute)}.pu .pod .p1 .rk{color:var(--gold)}
+.pu .pod .ph,.pu .pod img.ph{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid var(--line);display:grid;place-items:center;margin:6px auto;background:#16208F;color:#fff;font-weight:800}
+.pu .pod .p1 .ph,.pu .pod .p1 img.ph{width:86px;height:86px;border-color:var(--gold)}
+.pu .pod b{display:block;font:600 14px/1.2 Poppins;color:#fff}
+.pu .pod small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
+.pu .pod .sc{font:400 34px/1 Anton;color:var(--neon);margin-top:6px}.pu .pod .p1 .sc{font-size:44px;color:var(--gold)}
+.pu .ctl{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
+.pu .ctl input,.pu .ctl select{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);color:#fff;border-radius:12px;padding:10px 12px;font:500 14px Poppins}
+.pu .row{display:grid;grid-template-columns:34px 44px minmax(0,1fr) 58px;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
+.pu .row:hover{border-color:rgba(24,201,122,.5)}
+.pu .row .n{font:400 18px Anton;color:var(--mute);text-align:center}
+.pu .row .ph,.pu .row img.ph{width:44px;height:44px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#16208F;color:#fff;font-weight:800;font-size:14px}
+.pu .row .nm b{display:block;color:#fff;font:600 14.5px/1.2 Poppins;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pu .row .nm small{color:var(--mute);font-size:11.5px}
+.pu .bars{display:flex;gap:4px;margin-top:6px}
+.pu .bars i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.pu .bars i:after{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);background:var(--c);border-radius:3px}
+.pu .ring{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--neon) calc(var(--v)*1%),rgba(255,255,255,.08) 0)}
+.pu .ring span{width:44px;height:44px;border-radius:50%;background:#0d1450;display:grid;place-items:center;font:400 20px Anton;color:#fff}
+.pu .det{grid-column:1/-1;display:none;border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
+.pu .row.open .det{display:block}
+.pu .det .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pu .det .g3>div{background:rgba(255,255,255,.04);border-radius:12px;padding:9px;border-top:3px solid var(--c)}
+.pu .det .g3 em{display:block;font:600 10.5px Oswald;letter-spacing:.14em;color:var(--soft);font-style:normal}
+.pu .det .g3 b{display:block;font:400 24px/1.1 Anton;color:#fff}
+.pu .det .g3 small{display:block;color:var(--mute);font-size:11px;line-height:1.35;margin-top:2px}
+.pu .det .fx{margin-top:8px;font-size:12px;color:var(--soft)}
+.pu details{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.pu details summary{cursor:pointer;font:600 14px Poppins;color:#fff}
+.pu details p,.pu details li{color:var(--soft);font-size:13px;line-height:1.55}
+.pu details b{color:#fff}
+.pu .fine{color:var(--mute);font-size:11.5px;text-align:center;margin-top:10px}
+@media(max-width:520px){.pu .parts small{display:none}.pu .det .g3 b{font-size:20px}}
 </style>
 </head>
 <body>
@@ -545,6 +596,7 @@ body:not(.admin) .adm{display:none!important}
     <button class="tab" data-v="matches">Matches<span class="n" id="nr"></span></button>
     <button class="tab" data-v="stats">Fest Stats</button>
     <button class="tab" data-v="table">Points Table</button>
+    <button class="tab" data-v="pulse">⚡ Skill Rating Pulse</button>
     <button class="tab adm" data-v="cards">★ Lahari Legend Cards</button>
   </nav>
 
@@ -552,6 +604,7 @@ body:not(.admin) .adm{display:none!important}
   <section class="view" id="v-matches"><div class="cols"><div><div class="h3">Results</div><div id="lres"></div></div><div><div class="h3">Fixtures</div><div id="lfix"></div></div></div></section>
   <section class="view" id="v-stats"></section>
   <section class="view" id="v-table"></section>
+  <section class="view pu" id="v-pulse"></section>
   <section class="view adm" id="v-cards">
     <div class="adm-bar"><span>✓ Organiser mode · only you can see the card maker</span><button class="cbtn" id="logout">Log out</button></div>
     <div class="ll-head"><div class="st">★</div><div><h3>LAHARI LEGEND CARD<small>ക്രിക്കറ്റ് ആണ് ലഹരി</small></h3><p>The official pro player card of Cricket Fest. Pick the award winner, take the award photo with your phone camera, add a note, then download.</p></div></div>
@@ -708,7 +761,7 @@ function render() {
   $('#nr').textContent = res && res.results ? res.results.length : '';
   const sx = sum(allMatches(), m => sum(m.scorecard, i => sum(i.batting, b => b.s)));
   animateNum($('#sixes'), sx); $('#sixes2').textContent = sx ? `· ${sx} SIXES` : '';
-  renderLive(); renderMatches(); renderStats(); renderTable(); fsFillMatches();
+  renderLive(); renderMatches(); renderStats(); renderTable(); renderPulse(); fsFillMatches();
 }
 function animateNum(el, to) { const from = +el.dataset.v || 0; el.dataset.v = to; if (from === to) { el.textContent = to; return; } const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(from + (to - from) * k); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
 function renderWaiting() { $('#v-live').innerHTML = `<div class="empty"><b>THE ARENA IS WARMING UP</b>Live scores appear here as soon as the TENVOX feed goes live at the ground.</div>`; $('#pill span').textContent = 'WAITING FOR FEED'; }
@@ -897,6 +950,131 @@ document.addEventListener('click', e => {
     const f = finalMatch(); const txt = `🏆 ${f ? f.winner + ' are the champions of ' : ''}${((res && res.tournament) || {}).name || 'the Fest'}!\nThe Fest in Review: final, key performers and Fest facts 👇\n${location.origin + location.pathname}`;
     if (navigator.share) navigator.share({ text: txt }).catch(() => { }); else window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   }
+});
+// ===== Skill Rating Pulse: each player's Skill Rating on this tournament's matches alone =====
+// Three parts, in the proportions 55 : 15 : 10 scaled to 100.
+const PULSE = { P: .6875, W: .1875, A: .125 };
+const PULSE_COL = { P: '#35A9FF', W: '#F7B500', A: '#E63964' };
+const normN = n => String(n || '').replace(/[†@]/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+let pulseOpen = null, pulseQ = '', pulseTeam = '';
+function pulseData() {
+  const R = ((res && res.results) || []).filter(m => (m.scorecard || []).length);
+  const SQ = (res && res.squads) || {};
+  const P = new Map();
+  const rec = (id, name, tid, tname) => { let p = P.get(id); if (!p) { p = { id, name: nmOf(id, name), teamId: tid, team: tname, ms: new Map(), pomPts: 0, poms: [], r: 0, b: 0, w: 0, rc: 0, s: 0 }; P.set(id, p); } return p; };
+  R.forEach(m => {
+    const ov = +m.overs || 10, perW = ov <= 7 ? 12 : ov <= 12 ? 14 : ov <= 16 ? 16 : ov <= 20 ? 18 : 20;   // runs a wicket is worth
+    const other = t => (t === m.a.id ? m.b.id : m.a.id), tnm = t => (t === m.a.id ? m.a.name : m.b.name);
+    const names = {}; const put = (t, n, id) => { (names[t] = names[t] || {})[normN(n)] = id; };
+    Object.entries(SQ).forEach(([id, q]) => { if (q.t === m.a.id || q.t === m.b.id) put(q.t, q.n, +id); });
+    m.scorecard.forEach(i => { (i.batting || []).forEach(b => put(i.teamId, b.name, b.id)); (i.bowling || []).forEach(b => put(other(i.teamId), b.name, b.id)); });
+    const idOf = (t, n) => (names[t] || {})[normN(n)] || null;
+    const pts = new Map(), xi = new Map(); const add = (id, v) => { if (id) pts.set(id, (pts.get(id) || 0) + v); };
+    m.scorecard.forEach(i => {
+      const bt = i.teamId, ft = other(bt), tB = balls(i.overs) || 1, tSR = runsOf(i.score) / tB * 100;
+      (i.batting || []).forEach((b, k) => {
+        xi.set(b.id, bt); const p = rec(b.id, b.name, bt, tnm(bt)); p.r += b.r; p.b += b.b; p.s += b.s;
+        const base = b.r / 10, sr = b.b ? b.r / b.b * 100 : 0;
+        add(b.id, base + (tSR && sr > tSR ? sr / tSR * .08 * base : 0));         // runs, plus a strike-rate bonus above the team's rate
+        const wk = perW * (k < 4 ? 1 : k < 8 ? .8 : .6) / 10, o = String(b.out || '').trim(); let x;   // a top-order wicket is worth more
+        if ((x = o.match(/^c\s*&\s*b\s+(.+)$/i))) add(idOf(ft, x[1]), wk * 1.2);
+        else if ((x = o.match(/^(?:c|st)\s+(.+?)\s+b\s+(.+)$/i))) { add(idOf(ft, x[2]), wk); add(idOf(ft, x[1]), wk * .2); }
+        else if ((x = o.match(/^(?:lbw\s+|hit wicket\s+)?b\s+(.+)$/i))) add(idOf(ft, x[1]), wk);
+        else if ((x = o.match(/^run out\s+(.+)$/i))) { const fs = [...new Set(x[1].split('/').map(n => idOf(ft, n)).filter(Boolean))]; fs.forEach(id => add(id, wk / fs.length)); }
+      });
+      (i.toBat || []).forEach(n => { const id = idOf(bt, n); if (id) { xi.set(id, bt); rec(id, n, bt, tnm(bt)); } });
+      (i.bowling || []).forEach(w => {
+        xi.set(w.id, ft); const p = rec(w.id, w.name, ft, tnm(ft)); p.w += w.w; p.rc += w.r;
+        const bb = balls(w.o); if (!bb) return;
+        const saved = (tSR - w.r / bb * 100) / 100 * bb; if (saved > 0) add(w.id, saved / 10);   // runs saved against the innings rate
+        if (w.w >= 5) add(w.id, 1); else if (w.w >= 3) add(w.id, .5);
+        if (w.m) add(w.id, w.m * perW / 20);
+      });
+    });
+    const win = String(m.winner || '').toLowerCase(), wonT = win === m.a.name.toLowerCase() ? m.a.id : win === m.b.name.toLowerCase() ? m.b.id : null;
+    const byT = {}; xi.forEach((t, id) => (byT[t] = byT[t] || []).push([id, pts.get(id) || 0]));
+    Object.entries(byT).forEach(([t, arr]) => {
+      arr.sort((a, b) => b[1] - a[1]); const top = new Set(arr.filter(x => x[1] > 0).slice(0, 2).map(x => x[0]));
+      arr.forEach(([id, v]) => { const p = P.get(id); p.teamId = +t; p.team = tnm(+t); p.ms.set(m.id, { v, won: wonT === +t, top: top.has(id), m }); });
+    });
+    if (m.pom && P.get(m.pom.id)) { const p = P.get(m.pom.id); const k = /Final/.test(m.round || '') ? 8 : 5; p.pomPts += k; p.poms.push(`${String(m.round || 'Match').replace(/ matches?$/i, '')} (${k})`); }
+  });
+  const L = [...P.values()].filter(p => p.ms.size);
+  L.forEach(p => { p.m = p.ms.size; p.sum = sum([...p.ms.values()], x => x.v); p.mwc = [...p.ms.values()].filter(x => x.won && x.top).length; p.aw = []; p.awPts = 0; });
+  // tournament awards: the organisers' honours, or the leader in Pulse points / runs / wickets where an award is not published
+  const H = (res && res.honours && res.honours.length ? res.honours : honoursManual) || [];
+  const give = (p, k, label) => { if (p) { p.awPts += k; p.aw.push(`${label} (${k})`); } };
+  const hon = re => { const h = H.find(x => re.test(x.award)); return h ? L.find(p => p.id === h.id) : null; };
+  const lead = (f, tb) => L.slice().sort((a, b) => f(b) - f(a) || tb(a, b))[0];
+  const pot = hon(/player of the (tournament|series|fest)|man of the (tournament|series)|mvp/i), bat = hon(/best bat/i), bow = hon(/best bowl/i);
+  give(pot || lead(p => p.sum, (a, b) => b.r - a.r), 15, pot ? 'Player of the Tournament' : 'Pulse points leader');
+  give(bat || lead(p => p.r, (a, b) => a.b - b.b), 12, bat ? 'Best Batter' : 'Most runs');
+  give(bow || lead(p => p.w, (a, b) => a.rc - b.rc), 12, bow ? 'Best Bowler' : 'Most wickets');
+  const MU = sum(L, p => p.sum) / Math.max(1, sum(L, p => p.m));
+  L.forEach(p => { p.adj = (p.sum + 8 * MU) / (p.m + 8); p.rate = p.mwc / p.m; p.awT = p.pomPts + p.awPts; });
+  const ref = (f, n) => { const v = L.map(f).sort((a, b) => b - a).slice(0, n); return Math.max(1e-9, sum(v, x => x) / Math.max(1, v.length) * 1.05); };
+  const RP = ref(p => p.adj, 16), RW = ref(p => p.rate, 3), RA = ref(p => p.awT, 3);
+  L.forEach(p => {
+    p.P = Math.min(100, p.adj / RP * 100); p.W = Math.min(100, p.rate / RW * 100); p.A = Math.min(100, p.awT / RA * 100);
+    p.exact = PULSE.P * p.P + PULSE.W * p.W + PULSE.A * p.A; p.score = Math.round(p.exact);
+  });
+  L.sort((a, b) => b.exact - a.exact || b.P - a.P);
+  L.forEach((p, i) => p.rank = i + 1);
+  return { L, MU, RP, RW, RA, n: R.length };
+}
+function pulseRow(p) {
+  const f = (v, d = 1) => (+v).toFixed(d);
+  return `<div class="row ${pulseOpen === p.id ? 'open' : ''}" data-pu="${p.id}">
+    <span class="n">${p.rank}</span>${ph(photoOf(p.id), p.name)}
+    <div class="nm"><b>${esc(p.name)}</b><small>${esc(p.team)} · ${p.m} match${p.m > 1 ? 'es' : ''}</small>
+      <div class="bars"><i style="--v:${f(p.P, 0)}%;--c:${PULSE_COL.P}"></i><i style="--v:${f(p.W, 0)}%;--c:${PULSE_COL.W}"></i><i style="--v:${f(p.A, 0)}%;--c:${PULSE_COL.A}"></i></div></div>
+    <div class="ring" style="--v:${p.score}"><span>${p.score}</span></div>
+    <div class="det"><div class="g3">
+      <div style="--c:${PULSE_COL.P}"><em>PERFORMANCE</em><b>${f(p.P)}</b><small>${f(p.sum)} Pulse points in ${p.m} match${p.m > 1 ? 'es' : ''} · adjusted ${f(p.adj, 2)} per match</small></div>
+      <div style="--c:${PULSE_COL.W}"><em>WIN IMPACT</em><b>${f(p.W)}</b><small>${p.mwc} of ${p.m} match${p.m > 1 ? 'es' : ''} won as one of the team's top 2</small></div>
+      <div style="--c:${PULSE_COL.A}"><em>AWARDS</em><b>${f(p.A)}</b><small>${p.awT ? esc([...p.poms.map(x => 'PoM ' + x), ...p.aw].join(' · ')) : 'No awards yet'}</small></div>
+    </div><div class="fx">${p.r} runs (${p.b} balls, ${p.s} sixes) · ${p.w} wickets · Skill Rating Pulse ${f(p.exact, 2)} → <b>${p.score}</b></div></div>
+  </div>`;
+}
+function renderPulse() {
+  const el = $('#v-pulse'); if (!el) return;
+  const D = pulseData();
+  if (!D.L.length) { el.innerHTML = `<div class="empty"><b>SKILL RATING PULSE STARTS AFTER THE FIRST RESULT</b>Every player's rating builds up match by match.</div>`; return; }
+  const top = D.L.slice(0, 3), teams = [...new Set(D.L.map(p => p.team))].sort();
+  const q = pulseQ.trim().toLowerCase();
+  const list = D.L.filter(p => (!pulseTeam || p.team === pulseTeam) && (!q || p.name.toLowerCase().includes(q)));
+  const keepFocus = document.activeElement && document.activeElement.id === 'puQ';
+  el.innerHTML = `<div class="top">
+    <h2>SKILL RATING <span>PULSE</span></h2>
+    <svg class="ecg" viewBox="0 0 600 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 H150 L165 26 L175 8 L188 40 L200 18 L210 26 H330 L342 26 L352 4 L366 42 L378 14 L388 26 H600"/></svg>
+    <p>Every player's Skill Rating from this Fest alone: ${D.n} matches, ${D.L.length} players. Three parts, scored out of 100 and added up.</p>
+    <div class="parts">
+      <div style="--c:${PULSE_COL.P}"><b>68.75%</b><em>PERFORMANCE</em><small>Pulse points per match: batting, bowling and fielding together</small></div>
+      <div style="--c:${PULSE_COL.W}"><b>18.75%</b><em>WIN IMPACT</em><small>Wins where you were one of your team's top 2</small></div>
+      <div style="--c:${PULSE_COL.A}"><b>12.5%</b><em>AWARDS</em><small>Player of the Match and the tournament awards</small></div>
+    </div></div>
+    <div class="pod">${[top[1], top[0], top[2]].filter(Boolean).map(p => `<div class="${p.rank === 1 ? 'p1' : ''}" data-pu="${p.id}"><div class="rk">#${p.rank}</div>${ph(photoOf(p.id), p.name)}<b>${esc(p.name)}</b><small>${esc(p.team)}</small><div class="sc">${p.score}</div></div>`).join('')}</div>
+    <div class="ctl"><input id="puQ" type="search" placeholder="Find a player" value="${esc(pulseQ)}" aria-label="Find a player"><select id="puT" aria-label="Team"><option value="">All teams</option>${teams.map(t => `<option ${t === pulseTeam ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+    <div class="list">${list.map(pulseRow).join('') || '<div class="empty">No player matches that search.</div>'}</div>
+    <details><summary>How Skill Rating Pulse is calculated</summary>
+      <p><b>Pulse points</b> follow the CricHeroes MVP method, worked out by TENVOX from the full scorecards: 10 runs = 1 point, plus a bonus for scoring faster than your team. A wicket is worth ${'14'} runs in an 8 to 12 over match, less for lower-order batters (top 4: full, 5–8: 80%, 9–11: 60%). Bowlers also earn points for runs saved against the innings rate, a 3 or 5-wicket haul and maidens. Catches and stumpings earn the fielder 20% of the wicket; run-outs earn the fielder the full wicket. They can differ slightly from the MVP figures in the CricHeroes app.</p>
+      <ul>
+        <li><b>Performance (68.75%)</b>: (your Pulse points + 8 × ${(+D.MU).toFixed(2)}) ÷ (your matches + 8). The 8 matches at the Fest average (${(+D.MU).toFixed(2)} per match) are a fair start, so one big match cannot give an extreme average. Score = that ÷ ${(+D.RP).toFixed(3)} × 100 (mean of the top 16 × 1.05).</li>
+        <li><b>Win Impact (18.75%)</b>: matches your team won where you were one of its top 2 Pulse scorers, ÷ matches played. Score = that ÷ ${(+D.RW).toFixed(3)} × 100 (mean of the top 3 × 1.05).</li>
+        <li><b>Awards (12.5%)</b>: Player of the Match 5 points, 8 in rounds named Final (semi-finals and the Final). Player of the Tournament 15, Best Batter 12, Best Bowler 12. Until the organisers publish those, they go to the leader in Pulse points, runs and wickets. Score = total ÷ ${(+D.RA).toFixed(1)} × 100 (mean of the top 3 × 1.05).</li>
+        <li><b>Skill Rating Pulse</b> = 0.6875 × Performance + 0.1875 × Win Impact + 0.125 × Awards, rounded to a whole number. Each part is capped at 100.</li>
+      </ul></details>
+    <div class="fine">Tap any player to see how his rating is made up. Skill Rating Pulse is a TENVOX rating for fans, not an official tournament ranking.</div>`;
+  if (keepFocus) { const i = $('#puQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+document.addEventListener('input', e => { if (e.target.id === 'puQ') { pulseQ = e.target.value; renderPulse(); } });
+document.addEventListener('change', e => { if (e.target.id === 'puT') { pulseTeam = e.target.value; renderPulse(); } });
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-pu]'); if (!r) return;
+  const id = +r.dataset.pu; pulseOpen = pulseOpen === id ? null : id;
+  if (r.closest('.pod')) { pulseQ = ''; pulseTeam = ''; }
+  renderPulse();
+  const row = document.querySelector(`.pu .row[data-pu="${id}"]`); if (row && r.closest('.pod')) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 const TK0 = performance.now();
 function renderLive() {

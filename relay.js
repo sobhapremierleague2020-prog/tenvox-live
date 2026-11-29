@@ -329,50 +329,10 @@
     }
   }
 
-  // Official Fest honours (the organisers' awards) are drawn by the Heroes page's own scripts, so they are
-  // read from a hidden copy of that page once it has rendered. Checked every 5 minutes, only when no match is live.
-  async function refreshHonours() {
-    if (state.honAt && Date.now() - state.honAt < 5 * 60000) return; state.honAt = Date.now();
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed;width:1200px;height:900px;left:-3000px;top:0;opacity:0;border:0;pointer-events:none';
-    f.src = tPath('heroes') + '?tvx=' + Date.now();
-    document.body.appendChild(f);
-    let found = [];
-    try { for (let i = 0; i < 16 && !found.length; i++) { await sleep(1500); try { found = readHonours(f.contentDocument); } catch (e) { } } }
-    finally { f.remove(); }
-    if (found.length) {
-      if (JSON.stringify(found) !== JSON.stringify(state.honours || [])) log('Fest honours: ' + found.map(h => h.award + ' – ' + h.name).join(', '));
-      state.honours = found;
-    }
-  }
-  function readHonours(doc) {
-    if (!doc || !doc.body) return [];
-    const AWARD = /(player of|man of|batter|batsman|bowler|fielder|keeper|all.?rounder|mvp|emerging|best |most |hero|award|of the (series|tournament|fest))/i;
-    const sq = state.squads || {}, teams = state.teams || [], byName = {};
-    Object.entries(sq).forEach(([id, p]) => { byName[String(p.n).toLowerCase()] = +id; });
-    const out = [], seen = new Set();
-    doc.querySelectorAll('img').forEach(img => {
-      if (!/user_profile/i.test(img.currentSrc || img.src || '')) return;
-      let el = img, lines = [];
-      for (let k = 0; k < 6 && el.parentElement; k++) { el = el.parentElement; lines = (el.innerText || '').split('\n').map(t => t.trim()).filter(Boolean); if (lines.length >= 2) break; }
-      if (lines.length < 2 || lines.length > 8) return;
-      const nameLine = lines.find(t => byName[cleanName(t).toLowerCase()]);
-      const award = lines.find(t => t !== nameLine && AWARD.test(t) && t.length < 60);
-      if (!award || !nameLine) return;
-      const id = byName[cleanName(nameLine).toLowerCase()], key = award.toLowerCase() + '|' + id;
-      if (seen.has(key)) return; seen.add(key);
-      const team = (teams.find(t => sq[id] && t.id === sq[id].t) || {}).name || '';
-      out.push({ award: award.replace(/\s+/g, ' '), id, name: sq[id].n, team, photo: sq[id].p || '' });
-    });
-    // per-match awards (Player of the Match for every game) are not Fest honours
-    const cnt = {}; out.forEach(h => { const k = h.award.toLowerCase(); cnt[k] = (cnt[k] || 0) + 1; });
-    return out.filter(h => cnt[h.award.toLowerCase()] < 3 && !/of the match/i.test(h.award)).slice(0, 12);
-  }
 
   async function build() {
     const full = state.cycle % FULL_EVERY === 0 || !state.lists;
     if (full) await refreshFull();
-    if (!(state.prevLive || []).length) { try { await refreshHonours(); } catch (e) { log('Honours: ' + e.message); } }
     // read the live list 3 times and keep matches seen in at least 2 reads (stale servers return old lists)
     // one read normally; two more (majority vote) only when the set of live matches seems to change
     const reads = [];
@@ -414,7 +374,7 @@
     const tournament = state.tInfo || { id: T.id, name: cleanName(state.tName) };
     if (!tournament.name) tournament.name = cleanName(state.tName);
     const now = new Date(trueNow()).toISOString();
-    const resultsObj = { v: 1, tournament, results, points: state.points || [], teams: state.teams || [], squads: state.squads || {}, honours: state.honours || [] };
+    const resultsObj = { v: 1, tournament, results, points: state.points || [], teams: state.teams || [], squads: state.squads || {} };
     const rev = hash(JSON.stringify(resultsObj));
     const liveObj = { v: 1, updated: now, tournament, live, upcoming: state.lists.upList.filter(u => !liveList.find(l => l.id === u.id)), resultsRev: rev, relay: { every: LIVE_EVERY } };
     return { liveObj, resultsObj, live, results };
@@ -501,6 +461,6 @@
     box.querySelector('.clr').onclick = () => { localStorage.removeItem(TOKEN_KEY); stop(); tok.style.display = ''; setStatus('Token removed from this browser.'); };
   })();
 
-  window.__tenvoxRelay = { show: () => { ui.box.style.display = ''; }, state, cycle, run, stop, build, _test: { getPage, grab, readHonours, refreshHonours, shapeLive, shapeResult, listMatch, refreshFull, tPath } };
+  window.__tenvoxRelay = { show: () => { ui.box.style.display = ''; }, state, cycle, run, stop, build, _test: { getPage, grab, shapeLive, shapeResult, listMatch, refreshFull, tPath } };
   if (localStorage.getItem(TOKEN_KEY)) run();
 })();

@@ -536,7 +536,9 @@ async function load() {
     render();
     const mq = new URLSearchParams(location.search).get('match'); if (mq && !load._opened && findMatch(mq)) { load._opened = 1; openScorecard(mq); }
   } catch (e) { if (!live) renderWaiting(); }
-  timer = setTimeout(load, live && live.live && live.live.length ? POLL_LIVE : POLL_IDLE);
+  // fast checks during a match, and from 20 minutes before a scheduled start so the first ball shows at once
+  const soon = ((live && live.upcoming) || []).some(u => { const t = new Date(u.start) - Date.now(); return t < 20 * 60000 && t > -3 * 3600000; });
+  timer = setTimeout(load, (live && live.live && live.live.length) || soon ? POLL_LIVE : POLL_IDLE);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 

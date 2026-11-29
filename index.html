@@ -696,6 +696,7 @@ function insights(m) {
     ${!top.length ? `<div class="box"><div class="t">BALL-BY-BALL <em>COMING UP</em></div><div class="note" style="font-size:12.5px;color:#C3C8F2">Player-by-player figures appear here when the scorer publishes them on CricHeroes.</div></div>` : ''}
   </div>`;
 }
+const TK0 = performance.now();
 function renderLive() {
   const L = (live && live.live) || []; let h = '';
   if (L.length) h = L.map(m => `<div class="grid2"><div>${arena(m)}</div><div>${insights(m)}</div></div>`).join('');
@@ -708,6 +709,8 @@ function renderLive() {
   const keep = [...document.querySelectorAll('#v-live .ins')].map(e => e.scrollLeft);
   const oldScore = ($('#v-live .score') || {}).textContent;
   $('#v-live').innerHTML = h; countdown();
+  // the scoreboard redraws every few seconds; keep the ticker running from where it was instead of restarting it
+  document.querySelectorAll('#v-live .ticker .tk').forEach(el => { const d = parseFloat(getComputedStyle(el).animationDuration) || 45; el.style.animationDelay = `-${(((performance.now() - TK0) / 1000) % d).toFixed(2)}s`; });
   document.querySelectorAll('#v-live .ins').forEach((el, i) => {
     const n = el.children.length; if (keep[i]) el.scrollLeft = keep[i];
     const d = document.createElement('div'); d.className = 'dots'; d.innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('');

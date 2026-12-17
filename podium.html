@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081428">
+<title>TENVOX Awards Podium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#081428;--card:#0F2547;--card2:#12305C;--line:#21406E;--ink:#F4F1EA;--mute:#94A6C2;--green:#18C97A;--gold:#F7B500;--red:#E63964;--blue:#35A9FF;--violet:#8a5cf6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Poppins,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:rgba(8,20,40,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.bar{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.12em}.brand b{color:var(--green)}.brand small{display:block;font-size:9px;letter-spacing:.2em;color:var(--mute)}
+.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tabs button{padding:8px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:12px;color:var(--mute)}
+.tabs button.on{background:var(--green);color:#062014;border-color:var(--green)}
+.who{font-size:12px;color:var(--mute)}.who b{color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 80px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin:22px 2px 10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{font-size:22px;display:block}.stat span{font-size:11px;color:var(--mute)}
+.stat.warn b{color:var(--gold)}.stat.bad b{color:var(--red)}.stat.ok b{color:var(--green)}
+.notes{margin-top:10px;font-size:12px;color:var(--gold)}.notes div{padding:5px 0;border-top:1px dashed #F7B50033}
+.match{margin-bottom:14px}
+.mh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mh .t{font-weight:800;font-size:16px}.mh .r{font-size:12px;color:var(--mute)}
+.state{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 10px;border-radius:8px}
+.state.none{background:#2a3b58;color:var(--mute)}.state.chk{background:#4a3a0a;color:var(--gold)}.state.pub{background:#0f4a37;color:var(--green)}.state.stale{background:#4a1426;color:#ffb3c4}
+.aw{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+.a{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px}
+.a .ph{width:58px;height:58px;border-radius:14px;background:#1b2f52 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--mute);position:relative}
+.a .ph i{position:absolute;bottom:-6px;right:-6px;font-style:normal;background:var(--gold);color:#201600;font-weight:800;font-size:11px;border-radius:6px;padding:1px 5px}
+.a .k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.a .n{font-weight:800;font-size:15px;line-height:1.2}.a .tm{font-size:12px;color:var(--mute)}
+.parts{margin-top:6px;display:flex;flex-direction:column;gap:3px}
+.pt{display:grid;grid-template-columns:96px 1fr 44px;gap:6px;align-items:center;font-size:11px;color:var(--mute)}
+.pt .bb{height:6px;border-radius:4px;background:#0a1830;overflow:hidden}.pt .bb i{display:block;height:100%;background:var(--green)}
+.pt em{font-style:normal;text-align:right;color:var(--ink);font-weight:700}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.b{padding:9px 14px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:13px}
+.b.g{background:var(--green);color:#062014;border-color:var(--green)}.b.y{background:var(--gold);color:#201600;border-color:var(--gold)}.b.r{background:none;border-color:#E6396488;color:#ffb3c4}
+.b:disabled{opacity:.4;cursor:default}
+.lb{width:100%;border-collapse:collapse;margin-top:8px}
+.lb td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top;font-size:13px}
+.lb td.rk{font-weight:800;color:var(--mute);width:28px}.lb tr.top td{background:#0f3b2c55}.lb tr.top td.rk{color:var(--gold)}
+.lb .sc{font-weight:800;font-size:16px;text-align:right;white-space:nowrap}
+.mini{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--mute);margin-top:3px}.mini b{color:var(--ink);font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.xi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.xi .p{background:var(--card2);border-radius:12px;padding:10px;text-align:center;border:1px solid var(--line)}
+.xi .p .ph{width:64px;height:64px;border-radius:50%;margin:0 auto 6px;background:#1b2f52 center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--mute)}
+.xi .p em{display:block;font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;font-weight:800}
+textarea,input.t,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2)}
+label{font-size:12px;color:var(--mute);display:block;margin:10px 0 4px}
+.login{max-width:420px;margin:12vh auto}
+.login h1{margin:0 0 6px;font-size:30px;letter-spacing:.06em}.login h1 b{color:var(--green)}
+.msg{margin-top:10px;font-weight:600;min-height:20px}.msg.e{color:var(--red)}.msg.o{color:var(--green)}
+.fix{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;display:none}.fix.on{display:block}
+.ev{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #21406e66;font-size:13px}.ev.u{opacity:.45;text-decoration:line-through}
+.ev span{flex:1}.ev .p{font-weight:800;width:30px}.ev .p.pos{color:var(--green)}.ev .p.neg{color:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1;min-width:140px}
+.log td{font-size:12px;padding:5px 6px;border-top:1px solid var(--line)}
+.sticky-pub{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}.pt{grid-template-columns:84px 1fr 40px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><b>TENVOX</b> AWARDS PODIUM<small>VERIFY · PUBLISH · FLEXCARD</small></div>
+  <div class="tabs" id="tabs" hidden><button data-v="matches" class="on">MATCH AWARDS</button><button data-v="season">SEASON AWARDS</button><button data-v="data">PLAYER DATA</button><button data-v="log">LOG</button></div>
+  <div class="who" id="who"></div></div></header>
+<main id="app"></main>
+<script>
+'use strict';
+const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
+const EV = { GC: ['Great catch', 3], DH: ['Direct-hit run-out', 3], SB: ['Saved boundary', 2], DC: ['Dropped catch', -2], MF: ['Misfield – boundary', -1] };
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ini = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const S = { key: sessionStorage.getItem('podKey') || '', by: localStorage.getItem('podBy') || '', view: 'matches', D: null, open: {} };
+
+async function api(fn, body) {
+  const r = await fetch(ENGINE + '/podium/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: S.key, by: S.by }, body || {})) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; }
+  return j;
+}
+async function adminCall(path, body) {
+  const r = await fetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: S.key }, body)) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.error || 'Server ' + r.status); return j;
+}
+
+// ---------- sign in ----------
+function login(msg) {
+  $('#tabs').hidden = true; $('#who').textContent = '';
+  $('#app').innerHTML = `<div class="login card"><h1><b>AWARDS</b> PODIUM</h1><div style="color:var(--mute)">Two people verify every award before it is published.</div>
+    <label>Your name (shown on every check and publish)</label><input class="t" id="nm" value="${esc(S.by)}" placeholder="e.g. Krishnadas">
+    <label>Award Engine admin key</label><input class="t" id="ky" type="password" autocomplete="off">
+    <button class="b g" id="go" style="width:100%;margin-top:14px;padding:12px">Open Podium</button><div class="msg e">${esc(msg || '')}</div></div>`;
+  $('#go').onclick = async () => {
+    S.by = $('#nm').value.trim(); S.key = $('#ky').value.trim();
+    if (!S.by || !S.key) return login('Enter your name and the admin key.');
+    localStorage.setItem('podBy', S.by); sessionStorage.setItem('podKey', S.key); load();
+  };
+}
+async function load(keepScroll) {
+  const y = scrollY;
+  try { S.D = await api('compute'); }
+  catch (e) { if (e.status === 401) { sessionStorage.removeItem('podKey'); S.key = ''; return login('That admin key is not right.'); } if (!S.D) { $('#app').innerHTML = `<div class="card">Could not reach the Award Engine: ${esc(e.message)} <button class="b" onclick="load()">Retry</button></div>`; return; } }
+  $('#tabs').hidden = false; $('#who').innerHTML = `Signed in as <b>${esc(S.by)}</b> · <a href="#" id="so" style="color:var(--mute)">sign out</a>`;
+  $('#so').onclick = e => { e.preventDefault(); sessionStorage.removeItem('podKey'); S.key = ''; login(); };
+  render(); if (keepScroll) scrollTo(0, y);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.view = b.dataset.v; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); scrollTo(0, 0); });
+setInterval(() => { if (S.key && S.D && document.visibilityState === 'visible' && !document.querySelector('.fix.on') && S.view !== 'data') load(true); }, 60000);
+
+// ---------- shared pieces ----------
+const photo = id => (S.D.photos || {})[id] || '';
+const jno = id => (S.D.jerseys || {})[id] || '';
+function partsHtml(parts, w) {
+  return '<div class="parts">' + Object.entries(parts || {}).map(([k, v]) => typeof v === 'number' && w && w[k]
+    ? `<div class="pt"><span>${esc(k)} <small style="opacity:.6">/${w[k]}</small></span><span class="bb"><i style="width:${Math.max(2, Math.min(100, v / w[k] * 100))}%"></i></span><em>${v}</em></div>`
+    : typeof v === 'number' ? `<div class="pt"><span>${esc(k)}</span><span></span><em>${v}</em></div>`
+    : `<div class="pt"><span>${esc(k)}</span><span style="grid-column:span 2;color:var(--ink)">${esc(v)}</span></div>`).join('') + '</div>';
+}
+function stateChip(key) {
+  const pub = (S.D.pub || {})[key], chk = (S.D.checks || {})[key];
+  if (pub) return `<span class="state pub">PUBLISHED · ${esc(pub.publishedBy)} (checked by ${esc(pub.checkedBy)})</span>`;
+  if (chk) return `<span class="state chk">CHECKED BY ${esc(chk.by.toUpperCase())} · WAITING FOR 2ND PERSON</span>`;
+  return '<span class="state none">NOT CHECKED</span>';
+}
+function pubButtons(scope, id) {
+  const key = scope === 'season' ? 'season' : 'match:' + id;
+  const chk = (S.D.checks || {})[key], pub = (S.D.pub || {})[key];
+  const mine = chk && chk.by.toLowerCase() === S.by.toLowerCase();
+  return `<div class="btns"><button class="b y" data-act="check" data-scope="${scope}" data-id="${esc(id || '')}">✓ I have checked these</button>
+    <button class="b g" data-act="publish" data-scope="${scope}" data-id="${esc(id || '')}" ${!chk || mine ? 'disabled title="Needs a check by another person first"' : ''}>Publish${pub ? ' again' : ''}</button>
+    ${pub ? `<button class="b r" data-act="unpublish" data-scope="${scope}" data-id="${esc(id || '')}">Unpublish</button>` : ''}
+    ${scope === 'match' ? `<button class="b" data-act="fix" data-id="${esc(id)}">Corrections</button>` : ''}</div>
+    <div class="msg" id="m-${esc(key.replace(':', '-'))}"></div>`;
+}
+function wirePub(root) {
+  root.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+    const act = b.dataset.act, scope = b.dataset.scope, id = b.dataset.id, key = scope === 'season' ? 'season' : 'match:' + id;
+    const msg = document.getElementById('m-' + key.replace(':', '-'));
+    if (act === 'fix') { const f = document.getElementById('fix-' + id); f.classList.toggle('on'); if (f.classList.contains('on')) fixPanel(id, f); return; }
+    let reason = '';
+    if (act === 'unpublish') { reason = prompt('Reason for unpublishing?'); if (!reason) return; }
+    if (act === 'publish' && !confirm('Publish these awards? They will appear on TENVOX FlexCard.')) return;
+    b.disabled = true;
+    try { await api(act, { scope, matchId: id, reason }); await load(true); }
+    catch (e) { if (msg) { msg.className = 'msg e'; msg.textContent = e.message; } b.disabled = false; }
+  });
+}
+
+// ---------- MATCH AWARDS ----------
+function render() {
+  if (!S.D) return;
+  ({ matches: viewMatches, season: viewSeason, data: viewData, log: viewLog })[S.view]();
+}
+function header() {
+  const d = S.D.data, h = S.D.health || {};
+  const relay = h.relayAgeSec == null ? ['–', 'none'] : h.relayAgeSec < 180 ? ['Live', 'ok'] : [Math.round(h.relayAgeSec / 60) + ' min ago', 'warn'];
+  return `<div class="stats">
+    <div class="stat"><b>${d.matches}</b><span>matches from the relay</span></div>
+    <div class="stat ${d.mvpMatches < d.matches ? 'warn' : 'ok'}"><b>${d.mvpMatches}/${d.matches}</b><span>with CricHeroes MVP</span></div>
+    <div class="stat"><b>${d.events}</b><span>XTAP field events</span></div>
+    <div class="stat"><b>${d.fair}</b><span>fair play marks</span></div>
+    <div class="stat ${d.withCategory ? 'ok' : 'warn'}"><b>${d.withCategory}</b><span>players with category</span></div>
+    <div class="stat ${relay[1]}"><b>${relay[0]}</b><span>TENVOX Relay</span></div>
+    <div class="stat ${h.lastSheetSync ? 'ok' : 'warn'}"><b>${h.lastSheetSync ? new Date(h.lastSheetSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–'}</b><span>last Sheet backup</span></div></div>
+    ${S.D.notes.length ? `<div class="notes card" style="margin-top:12px"><b style="color:var(--gold)">Needs attention (${S.D.notes.length})</b>${S.D.notes.slice(0, 12).map(n => `<div>${esc(n)}</div>`).join('')}</div>` : ''}`;
+}
+function viewMatches() {
+  const list = S.D.matches.slice().reverse();
+  $('#app').innerHTML = header() + '<h2>Match awards · latest first</h2>' + (!list.length ? '<div class="card">No finished matches yet. They appear as the TENVOX Relay sends results.</div>' :
+    list.map(m => { const key = 'match:' + m.matchId;
+      return `<div class="card match"><div class="mh"><div><div class="t">${esc(m.a)} v ${esc(m.b)}</div><div class="r">${esc(m.round)} · ${m.winner ? 'won by ' + esc(m.winner) : 'no result'} · ${m.marked ? 'field marking ✓' : '<span style="color:var(--gold)">no field marking: 50% MVP + 50% Win-Impact</span>'}</div></div>${stateChip(key)}</div>
+      <div class="aw">${m.awards.map(a => `<div class="a"><div class="ph" style="${photo(a.id) ? `background-image:url('${esc(photo(a.id))}')` : ''}">${photo(a.id) ? '' : esc(ini(a.name))}${jno(a.id) ? `<i>#${esc(jno(a.id))}</i>` : ''}</div>
+        <div style="flex:1;min-width:0"><div class="k">${esc(a.award)}</div><div class="n">${esc(a.name)}</div><div class="tm">${esc(a.teamName || '')} · score ${a.score}</div>${partsHtml(a.parts, a.w)}</div></div>`).join('')}</div>
+      ${pubButtons('match', m.matchId)}<div class="fix" id="fix-${esc(m.matchId)}"></div></div>`; }).join(''));
+  wirePub($('#app'));
+}
+
+// corrections for one match: field events, keeper, with reason
+async function fixPanel(id, el) {
+  el.innerHTML = 'Loading events…';
+  let evs = []; try { evs = (await api('events', { matchId: id })).events; } catch (e) { el.textContent = e.message; return; }
+  const name = pid => ((S.D.players || []).find(p => p.id === String(pid)) || {}).name || 'Player ' + pid;
+  const m = S.D.matches.find(x => x.matchId === id);
+  const inMatch = (S.D.players || []).filter(p => p.team && [m.a, m.b].length);
+  el.innerHTML = `<b>Field events tapped</b> <span style="color:var(--mute);font-size:12px">(remove a wrong one or restore it; every change is logged with your reason)</span>
+    ${evs.length ? evs.map(e => `<div class="ev ${e.undone ? 'u' : ''}"><span class="p ${e.pts > 0 ? 'pos' : 'neg'}">${e.pts > 0 ? '+' : ''}${e.pts}</span><span>${esc((EV[e.code] || [e.code])[0])} · <b>${esc(name(e.player_id))}</b> · by ${esc(e.by)}${e.over ? ' · over ' + esc(e.over) : ''}${e.role === 'sub' ? ' · as substitute' : ''}</span>
+      <button class="b" data-cid="${esc(e.cid)}" data-restore="${e.undone ? 1 : ''}">${e.undone ? 'Restore' : 'Remove'}</button></div>`).join('') : '<div style="color:var(--mute);padding:6px 0">No field events for this match.</div>'}
+    <div class="row" style="margin-top:12px"><div><label>Add a missed event · player</label><select id="ap-${id}">${(S.D.players || []).filter(p => S.D.matches).map(p => `<option value="${esc(p.id)}|${esc(p.team)}">${esc(p.name)} (${esc(p.teamName || '')})</option>`).join('')}</select></div>
+      <div><label>Event</label><select id="ae-${id}">${Object.entries(EV).map(([k, v]) => `<option value="${k}">${v[0]} (${v[1] > 0 ? '+' : ''}${v[1]})</option>`).join('')}</select></div>
+      <div style="flex:0"><button class="b g" id="aa-${id}">Add</button></div></div>
+    <div class="row"><div><label>Set keeper · player</label><select id="kp-${id}">${(S.D.players || []).map(p => `<option value="${esc(p.id)}|${esc(p.team)}">${esc(p.name)} (${esc(p.teamName || '')})</option>`).join('')}</select></div>
+      <div style="flex:0"><button class="b y" id="ka-${id}">Set keeper</button></div></div>
+    <div class="msg" id="fm-${id}"></div>`;
+  const fm = document.getElementById('fm-' + id);
+  const run = async (fn, body) => { const reason = prompt('Reason for this correction?'); if (!reason) return; try { await api(fn, Object.assign({ matchId: id, reason }, body)); fm.className = 'msg o'; fm.textContent = 'Saved. Results recalculated.'; await load(true); const f = document.getElementById('fix-' + id); f.classList.add('on'); fixPanel(id, f); } catch (e) { fm.className = 'msg e'; fm.textContent = e.message; } };
+  el.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => run('event-undo', { cid: b.dataset.cid, restore: !!b.dataset.restore }));
+  document.getElementById('aa-' + id).onclick = () => { const [pid, tid] = document.getElementById('ap-' + id).value.split('|'); run('event-add', { playerId: pid, teamId: tid, ev: document.getElementById('ae-' + id).value }); };
+  document.getElementById('ka-' + id).onclick = () => { const [pid, tid] = document.getElementById('kp-' + id).value.split('|'); run('keeper', { playerId: pid, teamId: tid }); };
+}
+
+// ---------- SEASON AWARDS ----------
+const SEASON_ORDER = ['Star of the League', 'Best Batter', 'Best Bowler', 'Best Fielder', 'Best Keeper', 'Best Captain', 'Emerging Player', 'Unsung Hero', 'Kayika Sreshta', 'Gouthamam Award', 'Fair Play', 'Fastest Fifty', 'Best Economy', 'Four Square', 'Smashing Sixer'];
+function viewSeason() {
+  const se = S.D.season;
+  const box = t => { const l = se[t] || [];
+    return `<div class="card"><div class="mh"><div class="t">${esc(t)}</div></div>${!l.length ? '<div style="color:var(--mute);margin-top:8px">No eligible player yet.</div>' :
+      `<table class="lb">${l.map(x => `<tr class="${x.rank === 1 ? 'top' : ''}"><td class="rk">${x.rank}</td><td><b>${esc(x.name)}</b> <span style="color:var(--mute);font-size:12px">${x.kind === 'team' ? '' : esc(x.teamName || '')}${x.matches ? ' · ' + x.matches + ' m' : ''}</span>
+        ${x.rank === 1 ? partsHtml(x.parts, x.w) : `<div class="mini">${Object.entries(x.parts || {}).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join('')}</div>`}</td><td class="sc">${x.score}</td></tr>`).join('')}</table>`}</div>`; };
+  $('#app').innerHTML = header() + `<h2>Season awards · ${stateChip('season')}</h2><div class="card sticky-pub"><div style="flex:1;color:var(--mute);font-size:13px">Season awards are published together, right after the Final. Check every award, then a second person publishes.</div>${pubButtons('season')}</div>
+    <h2>Russet Cap XI</h2><div class="card"><div class="xi">${S.D.russet.map(p => `<div class="p"><div class="ph" style="${photo(p.id) ? `background-image:url('${esc(photo(p.id))}')` : ''}">${photo(p.id) ? '' : esc(ini(p.name))}</div><em>${esc(p.role)}</em><b>${esc(p.name)}</b><div style="font-size:11px;color:var(--mute)">${esc(p.teamName || '')} · ${p.score}</div></div>`).join('') || '<div style="color:var(--mute)">Not enough players yet.</div>'}</div></div>
+    <h2>Awards</h2><div class="grid2">${SEASON_ORDER.filter(t => se[t]).map(box).join('')}</div>
+    <h2>Season Rating · all players</h2><div class="card"><table class="lb">${S.D.players.slice(0, 60).map((p, i) => `<tr><td class="rk">${i + 1}</td><td><b>${esc(p.name)}</b> <span style="color:var(--mute);font-size:12px">${esc(p.teamName || '')} · ${p.m} m · ${p.runs} runs · ${p.wkts} wkts</span><div class="mini">${Object.entries({ Performance: p.parts.perf, 'Win-Impact': p.parts.win, Awards: p.parts.aw, Consistency: p.parts.cons, Field: p.parts.fi }).map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}${p.awards.length ? `<span>🏅 <b>${esc(p.awards.join(', '))}</b></span>` : ''}</div></td><td class="sc">${p.rating}</td></tr>`).join('')}</table></div>`;
+  wirePub($('#app'));
+}
+
+// ---------- PLAYER DATA ----------
+function viewData() {
+  const teams = S.D.teams || [], ti = {}; // team inputs are kept in the engine
+  $('#app').innerHTML = header() + `<h2>Player data for awards</h2><div class="card">
+    <div style="color:var(--mute);font-size:13px">One player per line, copied from Excel (columns in this order):<br><b style="color:var(--ink)">CricHeroes ID · Category (Conqueror / Dominator / Rising Star) · Year of birth · New to KNPL (Yes/No) · Profession · Role (Opener / Middle order / All-rounder / Bowler / Keeper) · Jersey no.</b><br>Blank cells are left unchanged. Used for Rising Star of the Match, Unsung Hero, Emerging Player, Kayika Sreshta and the Russet Cap XI.</div>
+    <textarea id="pd" rows="8" placeholder="1639858	Rising Star	1998	Yes	Engineer	Opener	7"></textarea>
+    <input type="file" id="pf" accept=".csv,.txt" style="margin-top:8px;color:var(--mute)">
+    <div class="btns"><button class="b g" id="pu">Upload player data</button></div><div class="msg" id="pm"></div></div>
+    <h2>Best Captain inputs</h2><div class="card"><div style="color:var(--mute);font-size:13px">Expected win rate comes from each squad's Skill Rating (e.g. 0.5 = expected to win half). Discipline penalty: points taken off for late starts, slow over-rate, warnings (0–100).</div>
+    <table class="lb">${teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td style="width:150px"><input class="t" data-t="${esc(t.id)}" data-k="expectedWinRate" placeholder="Exp. win rate"></td><td style="width:150px"><input class="t" data-t="${esc(t.id)}" data-k="disciplinePenalty" placeholder="Penalty"></td></tr>`).join('')}</table>
+    <div class="btns"><button class="b g" id="tu">Save captain inputs</button></div><div class="msg" id="tm"></div></div>
+    <h2>Rule settings</h2><div class="card"><div style="color:var(--mute);font-size:13px;margin-bottom:8px">Weights and settings from the KNPL-7 awards deck. Change only with Core Committee approval; every change is logged.</div>
+    <div class="row"><div><label>Minimum matches (season awards)</label><input class="t" id="c1" value="${S.D.config.minMatches}"></div><div><label>Emerging Player: born in or after</label><input class="t" id="c2" value="${S.D.config.emerging.bornFrom}"></div>
+    <div><label>Best Economy: minimum overs</label><input class="t" id="c3" value="${S.D.config.economyMinBalls / 6}"></div><div><label>RSM round name contains</label><input class="t" id="c4" value="${esc(S.D.config.rsmRound)}"></div></div>
+    <div class="btns"><button class="b y" id="cu">Save settings</button></div><div class="msg" id="cm"></div></div>`;
+  $('#pf').onchange = () => { const f = $('#pf').files[0]; if (f) f.text().then(t => { $('#pd').value = t; }); };
+  $('#pu').onclick = async () => {
+    const rows = $('#pd').value.split(/\r?\n/).map(l => l.split(/\t|,|;/).map(x => x.replace(/["']/g, '').trim())).filter(c => /^\d{3,}$/.test(c[0] || ''))
+      .map(c => ({ id: c[0], cat: c[1], yob: c[2], newKnpl: c[3], prof: c[4], role: c[5], jersey: c[6] }));
+    const m = $('#pm'); if (!rows.length) { m.className = 'msg e'; m.textContent = 'No lines starting with a CricHeroes ID.'; return; }
+    try { const j = await adminCall('/admin/players', { rows }); m.className = 'msg o'; m.textContent = `${j.saved} players saved${j.jerseys ? ', ' + j.jerseys + ' jersey numbers' : ''}.`; load(true); }
+    catch (e) { m.className = 'msg e'; m.textContent = e.message; }
+  };
+  $('#tu').onclick = async () => {
+    const inputs = {}; document.querySelectorAll('[data-k]').forEach(i => { if (i.value.trim() !== '') (inputs[i.dataset.t] = inputs[i.dataset.t] || {})[i.dataset.k] = +i.value; });
+    const reason = prompt('Reason / approval reference?'); if (!reason) return;
+    try { await api('teaminputs', { inputs, reason }); $('#tm').className = 'msg o'; $('#tm').textContent = 'Saved.'; } catch (e) { $('#tm').className = 'msg e'; $('#tm').textContent = e.message; }
+  };
+  $('#cu').onclick = async () => {
+    const config = { minMatches: +$('#c1').value || 3, emerging: { bornFrom: +$('#c2').value || 1997 }, economyMinBalls: Math.round((+$('#c3').value || 6) * 6), rsmRound: $('#c4').value.trim() || '^round ?1$|rsm' };
+    const reason = prompt('Reason / approval reference?'); if (!reason) return;
+    try { await api('config', { config, reason }); $('#cm').className = 'msg o'; $('#cm').textContent = 'Saved. Results recalculated.'; load(true); } catch (e) { $('#cm').className = 'msg e'; $('#cm').textContent = e.message; }
+  };
+}
+
+// ---------- LOG ----------
+function viewLog() {
+  $('#app').innerHTML = header() + `<h2>Award log · latest 60</h2><div class="card"><table class="lb log">${(S.D.log || []).map(r => `<tr><td>${new Date(r.ts).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td><b>${esc(r.kind)}</b></td><td>${esc(r.ref)}</td><td>${esc(r.by)}</td></tr>`).join('')}</table>
+    <div style="color:var(--mute);font-size:12px;margin-top:8px">The full log, with every value, is copied to the TENVOX Google Sheet every 2 minutes.</div></div>`;
+}
+
+S.key && S.by ? load() : login();
+</script>
+</body>
+</html>

@@ -91,11 +91,12 @@ export function computeAwards(D, cfgIn) {
       W.forEach(r => {
         const mv = Math.max(0, r.mvp) / mx(x => Math.max(0, x.mvp)), wi = r.wi / mx(x => x.wi), fi = Math.max(0, r.fi) / mx(x => Math.max(0, x.fi));
         r.som = marked ? S.mvp * mv + S.win * wi + S.field * fi : S.fallbackMvp * mv + S.fallbackWin * wi;
-        r.somParts = marked ? { MVP: r2(S.mvp * mv), 'Win-Impact': r2(S.win * wi), 'Field Impact': r2(S.field * fi) } : { MVP: r2(S.fallbackMvp * mv), 'Win-Impact': r2(S.fallbackWin * wi), note: 'no field marking: 50/50' };
+        r.somParts = marked ? { MVP: r2(S.mvp * mv), 'Win-Impact': r2(S.win * wi), 'Field Impact': r2(S.field * fi) } : { MVP: r2(S.fallbackMvp * mv), 'Win-Impact': r2(S.fallbackWin * wi) };
+        r.somW = marked ? { MVP: S.mvp, 'Win-Impact': S.win, 'Field Impact': S.field } : { MVP: S.fallbackMvp, 'Win-Impact': S.fallbackWin };
       });
       W.sort(byDesc(r => r.som, r => r.mvp));
       const star = W[0];
-      if (star) out.awards.push(award('Star of the Match', star, r2(star.som), star.somParts, rx(C.finalRound).test(m.round || '') ? C.matchAwardPts.starFinal : C.matchAwardPts.star));
+      if (star) out.awards.push(Object.assign(award('Star of the Match', star, r2(star.som), star.somParts, rx(C.finalRound).test(m.round || '') ? C.matchAwardPts.starFinal : C.matchAwardPts.star), { w: star.somW }));
       const gc = W.filter(r => r !== star).sort(byDesc(r => r.mvp))[0];
       if (gc) out.awards.push(award('Game Changer', gc, r2(gc.mvp), { 'MVP points': r2(gc.mvp) }, C.matchAwardPts.gameChanger));
       const L = rows.filter(r => r.t === lostT).sort(byDesc(r => r.mvp))[0];
@@ -125,8 +126,8 @@ export function computeAwards(D, cfgIn) {
   const sc = (v, r) => Math.max(0, Math.min(100, v / r * 100));
   L.forEach(p => { p.S = { perf: sc(p.perf, R.perf), win: sc(p.winRate, R.win), aw: sc(p.awPts, R.aw), cons: sc(p.cons, R.cons), fi: sc(p.fiAvg, R.fi), bat: sc(p.batAvg, R.bat), bowl: sc(p.bowlAvg, R.bowl), fmvp: sc(p.fmvpAvg, R.fmvp), ki: sc(p.kiAvg, R.ki) }; });
   const elig = L.filter(p => p.m >= C.minMatches);
-  const weigh = (p, w) => { const parts = {}; let t = 0; Object.entries(w).forEach(([k, wt]) => { if (typeof wt !== 'number' || !(k in KEYMAP)) return; const v = p.S[KEYMAP[k]] * wt / 100; parts[LABEL[k]] = r2(v); t += v; }); return { total: r2(t), parts }; };
-  const rank = (pool, w, title, extra) => pool.map(p => Object.assign({ p }, weigh(p, w))).sort(byDesc(x => x.total, x => x.p.S.perf, x => x.p.m)).slice(0, 5).map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.total, parts: x.parts, matches: x.p.m, ...(extra ? extra(x.p) : {}) }));
+  const weigh = (p, w) => { const parts = {}, wts = {}; let t = 0; Object.entries(w).forEach(([k, wt]) => { if (typeof wt !== 'number' || !(k in KEYMAP)) return; const v = p.S[KEYMAP[k]] * wt / 100; parts[LABEL[k]] = r2(v); wts[LABEL[k]] = wt; t += v; }); return { total: r2(t), parts, w: wts }; };
+  const rank = (pool, w, title, extra) => pool.map(p => Object.assign({ p }, weigh(p, w))).sort(byDesc(x => x.total, x => x.p.S.perf, x => x.p.m)).slice(0, 5).map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.total, parts: x.parts, w: x.w, matches: x.p.m, ...(extra ? extra(x.p) : {}) }));
   const season = {};
   // Season Rating (everyone, used by Russet Cap and Gouthamam tie-break)
   L.forEach(p => { p.rating = weigh(p, C.starOfLeague).total; });

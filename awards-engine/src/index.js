@@ -289,6 +289,10 @@ export class AwardStore extends DurableObject {
       out.checks = JSON.parse(this.get('checks') || '{}'); out.pub = this.pubIndex(); out.config = Object.assign({}, CONFIG, cfg);
       out.data = { matches: D.matches.length, mvpMatches: Object.keys(D.mvp).length, events: D.events.length, fair: D.fair.length, players: Object.keys(D.players).length, withCategory: Object.values(D.players).filter(p => p.cat).length };
       out.teams = D.teams;
+      const sq = await this.squads(); out.photos = {}; out.players.forEach(p => { const q = (sq.squads || {})[p.id]; if (q && q.p) out.photos[p.id] = q.p; });
+      out.jerseys = {}; this.sql.exec("SELECT player_id, no FROM jerseys WHERE tid=? OR tid='' ORDER BY tid", this.tid()).toArray().forEach(j => { out.jerseys[j.player_id] = j.no; });
+      out.log = this.sql.exec('SELECT seq, ts, kind, ref, by FROM log ORDER BY seq DESC LIMIT 60').toArray();
+      out.health = this.health();
       return Object.assign({ ok: true }, out);
     }
     if (fn === 'check' || fn === 'publish') {

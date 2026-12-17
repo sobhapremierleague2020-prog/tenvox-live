@@ -268,7 +268,7 @@ export class AwardStore extends DurableObject {
     if (!this.env.PROFILE_URL || !this.env.PROFILE_SECRET) return { ok: false, error: 'Player Card link is not set (PROFILE_URL / PROFILE_SECRET)' };
     if (!force && Date.now() - (+this.get('profile_sync') || 0) < 30 * 60000) return { ok: true, skipped: true };
     this.set('profile_sync', Date.now());
-    const r = await fetch(this.env.PROFILE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'awardsExport', args: { secret: this.env.PROFILE_SECRET } }), redirect: 'follow' });
+    const r = await fetch(this.env.PROFILE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'awardsExport', args: { secret: String(this.env.PROFILE_SECRET).trim() } }), redirect: 'follow' });
     const j = await r.json().catch(() => ({}));
     if (!j.ok) { this.set('profile_sync_err', j.error || 'HTTP ' + r.status); this.set('profile_sync', Date.now() - 28 * 60000); return { ok: false, error: 'Player Card: ' + (j.error || 'HTTP ' + r.status) }; }
     const cur = JSON.parse(this.get('pmaster') || '{}'); let n = 0, noCh = 0; const jer = [];

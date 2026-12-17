@@ -228,7 +228,12 @@ function viewSeason() {
 // ---------- PLAYER DATA ----------
 function viewData() {
   const teams = S.D.teams || [], ti = {}; // team inputs are kept in the engine
-  $('#app').innerHTML = header() + `<h2>Player data for awards</h2><div class="card">
+  const ps = S.D.profileSync || {};
+  $('#app').innerHTML = header() + `<h2>From the KNPL Player Card</h2><div class="card">
+    <div style="font-size:13px;color:var(--mute)">Year &amp; month of birth, main and sub profession, playing role, category, new to KNPL (no KNPL season in Player Stats) and jersey number come straight from the registration Sheet, every 30 minutes.</div>
+    <div style="margin-top:8px;font-weight:700;color:${ps.err || !ps.linked ? 'var(--gold)' : 'var(--green)'}">${!ps.linked ? 'Not linked yet: set PROFILE_SECRET in the Award Engine' : ps.err ? 'Last sync failed: ' + esc(ps.err) : ps.ok ? 'Last synced ' + new Date(ps.ok).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not synced yet'}</div>
+    <div class="btns"><button class="b g" id="sync">Sync from Player Card now</button></div><div class="msg" id="sm"></div></div>
+    <h2>Manual upload (other tournaments, or to correct a player)</h2><div class="card">
     <div style="color:var(--mute);font-size:13px">One player per line, copied from Excel (columns in this order):<br><b style="color:var(--ink)">CricHeroes ID · Category (Conqueror / Dominator / Rising Star) · Year of birth · New to KNPL (Yes/No) · Profession · Role (Opener / Middle order / All-rounder / Bowler / Keeper) · Jersey no.</b><br>Blank cells are left unchanged. Used for Rising Star of the Match, Unsung Hero, Emerging Player (new to KNPL; year of birth breaks ties), Kayika Sreshta and the Russet Cap XI.</div>
     <textarea id="pd" rows="8" placeholder="1639858	Rising Star	1998	Yes	Engineer	Opener	7"></textarea>
     <input type="file" id="pf" accept=".csv,.txt" style="margin-top:8px;color:var(--mute)">
@@ -239,6 +244,7 @@ function viewData() {
     <h2>Rule settings</h2><div class="card"><div style="color:var(--mute);font-size:13px;margin-bottom:8px">Weights and settings from the KNPL-7 awards deck. Change only with Core Committee approval; every change is logged.</div>
     <div class="row"><div><label>Minimum matches (season awards)</label><input class="t" id="c1" value="${S.D.config.minMatches}"></div><div><label>Best Economy: minimum overs</label><input class="t" id="c3" value="${S.D.config.economyMinBalls / 6}"></div><div><label>RSM round name contains</label><input class="t" id="c4" value="${esc(S.D.config.rsmRound)}"></div></div>
     <div class="btns"><button class="b y" id="cu">Save settings</button></div><div class="msg" id="cm"></div></div>`;
+  $('#sync').onclick = async () => { const m = $('#sm'); m.className = 'msg'; m.textContent = 'Syncing…'; try { const j = await api('sync-profiles'); m.className = 'msg o'; m.textContent = `${j.players} players synced${j.jerseys ? ', ' + j.jerseys + ' jersey numbers' : ''}${j.withoutCricHeroesId ? '; ' + j.withoutCricHeroesId + ' without a CricHeroes ID' : ''}.`; load(true); } catch (e) { m.className = 'msg e'; m.textContent = e.message; } };
   $('#pf').onchange = () => { const f = $('#pf').files[0]; if (f) f.text().then(t => { $('#pd').value = t; }); };
   $('#pu').onclick = async () => {
     const rows = $('#pd').value.split(/\r?\n/).map(l => l.split(/\t|,|;/).map(x => x.replace(/["']/g, '').trim())).filter(c => /^\d{3,}$/.test(c[0] || ''))

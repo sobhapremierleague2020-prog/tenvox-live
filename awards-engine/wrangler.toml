@@ -21,5 +21,7 @@ crons = ["*/2 * * * *"]
 #   ADMIN_KEY      - Awards Podium admin key
 #   BRIDGE_URL     - Google Apps Script web app URL (.../exec) of the TENVOX Awards Sheet
 #   BRIDGE_SECRET  - same value as the Apps Script property BRIDGE_SECRET
+#   PROFILE_SECRET - same value as the KNPL Player Card Apps Script property AWARDS_SECRET
 [vars]
+PROFILE_URL = "https://script.google.com/macros/s/AKfycbyB7r8FsNM7g4yLBHOgpjnG7dJqv14-0nT5mxX0VDcBOcYuzJysGLq6_x_46fi1zlI/exec"
 ALLOWED_ORIGINS = "https://sobhapremierleague2020-prog.github.io,https://knplseason7.github.io"

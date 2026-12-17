@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 
 // gzip + base64: match data is stored compressed (about a quarter of its size)
@@ -23,6 +23,7 @@ async function sha(text) {
 }
 // Field Impact points (KNPL-7 awards deck): great catch, direct-hit run-out, saved boundary, dropped catch, misfield costing a boundary
 const POINTS = { GC: 3, DH: 3, SB: 2, DC: -2, MF: -1 };
+const titleCase = s => String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
 const safeEq = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && a.length > 0 && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 
 export default {
@@ -40,6 +41,7 @@ export default {
   async scheduled(_ev, env) {
     const stub = env.STORE.get(env.STORE.idFromName('tournament'));
     await stub.syncSheet();
+    await stub.syncProfiles(false).catch(() => {});
   },
 };
 
@@ -260,6 +262,35 @@ export class AwardStore extends DurableObject {
     return { ok: true, saved: n, jerseys: jer.length };
   }
 
+  // KNPL Player Card (registration Sheet): year/month of birth, professions, role, category, new to KNPL, jersey.
+  // Pulled every 30 minutes (or on demand from the Podium). Keyed by the CricHeroes ID the player uses in KNPL-7.
+  async syncProfiles(force) {
+    if (!this.env.PROFILE_URL || !this.env.PROFILE_SECRET) return { ok: false, error: 'Player Card link is not set (PROFILE_URL / PROFILE_SECRET)' };
+    if (!force && Date.now() - (+this.get('profile_sync') || 0) < 30 * 60000) return { ok: true, skipped: true };
+    this.set('profile_sync', Date.now());
+    const r = await fetch(this.env.PROFILE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'awardsExport', args: { secret: this.env.PROFILE_SECRET } }), redirect: 'follow' });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) { this.set('profile_sync_err', j.error || 'HTTP ' + r.status); return { ok: false, error: 'Player Card: ' + (j.error || 'HTTP ' + r.status) }; }
+    const cur = JSON.parse(this.get('pmaster') || '{}'); let n = 0, noCh = 0; const jer = [];
+    (j.result.players || []).forEach(p => {
+      const ids = [p.ch, ...(p.chAll || [])].map(x => String(x || '').trim()).filter(x => /^\d+$/.test(x));
+      if (!ids.length) { noCh++; return; }
+      ids.forEach((id, k) => {
+        const o = cur[id] || {};
+        Object.assign(o, { n: o.n || titleCase(p.name), reg: p.reg, src: 'Player Card' });
+        if (p.yob) o.yob = +p.yob; if (p.month) o.month = +p.month;
+        o.prof = [p.prof, p.sub].filter(Boolean).join(' | ');
+        if (p.role) o.role = p.role; if (p.cat) o.cat = /rising/i.test(p.cat) ? 'Rising Star' : /conq/i.test(p.cat) ? 'Conqueror' : /dom/i.test(p.cat) ? 'Dominator' : p.cat;
+        o.newKnpl = !!p.newKnpl; o.knplSeasons = p.knplSeasons || '';
+        cur[id] = o; if (k === 0) { n++; if (p.jersey) jer.push({ id, no: p.jersey }); }
+      });
+    });
+    this.set('pmaster', JSON.stringify(cur)); this.set('profile_sync_ok', Date.now()); this.sql.exec("DELETE FROM kv WHERE k='profile_sync_err'");
+    if (jer.length) { try { this.putJerseys(jer, 'Player Card'); } catch (e) { } }
+    this.addLog('players', 'player-card', 'sync', JSON.stringify({ players: n, noCh, jerseys: jer.length, at: j.result.at }));
+    return { ok: true, players: n, withoutCricHeroesId: noCh, jerseys: jer.length };
+  }
+
   // everything the award rules need, gathered from the store
   async awardData() {
     const matches = [];
@@ -293,6 +324,7 @@ export class AwardStore extends DurableObject {
       out.jerseys = {}; this.sql.exec("SELECT player_id, no FROM jerseys WHERE tid=? OR tid='' ORDER BY tid", this.tid()).toArray().forEach(j => { out.jerseys[j.player_id] = j.no; });
       out.log = this.sql.exec('SELECT seq, ts, kind, ref, by FROM log ORDER BY seq DESC LIMIT 60').toArray();
       out.health = this.health();
+      out.profileSync = { ok: +this.get('profile_sync_ok') || null, err: this.get('profile_sync_err') || '', linked: !!(this.env.PROFILE_URL && this.env.PROFILE_SECRET) };
       return Object.assign({ ok: true }, out);
     }
     if (fn === 'check' || fn === 'publish') {
@@ -312,6 +344,7 @@ export class AwardStore extends DurableObject {
       this.set('pub:' + key, JSON.stringify(pub)); this.addLog('publish', key, who, JSON.stringify({ checkedBy: c.by, h }));
       return { ok: true, published: key };
     }
+    if (fn === 'sync-profiles') return await this.syncProfiles(true);
     if (fn === 'unpublish') { const key = b.scope === 'season' ? 'season' : 'match:' + b.matchId; this.sql.exec('DELETE FROM kv WHERE k=?', 'pub:' + key); this.addLog('unpublish', key, who, String(b.reason || '')); return { ok: true }; }
     // corrections, always with a reason, always logged
     const reason = String(b.reason || '').trim(); if (!reason) bad('Give a reason for the correction');

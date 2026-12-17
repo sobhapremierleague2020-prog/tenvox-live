@@ -34,7 +34,7 @@ export function computeAwards(D, cfgIn) {
   const info = D.players || {};
   const pl = (id, team, nm) => {
     id = String(id); let p = P.get(id);
-    if (!p) { const q = info[id] || {}; p = { id, name: q.n || q.name || 'Player ' + id, team: String(q.t || team || ''), cat: q.cat || '', yob: num(q.yob), newKnpl: !!q.newKnpl, prof: q.prof || '', role: q.role || '', ms: [], r: 0, b: 0, f4: 0, s6: 0, w: 0, rc: 0, bb: 0, inns: [], batPos: [], kept: 0, awards: [], awPts: 0, capt: 0 }; P.set(id, p); }
+    if (!p) { const q = info[id] || {}; p = { id, name: q.n || q.name || 'Player ' + id, team: String(q.t || team || ''), cat: q.cat || '', yob: num(q.yob), month: num(q.month), newKnpl: !!q.newKnpl, prof: q.prof || '', role: q.role || '', ms: [], r: 0, b: 0, f4: 0, s6: 0, w: 0, rc: 0, bb: 0, inns: [], batPos: [], kept: 0, awards: [], awPts: 0, capt: 0 }; P.set(id, p); }
     if (team && !p.team) p.team = String(team);
     if (nm && /^Player \d+$/.test(p.name)) p.name = String(nm).replace(/\s+/g, ' ').trim();
     return p;
@@ -145,14 +145,14 @@ export function computeAwards(D, cfgIn) {
   season['Best Keeper'] = rank(L.filter(p => p.kept >= C.fielder.minKeeperMatches), { fmvp: C.fielder.mvp, keep: C.fielder.events }, 0, p => ({ kept: p.kept }));
   const E = C.emerging;
   const emPool = elig.filter(p => p.newKnpl);
-  if (!L.some(p => p.newKnpl)) notes.push('Emerging Player: upload "new to KNPL" (and year of birth for tie-breaks)');
+  if (!L.some(p => p.newKnpl)) notes.push('Emerging Player: no player marked new to KNPL yet (synced from the Player Card / Player Stats)');
   season['Emerging Player'] = emPool.map(p => Object.assign({ p }, weigh(p, { perf: E.perf, win: E.win, awards: E.awards, cons: E.cons, field: E.field })))
-    .sort(byDesc(x => x.total, x => x.p.yob || 0, x => x.p.S.perf)).slice(0, 5)
-    .map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.total, parts: x.parts, w: x.w, matches: x.p.m, born: x.p.yob || '' }));
+    .sort(byDesc(x => x.total, x => (x.p.yob || 0) * 12 + (x.p.month || 0), x => x.p.S.perf)).slice(0, 5)
+    .map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.total, parts: x.parts, w: x.w, matches: x.p.m, born: x.p.yob ? (x.p.month ? x.p.month + '/' : '') + x.p.yob : '' }));
   season['Unsung Hero'] = rank(elig.filter(p => /rising/i.test(p.cat)), C.unsung);
   if (!L.some(p => p.cat)) notes.push('Unsung Hero / Rising Star of the Match: upload player categories (Conqueror, Dominator, Rising Star)');
   season['Kayika Sreshta'] = rank(elig.filter(p => rx(C.kayikaProfession).test(p.prof)), C.unsung, 0, p => ({ profession: p.prof }));
-  if (!L.some(p => p.prof)) notes.push('Kayika Sreshta: upload player professions');
+  if (!L.some(p => p.prof)) notes.push('Kayika Sreshta: no professions yet (synced from the Player Card)');
   season['Gouthamam Award'] = L.filter(p => p.m >= C.minMatches).sort(byDesc(p => p.winRate, p => p.perf)).slice(0, 5).map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, team: p.team, score: r2(p.S.win), parts: { 'Win-Impact rate': r2(p.winRate * 100) + '%', 'Matches won as top 2': p.winN + ' of ' + p.m }, matches: p.m }));
 
   // ---- stat awards straight from the scorecards ----

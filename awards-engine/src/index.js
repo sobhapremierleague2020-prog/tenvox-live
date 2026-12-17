@@ -1,8 +1,9 @@
 // TENVOX Award Engine store: receives data from the TENVOX Relay (CricHeroes) and TENVOX XTAP (umpires),
 // keeps every record (append-only log), and copies new records to the Google Sheet every 2 minutes.
 import { DurableObject } from 'cloudflare:workers';
+import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 
 // gzip + base64: match data is stored compressed (about a quarter of its size)
@@ -68,6 +69,8 @@ export class AwardStore extends DurableObject {
     const url = new URL(req.url), p = url.pathname;
     try {
       if (req.method === 'GET' && (p === '/' || p === '/health')) return json(this.health());
+      // published awards only (for TENVOX FlexCard and public pages)
+      if (req.method === 'GET' && p === '/public/awards') return json(this.published(url.searchParams.get('match')), 200, { 'Cache-Control': 'public, max-age=30' });
       const body = req.method === 'POST' ? await req.json() : {};
       // ---- TENVOX Relay (CricHeroes) ----
       if (p === '/relay/beat') { this.relayAuth(body); this.beat(body); return json({ ok: true }); }
@@ -85,6 +88,9 @@ export class AwardStore extends DurableObject {
       // ---- TENVOX XTAP (on-field taps by umpires) ----
       if (p.startsWith('/xtap/')) { const who = this.umpire(body, req.headers.get('CF-Connecting-IP') || ''); return json(await this.xtap(p.slice(6), body, who)); }
       // ---- admin ----
+      // ---- Awards Podium ----
+      if (p.startsWith('/podium/')) { this.adminAuth(body); return json(await this.podium(p.slice(8), body)); }
+      if (p === '/admin/players') { this.adminAuth(body); return json(this.putPlayers(body.rows)); }
       if (p === '/admin/jerseys') { this.adminAuth(body); return json(this.putJerseys(body.rows, 'admin')); }
       if (p === '/admin/umpires') { this.adminAuth(body); return json(body.list ? this.setUmpires(body.list) : { ok: true, list: JSON.parse(this.get('umpires') || '[]') }); }
       if (p === '/admin/match' && req.method === 'POST') { this.adminAuth(body); return json(await this.getMatch(body.id)); }
@@ -230,6 +236,97 @@ export class AwardStore extends DurableObject {
       return { ok: true };
     }
     bad('Not found', 404);
+  }
+
+  // ---------- player data for awards (category, year of birth, new to KNPL, profession, role, jersey) ----------
+  putPlayers(rows) {
+    if (!Array.isArray(rows) || !rows.length) throw Object.assign(new Error('No player rows given'), { user: 1, status: 400 });
+    const cur = JSON.parse(this.get('pmaster') || '{}'); let n = 0; const jer = [];
+    rows.forEach(r => {
+      const id = String(r.id || '').trim(); if (!/^\d+$/.test(id)) return;
+      const o = cur[id] || {};
+      if (r.cat) o.cat = /rising/i.test(r.cat) ? 'Rising Star' : /conq/i.test(r.cat) ? 'Conqueror' : /dom/i.test(r.cat) ? 'Dominator' : String(r.cat).slice(0, 20);
+      if (r.yob && /^\d{4}$/.test(String(r.yob).trim())) o.yob = +r.yob;
+      if (r.newKnpl != null && r.newKnpl !== '') o.newKnpl = /^(y|yes|1|true|new)$/i.test(String(r.newKnpl).trim());
+      if (r.prof) o.prof = String(r.prof).slice(0, 60);
+      if (r.role) o.role = String(r.role).slice(0, 30);
+      if (r.name) o.n = String(r.name).slice(0, 50);
+      cur[id] = o; n++;
+      if (r.jersey != null && String(r.jersey).trim()) jer.push({ id, no: r.jersey });
+    });
+    if (!n) throw Object.assign(new Error('Rows need a CricHeroes ID'), { user: 1, status: 400 });
+    this.set('pmaster', JSON.stringify(cur)); this.addLog('players', 'master', 'admin', JSON.stringify(rows.slice(0, 400)));
+    if (jer.length) this.putJerseys(jer, 'admin');
+    return { ok: true, saved: n, jerseys: jer.length };
+  }
+
+  // everything the award rules need, gathered from the store
+  async awardData() {
+    const matches = [];
+    for (const r of this.sql.exec('SELECT gz FROM matches').toArray()) { try { matches.push(JSON.parse(await gunzip(r.gz))); } catch (e) { } }
+    const mvp = {}; this.sql.exec('SELECT * FROM mvp').toArray().forEach(r => { (mvp[r.match_id] = mvp[r.match_id] || {})[r.player_id] = { bat: r.bat, bowl: r.bowl, field: r.field, total: r.total, team: r.team, name: r.name, src: r.src }; });
+    const keepers = {}; this.sql.exec('SELECT match_id, team_id, player_id FROM keepers').toArray().forEach(k => { keepers[k.match_id + ':' + k.team_id] = k.player_id; });
+    const lineups = {}; this.sql.exec('SELECT match_id, team_id, xi FROM lineups').toArray().forEach(l => { lineups[l.match_id + ':' + l.team_id] = JSON.parse(l.xi); });
+    const sq = await this.squads(); const pm = JSON.parse(this.get('pmaster') || '{}');
+    const players = {}; Object.entries(sq.squads || {}).forEach(([id, q]) => { players[id] = Object.assign({ n: q.n, t: q.t }, pm[id] || {}); });
+    Object.entries(pm).forEach(([id, q]) => { if (!players[id]) players[id] = q; });
+    return {
+      matches, mvp, keepers, lineups, players, teams: sq.teams || [],
+      events: this.sql.exec('SELECT match_id, player_id, team_id, code, pts, role, by FROM events WHERE undone=0').toArray(),
+      subs: this.sql.exec('SELECT match_id, team_id, out_id, in_id, kind FROM subs WHERE undone=0').toArray(),
+      fair: this.sql.exec('SELECT match_id, team_id, by, spirit, clean FROM fairplay').toArray(),
+      teamInputs: JSON.parse(this.get('teaminputs') || '{}'),
+    };
+  }
+
+  // ---------- Awards Podium: compute, two-person check, publish, corrections ----------
+  async podium(fn, b) {
+    const bad = (m, st) => { throw Object.assign(new Error(m), { user: 1, status: st || 400 }); };
+    const who = String(b.by || '').trim().slice(0, 30); if (!who) bad('Enter your name first');
+    const cfg = JSON.parse(this.get('awardcfg') || '{}');
+    if (fn === 'compute') {
+      const D = await this.awardData(); const out = computeAwards(D, cfg);
+      out.checks = JSON.parse(this.get('checks') || '{}'); out.pub = this.pubIndex(); out.config = Object.assign({}, CONFIG, cfg);
+      out.data = { matches: D.matches.length, mvpMatches: Object.keys(D.mvp).length, events: D.events.length, fair: D.fair.length, players: Object.keys(D.players).length, withCategory: Object.values(D.players).filter(p => p.cat).length };
+      out.teams = D.teams;
+      return Object.assign({ ok: true }, out);
+    }
+    if (fn === 'check' || fn === 'publish') {
+      const key = b.scope === 'season' ? 'season' : 'match:' + String(b.matchId || bad('Match missing'));
+      const checks = JSON.parse(this.get('checks') || '{}'); const c = checks[key] || {};
+      const D = await this.awardData(); const out = computeAwards(D, cfg);
+      const snap = b.scope === 'season' ? { season: out.season, russet: out.russet } : out.matches.find(m => m.matchId === String(b.matchId)) || bad('No such match');
+      const h = await sha(JSON.stringify(snap));
+      if (fn === 'check') {
+        checks[key] = { by: who, at: Date.now(), hash: h }; this.set('checks', JSON.stringify(checks)); this.addLog('check', key, who, h);
+        return { ok: true, checkedBy: who, hash: h };
+      }
+      if (!c.by) bad('First check: someone must verify these results before publishing');
+      if (c.by.toLowerCase() === who.toLowerCase()) bad('Two-person check: the publisher must be a different person from ' + c.by, 409);
+      if (c.hash !== h) bad('The results changed after ' + c.by + ' checked them. Ask for a fresh check', 409);
+      const pub = { at: Date.now(), checkedBy: c.by, publishedBy: who, data: snap };
+      this.set('pub:' + key, JSON.stringify(pub)); this.addLog('publish', key, who, JSON.stringify({ checkedBy: c.by, h }));
+      return { ok: true, published: key };
+    }
+    if (fn === 'unpublish') { const key = b.scope === 'season' ? 'season' : 'match:' + b.matchId; this.sql.exec('DELETE FROM kv WHERE k=?', 'pub:' + key); this.addLog('unpublish', key, who, String(b.reason || '')); return { ok: true }; }
+    // corrections, always with a reason, always logged
+    const reason = String(b.reason || '').trim(); if (!reason) bad('Give a reason for the correction');
+    if (fn === 'keeper') { this.sql.exec('INSERT INTO keepers VALUES (?,?,?,?,?) ON CONFLICT(match_id,team_id) DO UPDATE SET player_id=excluded.player_id, by=excluded.by, ts=excluded.ts', String(b.matchId), String(b.teamId), String(b.playerId), 'admin:' + who, Date.now()); this.addLog('fix-keeper', b.matchId, who, [b.teamId, b.playerId, reason].join('|')); return { ok: true }; }
+    if (fn === 'event-undo') { this.sql.exec('UPDATE events SET undone=? WHERE cid=?', b.restore ? 0 : 1, String(b.cid)); this.addLog('fix-event', b.cid, who, (b.restore ? 'restore|' : 'remove|') + reason); return { ok: true }; }
+    if (fn === 'event-add') { const pts = POINTS[b.ev]; if (pts === undefined) bad('Unknown event'); const cid = 'adm' + Date.now().toString(36); this.sql.exec('INSERT INTO events (cid, ts, match_id, player_id, code, pts, by, undone, team_id, over, role) VALUES (?,?,?,?,?,?,?,0,?,?,?)', cid, Date.now(), String(b.matchId), String(b.playerId), b.ev, pts, 'admin:' + who, String(b.teamId || ''), '', ''); this.addLog('fix-event', b.matchId, who, ['add', cid, b.playerId, b.ev, reason].join('|')); return { ok: true, cid }; }
+    if (fn === 'mvp') { const r = this.putMvp(b.matchId, b.rows, 'manual', 'admin:' + who); this.addLog('fix-mvp', b.matchId, who, reason); return r; }
+    if (fn === 'config') { this.set('awardcfg', JSON.stringify(b.config || {})); this.addLog('config', 'awards', who, JSON.stringify(b.config || {}) + '|' + reason); return { ok: true }; }
+    if (fn === 'teaminputs') { this.set('teaminputs', JSON.stringify(b.inputs || {})); this.addLog('teaminputs', 'captain', who, JSON.stringify(b.inputs || {}) + '|' + reason); return { ok: true }; }
+    if (fn === 'events') return { ok: true, events: this.sql.exec('SELECT cid, ts, match_id, player_id, team_id, code, pts, by, undone, role, over FROM events WHERE match_id=? ORDER BY ts', String(b.matchId)).toArray() };
+    bad('Not found', 404);
+  }
+  pubIndex() { const o = {}; this.sql.exec("SELECT k, v FROM kv WHERE k LIKE 'pub:%'").toArray().forEach(r => { const v = JSON.parse(r.v); o[r.k.slice(4)] = { at: v.at, checkedBy: v.checkedBy, publishedBy: v.publishedBy }; }); return o; }
+  published(matchId) {
+    const rows = this.sql.exec("SELECT k, v FROM kv WHERE k LIKE 'pub:%'").toArray().map(r => [r.k.slice(4), JSON.parse(r.v)]);
+    const out = { ok: true, tournament: JSON.parse(this.get('tournament') || '{}'), matches: [], season: null };
+    rows.forEach(([k, v]) => { if (k === 'season') out.season = Object.assign({ at: v.at }, v.data); else if (!matchId || k === 'match:' + matchId) out.matches.push(Object.assign({ at: v.at }, v.data)); });
+    out.matches.sort((a, b) => b.at - a.at);
+    return out;
   }
 
   tid() { try { return String(JSON.parse(this.get('tournament') || '{}').id || ''); } catch (e) { return ''; } }

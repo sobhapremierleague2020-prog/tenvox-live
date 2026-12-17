@@ -1,0 +1,214 @@
+// TENVOX Award Engine: the KNPL-7 award rules as one pure calculation.
+// Input is everything the engine holds (matches from the relay, CricHeroes MVP, XTAP taps, keepers, Playing XIs,
+// fair play marks, player data); output is every award with its full breakdown, so the Podium can show why.
+// Weights and settings live in CONFIG and can be changed by the admin without touching this code.
+
+export const CONFIG = {
+  minMatches: 3,                          // season awards: at least 3 matches
+  refPerf: 16, refTop: 3, refBoost: 1.05, // Skill Rating references: Performance = top 16 average, Win-Impact / Awards / Field = top 3 average, each x1.05
+  matchAwardPts: { star: 5, starFinal: 8, gameChanger: 3, salute: 2, risingStar: 2 },   // points each match award adds to the Awards part
+  starOfMatch: { mvp: 60, win: 20, field: 20, fallbackMvp: 50, fallbackWin: 50 },
+  starOfLeague: { perf: 40, win: 30, awards: 10, cons: 10, field: 10 },
+  bestBatBowl: { perf: 40, win: 40, awards: 10, cons: 10, guardTop: 5 },
+  fielder: { mvp: 40, events: 60, minKeeperMatches: 3 },
+  emerging: { perf: 60, win: 10, awards: 10, cons: 10, field: 10, bornFrom: 1997 },
+  unsung: { perf: 40, win: 40, field: 20 },
+  captain: { over: 40, results: 25, mvp: 20, discipline: 15 },
+  economyMinBalls: 36,                    // Best Economy: at least 6 overs bowled
+  rsmRound: '^round ?1$|rsm',             // which round is the RSM match (Rising Star of the Match)
+  semiRound: 'semi', finalRound: '^final$',
+  kayikaProfession: 'priest|thantri|tantri|pooja',
+  russet: { open: 2, middle: 3, keeper: 1, all: 2, bowl: 3 },
+};
+
+const num = v => (isFinite(+v) ? +v : 0);
+const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
+const balls = o => { const [a, b] = String(o || '0').split('.'); return num(a) * 6 + num(b); };
+const r2 = v => Math.round(v * 100) / 100;
+const byDesc = (f, ...tb) => (x, y) => { const d = f(y) - f(x); if (d) return d; for (const t of tb) { const e = t(y) - t(x); if (e) return e; } return String(x.id).localeCompare(String(y.id)); };
+
+export function computeAwards(D, cfgIn) {
+  const C = deepMerge(CONFIG, cfgIn || {});
+  const notes = [];
+  const P = new Map();                                  // player id -> season record
+  const info = D.players || {};
+  const pl = (id, team, nm) => {
+    id = String(id); let p = P.get(id);
+    if (!p) { const q = info[id] || {}; p = { id, name: q.n || q.name || 'Player ' + id, team: String(q.t || team || ''), cat: q.cat || '', yob: num(q.yob), newKnpl: !!q.newKnpl, prof: q.prof || '', role: q.role || '', ms: [], r: 0, b: 0, f4: 0, s6: 0, w: 0, rc: 0, bb: 0, inns: [], batPos: [], kept: 0, awards: [], awPts: 0, capt: 0 }; P.set(id, p); }
+    if (team && !p.team) p.team = String(team);
+    if (nm && /^Player \d+$/.test(p.name)) p.name = String(nm).replace(/\s+/g, ' ').trim();
+    return p;
+  };
+  const rx = s => new RegExp(s, 'i');
+  const matches = (D.matches || []).filter(m => m && m.a && m.b && (m.scorecard || []).length).sort((x, y) => new Date(x.start) - new Date(y.start));
+  const matchAwards = [];
+
+  matches.forEach(m => {
+    const mid = String(m.id), A = String(m.a.id), B = String(m.b.id);
+    const tName = t => (String(t) === A ? m.a.name : m.b.name);
+    const win = String(m.winner || '').trim().toLowerCase();
+    const wonT = win === String(m.a.name).toLowerCase() ? A : win === String(m.b.name).toLowerCase() ? B : null;
+    const lostT = wonT ? (wonT === A ? B : A) : null;
+    const mvp = (D.mvp || {})[mid] || {};
+    const played = new Map();                          // pid -> team id
+    // who played: Playing XI (with changes), scorecard batters/bowlers, MVP list
+    [A, B].forEach(t => ((D.lineups || {})[mid + ':' + t] || []).forEach(x => played.set(String(x.id), t)));
+    (D.subs || []).filter(s => String(s.match_id) === mid && s.kind === 'impact').forEach(s => played.set(String(s.in_id), String(s.team_id)));
+    m.scorecard.forEach(i => {
+      const bt = String(i.teamId), ft = bt === A ? B : A;
+      (i.batting || []).forEach((x, k) => { played.set(String(x.id), bt); const p = pl(x.id, bt, x.name); p.r += num(x.r); p.b += num(x.b); p.f4 += num(x.f); p.s6 += num(x.s); p.inns.push({ mid, r: num(x.r), b: num(x.b) }); p.batPos.push(k + 1); });
+      (i.bowling || []).forEach(x => { played.set(String(x.id), ft); const p = pl(x.id, ft, x.name); p.w += num(x.w); p.rc += num(x.r); p.bb += balls(x.o); });
+    });
+    Object.entries(mvp).forEach(([id, v]) => { if (!played.has(id) && v.team) { const t = [A, B].find(t => tName(t).toLowerCase() === String(v.team).toLowerCase()); if (t) played.set(id, t); } if (v.name) pl(id, null, v.name); });
+    if (!Object.keys(mvp).length) notes.push(`${tName(A)} v ${tName(B)}: no CricHeroes MVP yet — MVP counted as 0`);
+    // field impact taps (undone ones already removed); keeper taps counted apart
+    const keeperOf = t => String(((D.keepers || {})[mid + ':' + t]) || '');
+    const ev = (D.events || []).filter(e => String(e.match_id) === mid && !e.undone);
+    const tappers = new Set(ev.map(e => e.by));
+    if (tappers.size > 1) notes.push(`${tName(A)} v ${tName(B)}: field events tapped by ${[...tappers].join(' and ')} — check for double entries`);
+    const marked = ev.length > 0 || (D.fair || []).some(f => String(f.match_id) === mid);
+    const FI = new Map(), KI = new Map();
+    ev.forEach(e => { const id = String(e.player_id); FI.set(id, (FI.get(id) || 0) + num(e.pts)); if (id === keeperOf(String(e.team_id))) KI.set(id, (KI.get(id) || 0) + num(e.pts)); });
+    [A, B].forEach(t => { const k = keeperOf(t); if (k) { pl(k, t).kept++; } });
+    [A, B].forEach(t => { const cap = ((D.lineups || {})[mid + ':' + t] || []).find(x => /c/.test(x.role || '')); if (cap) pl(cap.id, t).capt++; });
+    // per player match line
+    const rows = [...played.entries()].map(([id, t]) => {
+      const v = mvp[id] || {}; const p = pl(id, t);
+      return { id, t, p, mvp: num(v.total), bat: num(v.bat), bowl: num(v.bowl), fmvp: num(v.field), fi: FI.get(id) || 0, ki: KI.get(id) || 0, won: t === wonT };
+    });
+    // Win-Impact for the match: share of the winning team's positive MVP; top 2 of the winning team count for the season rate
+    const teamPos = t => sum(rows.filter(r => r.t === t), r => Math.max(0, r.mvp));
+    rows.forEach(r => { r.wi = r.won ? Math.max(0, r.mvp) / Math.max(1e-9, teamPos(r.t)) : 0; });
+    [A, B].forEach(t => { const tr = rows.filter(r => r.t === t).sort(byDesc(r => r.mvp)); tr.forEach((r, i) => { r.rankInTeam = i + 1; r.top2 = i < 2 && r.mvp > 0; }); });
+    rows.forEach(r => r.p.ms.push({ mid, round: m.round || '', won: r.won, top2: r.top2, top4: r.rankInTeam <= 4, mvp: r.mvp, bat: r.bat, bowl: r.bowl, fmvp: r.fmvp, fi: r.fi, ki: r.ki, marked }));
+
+    // ---- match awards ----
+    const out = { matchId: mid, round: m.round || '', a: m.a.name, b: m.b.name, winner: m.winner || '', marked, awards: [] };
+    if (wonT) {
+      const W = rows.filter(r => r.t === wonT);
+      const mx = f => Math.max(1e-9, ...W.map(f));
+      const S = C.starOfMatch;
+      W.forEach(r => {
+        const mv = Math.max(0, r.mvp) / mx(x => Math.max(0, x.mvp)), wi = r.wi / mx(x => x.wi), fi = Math.max(0, r.fi) / mx(x => Math.max(0, x.fi));
+        r.som = marked ? S.mvp * mv + S.win * wi + S.field * fi : S.fallbackMvp * mv + S.fallbackWin * wi;
+        r.somParts = marked ? { MVP: r2(S.mvp * mv), 'Win-Impact': r2(S.win * wi), 'Field Impact': r2(S.field * fi) } : { MVP: r2(S.fallbackMvp * mv), 'Win-Impact': r2(S.fallbackWin * wi), note: 'no field marking: 50/50' };
+      });
+      W.sort(byDesc(r => r.som, r => r.mvp));
+      const star = W[0];
+      if (star) out.awards.push(award('Star of the Match', star, r2(star.som), star.somParts, rx(C.finalRound).test(m.round || '') ? C.matchAwardPts.starFinal : C.matchAwardPts.star));
+      const gc = W.filter(r => r !== star).sort(byDesc(r => r.mvp))[0];
+      if (gc) out.awards.push(award('Game Changer', gc, r2(gc.mvp), { 'MVP points': r2(gc.mvp) }, C.matchAwardPts.gameChanger));
+      const L = rows.filter(r => r.t === lostT).sort(byDesc(r => r.mvp))[0];
+      if (L) out.awards.push(award('Salute', L, r2(L.mvp), { 'MVP points': r2(L.mvp) }, C.matchAwardPts.salute));
+      if (rx(C.rsmRound).test(m.round || '')) {
+        const rs = rows.filter(r => /rising/i.test(r.p.cat) && r !== star).sort(byDesc(r => r.mvp))[0];
+        if (rs) out.awards.push(award('Rising Star of the Match', rs, r2(rs.mvp), { 'MVP points': r2(rs.mvp) }, C.matchAwardPts.risingStar));
+        else notes.push(`${tName(A)} v ${tName(B)} (RSM): no Rising Star found — upload player categories`);
+      }
+    } else notes.push(`${tName(A)} v ${tName(B)}: no winner recorded — match awards skipped`);
+    out.awards.forEach(a => { const p = P.get(a.id); p.awPts += a.pts; p.awards.push(a.award + ' (' + (out.round || 'match') + ')'); });
+    matchAwards.push(out);
+  });
+
+  // ---- season parts (per-match averages; references as in the Skill Rating) ----
+  const L = [...P.values()].filter(p => p.ms.length);
+  L.forEach(p => {
+    const n = p.ms.length; p.m = n;
+    p.perf = sum(p.ms, x => x.mvp) / n; p.batAvg = sum(p.ms, x => x.bat) / n; p.bowlAvg = sum(p.ms, x => x.bowl) / n; p.fmvpAvg = sum(p.ms, x => x.fmvp) / n;
+    p.winRate = p.ms.filter(x => x.won && x.top2).length / n; p.winN = p.ms.filter(x => x.won && x.top2).length;
+    p.cons = p.ms.filter(x => x.top4).length / n;
+    const mk = p.ms.filter(x => x.marked); p.fiAvg = mk.length ? sum(mk, x => x.fi) / mk.length : 0; p.kiAvg = p.kept ? sum(p.ms, x => x.ki) / p.kept : 0;
+  });
+  const ref = (f, n, pool) => { const v = (pool || L).map(f).filter(x => x > 0).sort((a, b) => b - a).slice(0, n); return v.length ? sum(v) / v.length * C.refBoost : 1; };
+  const R = { perf: ref(p => p.perf, C.refPerf), win: ref(p => p.winRate, C.refTop), aw: ref(p => p.awPts, C.refTop), cons: ref(p => p.cons, C.refTop), fi: ref(p => p.fiAvg, C.refTop),
+    bat: ref(p => p.batAvg, C.refPerf), bowl: ref(p => p.bowlAvg, C.refPerf), fmvp: ref(p => p.fmvpAvg, C.refTop), ki: ref(p => p.kiAvg, C.refTop) };
+  const sc = (v, r) => Math.max(0, Math.min(100, v / r * 100));
+  L.forEach(p => { p.S = { perf: sc(p.perf, R.perf), win: sc(p.winRate, R.win), aw: sc(p.awPts, R.aw), cons: sc(p.cons, R.cons), fi: sc(p.fiAvg, R.fi), bat: sc(p.batAvg, R.bat), bowl: sc(p.bowlAvg, R.bowl), fmvp: sc(p.fmvpAvg, R.fmvp), ki: sc(p.kiAvg, R.ki) }; });
+  const elig = L.filter(p => p.m >= C.minMatches);
+  const weigh = (p, w) => { const parts = {}; let t = 0; Object.entries(w).forEach(([k, wt]) => { if (typeof wt !== 'number' || !(k in KEYMAP)) return; const v = p.S[KEYMAP[k]] * wt / 100; parts[LABEL[k]] = r2(v); t += v; }); return { total: r2(t), parts }; };
+  const rank = (pool, w, title, extra) => pool.map(p => Object.assign({ p }, weigh(p, w))).sort(byDesc(x => x.total, x => x.p.S.perf, x => x.p.m)).slice(0, 5).map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.total, parts: x.parts, matches: x.p.m, ...(extra ? extra(x.p) : {}) }));
+  const season = {};
+  // Season Rating (everyone, used by Russet Cap and Gouthamam tie-break)
+  L.forEach(p => { p.rating = weigh(p, C.starOfLeague).total; });
+
+  const semiTeams = new Set(); matches.filter(m => rx(C.semiRound).test(m.round || '')).forEach(m => { semiTeams.add(String(m.a.id)); semiTeams.add(String(m.b.id)); });
+  if (!semiTeams.size) notes.push('Semi-finals not played yet: Star of the League shows all teams for now');
+  season['Star of the League'] = rank(elig.filter(p => !semiTeams.size || semiTeams.has(p.team)), C.starOfLeague);
+
+  const top5 = (f, tb) => new Set(L.slice().sort(byDesc(f, tb)).slice(0, C.bestBatBowl.guardTop).map(p => p.id));
+  const runs5 = top5(p => p.r, p => -p.b), wk5 = top5(p => p.w, p => -p.rc);
+  const BB = C.bestBatBowl;
+  season['Best Batter'] = rank(elig.filter(p => runs5.has(p.id)), { bat: BB.perf, win: BB.win, awards: BB.awards, cons: BB.cons }, 0, p => ({ runs: p.r }));
+  season['Best Bowler'] = rank(elig.filter(p => wk5.has(p.id)), { bowl: BB.perf, win: BB.win, awards: BB.awards, cons: BB.cons }, 0, p => ({ wickets: p.w }));
+  season['Best Fielder'] = rank(elig.filter(p => !p.kept || p.kept < p.m / 2), { fmvp: C.fielder.mvp, field: C.fielder.events });
+  season['Best Keeper'] = rank(L.filter(p => p.kept >= C.fielder.minKeeperMatches), { fmvp: C.fielder.mvp, keep: C.fielder.events }, 0, p => ({ kept: p.kept }));
+  const E = C.emerging;
+  const emPool = elig.filter(p => p.newKnpl && p.yob >= E.bornFrom);
+  if (!L.some(p => p.yob)) notes.push('Emerging Player: upload year of birth and "new to KNPL" for players');
+  season['Emerging Player'] = rank(emPool, { perf: E.perf, win: E.win, awards: E.awards, cons: E.cons, field: E.field }, 0, p => ({ born: p.yob }));
+  season['Unsung Hero'] = rank(elig.filter(p => /rising/i.test(p.cat)), C.unsung);
+  if (!L.some(p => p.cat)) notes.push('Unsung Hero / Rising Star of the Match: upload player categories (Conqueror, Dominator, Rising Star)');
+  season['Kayika Sreshta'] = rank(elig.filter(p => rx(C.kayikaProfession).test(p.prof)), C.unsung, 0, p => ({ profession: p.prof }));
+  if (!L.some(p => p.prof)) notes.push('Kayika Sreshta: upload player professions');
+  season['Gouthamam Award'] = L.filter(p => p.m >= C.minMatches).sort(byDesc(p => p.winRate, p => p.perf)).slice(0, 5).map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, team: p.team, score: r2(p.S.win), parts: { 'Win-Impact rate': r2(p.winRate * 100) + '%', 'Matches won as top 2': p.winN + ' of ' + p.m }, matches: p.m }));
+
+  // ---- stat awards straight from the scorecards ----
+  const stat = (title, pool, f, tb, label) => { season[title] = pool.slice().sort(byDesc(f, tb)).slice(0, 5).map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, team: p.team, score: r2(f(p)), parts: label(p), matches: p.m })); };
+  stat('Four Square', L.filter(p => p.f4 > 0), p => p.f4, p => -p.b, p => ({ Fours: p.f4 }));
+  stat('Smashing Sixer', L.filter(p => p.s6 > 0), p => p.s6, p => -p.b, p => ({ Sixes: p.s6 }));
+  stat('Best Economy', L.filter(p => p.bb >= C.economyMinBalls), p => -(p.rc / p.bb * 6), p => p.w, p => ({ Economy: r2(p.rc / p.bb * 6), Overs: Math.floor(p.bb / 6) + '.' + (p.bb % 6), Wickets: p.w }));
+  season['Best Economy'].forEach(x => { x.score = -x.score; });
+  const fifties = []; L.forEach(p => p.inns.filter(i => i.r >= 50).forEach(i => fifties.push({ p, i })));
+  season['Fastest Fifty'] = fifties.sort((x, y) => x.i.b - y.i.b || y.i.r - x.i.r).slice(0, 5).map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.i.b, parts: { Innings: x.i.r + ' off ' + x.i.b, check: 'balls for the whole innings; confirm balls-to-50 on CricHeroes' }, matches: x.p.m }));
+
+  // ---- Fair Play (team average of both umpires' marks out of 10) ----
+  const fpT = {}; (D.fair || []).forEach(f => { const t = String(f.team_id); (fpT[t] = fpT[t] || []).push(num(f.spirit) + num(f.clean)); });
+  const teamName = t => ((D.teams || []).find(x => String(x.id) === t) || {}).name || (matches.find(m => String(m.a.id) === t) || {}).a?.name || (matches.find(m => String(m.b.id) === t) || {}).b?.name || 'Team ' + t;
+  season['Fair Play'] = Object.entries(fpT).map(([t, v]) => ({ id: t, name: teamName(t), team: t, score: r2(sum(v) / v.length), parts: { 'Marks given': v.length, Average: r2(sum(v) / v.length) + ' / 10' } })).sort(byDesc(x => x.score)).slice(0, 5).map((x, i) => Object.assign(x, { rank: i + 1, kind: 'team' }));
+  const spread = []; matches.forEach(m => [m.a.id, m.b.id].forEach(t => { const v = (D.fair || []).filter(f => String(f.match_id) === String(m.id) && String(f.team_id) === String(t)); if (v.length >= 2) { const s = v.map(f => num(f.spirit) + num(f.clean)); if (Math.max(...s) - Math.min(...s) >= 3) spread.push(`${teamName(String(t))} in ${m.a.name} v ${m.b.name}: umpires' marks differ (${s.join(' v ')})`); } }));
+  spread.forEach(s => notes.push('Fair Play spread: ' + s));
+
+  // ---- Best Captain ----
+  const CP = C.captain, TR = D.teamInputs || {};
+  const teamsPlayed = [...new Set(matches.flatMap(m => [String(m.a.id), String(m.b.id)]))];
+  const capOf = t => L.filter(p => p.team === t && p.capt > 0).sort(byDesc(p => p.capt))[0];
+  const res = t => { const ms = matches.filter(m => [String(m.a.id), String(m.b.id)].includes(t)); const w = ms.filter(m => String(m.winner || '').toLowerCase() === teamName(t).toLowerCase()).length; const stage = ms.some(m => rx(C.finalRound).test(m.round || '')) ? 3 : ms.some(m => rx(C.semiRound).test(m.round || '')) ? 2 : ms.some(m => /quarter/i.test(m.round || '')) ? 1 : 0; return { played: ms.length, won: w, stage }; };
+  const capRows = teamsPlayed.map(t => { const c = capOf(t); if (!c) return null; const r = res(t); const ti = TR[t] || {};
+    const expRate = num(ti.expectedWinRate) || null;      // from the squad's Skill Rating, set by the admin
+    const over = expRate == null ? null : Math.max(0, Math.min(100, 50 + (r.won / Math.max(1, r.played) - expRate) * 100));
+    const results = Math.min(100, (r.won / Math.max(1, r.played)) * 70 + r.stage * 10);
+    const disc = Math.max(0, 100 - num(ti.disciplinePenalty));
+    return { t, c, r, over, results, disc }; }).filter(Boolean);
+  if (capRows.length && capRows.some(x => x.over == null)) notes.push('Best Captain: set each team\'s expected win rate (from squad Skill Rating) for over-achievement; until then that part is left out');
+  season['Best Captain'] = capRows.map(x => { const o = x.over == null ? null : x.over; const wSum = (o == null ? 0 : CP.over) + CP.results + CP.mvp + CP.discipline;
+    const parts = { 'Over-achievement': o == null ? 'not set' : r2(o * CP.over / 100), Results: r2(x.results * CP.results / 100), 'Own MVP': r2(x.c.S.perf * CP.mvp / 100), Discipline: r2(x.disc * CP.discipline / 100) };
+    const total = ((o == null ? 0 : o * CP.over) + x.results * CP.results + x.c.S.perf * CP.mvp + x.disc * CP.discipline) / wSum;
+    return { id: x.c.id, name: x.c.name, team: x.t, score: r2(total), parts, matches: x.r.played, captained: x.c.capt }; }).sort(byDesc(x => x.score)).slice(0, 5).map((x, i) => Object.assign(x, { rank: i + 1 }));
+
+  // ---- Russet Cap XI: the best in each role by Season Rating ----
+  const roleOf = p => { if (/keep|wk/i.test(p.role) || p.kept >= Math.max(2, p.m / 2)) return 'keeper'; if (p.role) { if (/open/i.test(p.role)) return 'open'; if (/all/i.test(p.role)) return 'all'; if (/bowl/i.test(p.role)) return 'bowl'; if (/bat|middle/i.test(p.role)) return 'middle'; }
+    const ab = p.batAvg, bw = p.bowlAvg; const pos = p.batPos.length ? sum(p.batPos) / p.batPos.length : 9;
+    if (bw > 0.6 && ab > 0.6) return 'all'; if (bw >= ab && p.bb >= 12) return 'bowl'; return pos <= 2.5 ? 'open' : 'middle'; };
+  const used = new Set(); const russet = [];
+  const order = Object.entries(C.russet);
+  const pool = elig.slice().sort(byDesc(p => p.rating, p => p.perf));
+  order.forEach(([role, n]) => { pool.filter(p => !used.has(p.id) && roleOf(p) === role).slice(0, n).forEach(p => { used.add(p.id); russet.push({ role: ROLE[role], id: p.id, name: p.name, team: p.team, score: p.rating }); }); });
+  if (russet.length < 11) notes.push(`Russet Cap XI: only ${russet.length} slots filled by role; add player roles to fill all 11`);
+
+  // team names alongside team ids, for the Podium and FlexCard
+  const tn = id => { const t = String(id || ''); return t ? teamName(t) : ''; };
+  matchAwards.forEach(m => m.awards.forEach(a => { a.teamName = tn(a.team); }));
+  Object.values(season).forEach(list => list.forEach(x => { x.teamName = x.kind === 'team' ? x.name : tn(x.team); }));
+  russet.forEach(x => { x.teamName = tn(x.team); });
+  return {
+    computedAt: Date.now(), matches: matchAwards, season, russet, notes,
+    refs: Object.fromEntries(Object.entries(R).map(([k, v]) => [k, r2(v)])),
+    players: L.map(p => ({ id: p.id, name: p.name, team: p.team, teamName: tn(p.team), m: p.m, rating: p.rating, perf: r2(p.perf), parts: Object.fromEntries(Object.entries(p.S).map(([k, v]) => [k, r2(v)])), awards: p.awards, runs: p.r, wkts: p.w })).sort(byDesc(p => p.rating)),
+  };
+  function award(title, r, score, parts, pts) { return { award: title, id: r.id, name: r.p.name, team: r.t, score, parts, pts }; }
+}
+
+const KEYMAP = { perf: 'perf', win: 'win', awards: 'aw', cons: 'cons', field: 'fi', bat: 'bat', bowl: 'bowl', fmvp: 'fmvp', keep: 'ki' };
+const LABEL = { perf: 'Performance', win: 'Win-Impact', awards: 'Awards', cons: 'Consistency', field: 'Field Impact', bat: 'Batting MVP', bowl: 'Bowling MVP', fmvp: 'Fielding MVP', keep: 'Keeping events' };
+const ROLE = { open: 'Opener', middle: 'Middle order', keeper: 'Keeper', all: 'All-rounder', bowl: 'Bowler' };
+function deepMerge(a, b) { const o = Array.isArray(a) ? a.slice() : Object.assign({}, a); Object.entries(b || {}).forEach(([k, v]) => { o[k] = v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object' ? deepMerge(a[k], v) : v; }); return o; }

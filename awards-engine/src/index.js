@@ -402,7 +402,8 @@ export class AwardStore extends DurableObject {
     const beat = +this.get('relay_beat') || 0;
     return { ok: true, service: 'TENVOX Award Engine', version: VERSION, matches: n('matches'), mvpRows: n('mvp'), events: n('events'), logRows: n('log'),
       unsynced: this.sql.exec('SELECT COUNT(*) c FROM log WHERE synced=0').one().c, relayAgeSec: beat ? Math.round((Date.now() - beat) / 1000) : null,
-      lastSheetSync: +this.get('sheet_sync') || null, bytes: this.ctx.storage.sql.databaseSize };
+      lastSheetSync: +this.get('sheet_sync') || null, bytes: this.ctx.storage.sql.databaseSize,
+      playerCard: { lastSync: +this.get('profile_sync_ok') || null, error: this.get('profile_sync_err') || null, players: Object.keys(JSON.parse(this.get('pmaster') || '{}')).length } };
   }
 
   // A match's full data, compressed. Unchanged data is skipped, so the relay can send as often as it likes.

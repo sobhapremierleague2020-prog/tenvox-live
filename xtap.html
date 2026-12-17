@@ -79,8 +79,38 @@ h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
 .tap.undone{opacity:.45}.tap.undone b{text-decoration:line-through}
 .tap .p{font-weight:800;font-size:16px}.tap .p.pos{color:var(--green)}.tap .p.neg{color:var(--red)}
 .tap button{padding:8px 12px;border-radius:10px;background:var(--card2);font-weight:700;font-size:12px}
+/* field grid */
+.xi{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.blk{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:7px 7px 9px;text-align:center}
+.blk .ph{width:100%;aspect-ratio:1;border-radius:12px;background:#1b2f52 center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:var(--mute)}
+.blk .no{position:absolute;left:10px;top:10px;min-width:38px;height:38px;padding:0 6px;border-radius:10px;background:rgba(8,20,40,.88);border:2px solid var(--gold);color:var(--gold);font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center}
+.blk .nm{font-weight:700;font-size:13px;margin-top:7px;line-height:1.2;word-break:break-word}
+.blk .chips{position:absolute;right:9px;top:9px;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+.chip{font-size:9px;font-weight:800;letter-spacing:.06em;padding:3px 6px;border-radius:6px;background:rgba(8,20,40,.88);border:1px solid var(--line)}
+.chip.k{color:var(--gold);border-color:#F7B50088}.chip.c{color:var(--blue)}.chip.sub{color:#fff;background:#8a5cf6;border-color:#8a5cf6}.chip.imp{color:#062014;background:var(--green);border-color:var(--green)}
+.blk .net{font-size:11px;font-weight:800;margin-top:2px}.blk .net.pos{color:var(--green)}.blk .net.neg{color:var(--red)}
+.blk:active{transform:scale(.97)}
+.link{background:none;color:var(--mute);text-decoration:underline;font-size:13px;padding:14px 4px;display:block;margin:0 auto}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(2,8,18,.72);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.veil.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-height:92vh;overflow:auto;background:#0b1d3a;border-top:2px solid var(--green);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s}
+.sheet.show{transform:translateY(0)}
+.sheet .who{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.sheet .who .ph{width:76px;height:76px;border-radius:18px;background:#1b2f52 center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;color:var(--mute);flex:none}
+.sheet .who .big-no{font-size:34px;font-weight:800;color:var(--gold);line-height:1}
+.sheet .who b{font-size:19px;display:block}.sheet .who span{font-size:12px;color:var(--mute)}
+.sheet .x{margin-left:auto;align-self:flex-start;width:40px;height:40px;border-radius:12px;background:var(--card);font-size:20px}
+.sheet .evs .ev{min-height:84px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.acts button{padding:13px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:13px}
+.acts button.on{border-color:var(--gold);color:var(--gold)}
+.jin{display:flex;gap:8px;margin-top:4px}.jin input{flex:1;font-size:22px;font-weight:800;text-align:center}
+.jin button{padding:0 18px;border-radius:12px;background:var(--gold);color:#201600;font-weight:800}
+.pl.sel2{border-color:var(--green);background:#0f3b2c}
+.cnt{position:sticky;bottom:10px;margin-top:12px}
 /* toast with undo */
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;z-index:20;overflow:hidden}
+.toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;overflow:hidden}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast .w{flex:1}.toast .w b{display:block}.toast .w span{font-size:12px;color:var(--mute)}
 .toast button{padding:11px 16px;border-radius:12px;background:var(--gold);color:#201600;font-weight:800}
@@ -102,6 +132,7 @@ input.txt{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line
   <div class="pill" id="pill" hidden></div>
 </header>
 <main id="app"></main>
+<div class="veil" id="veil"></div><div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"><div class="w"><b id="tT"></b><span id="tS"></span></div><button id="tU">UNDO</button><div class="bar" id="tB"></div></div>
 
 <script>
@@ -179,7 +210,9 @@ async function load(quiet) {
     if (e.status === 401) { logout('Your code was changed. Enter the new code.'); return; }
     if (!S.data) S.data = store.get('xtapCache', null);
   }
-  if (!quiet || S.view !== 'match' || S.tab === 'taps') render();
+  const busy = $('#sheet').classList.contains('show') || S.setXI || S.pick;
+  if (!quiet || S.view !== 'match') render();
+  else if (!busy && S.tab !== 'fair') viewMatch();
   else refreshHead();
 }
 setInterval(() => { if (S.code && document.visibilityState === 'visible') load(true); }, 20000);
@@ -201,7 +234,7 @@ function render() {
   if (S.view === 'match' && matchById(S.match)) return viewMatch();
   S.view = 'list'; $('#back').hidden = true; return viewList();
 }
-$('#back').onclick = () => { if (S.view === 'admin' && !S.code) { S.view = 'list'; return render(); } S.view = 'list'; S.ev = null; S.side = null; render(); };
+$('#back').onclick = () => { if (S.view === 'admin' && !S.code) { S.view = 'list'; return render(); } S.view = 'list'; S.side = null; S.setXI = null; S.pick = null; closeSheet(); render(); };
 
 function viewLogin(msg) {
   let code = '';
@@ -237,7 +270,7 @@ function viewList() {
       <button class="big ghost" style="width:auto;margin:0;padding:9px 14px;font-size:13px" id="out">Sign out</button></div>
     ${relayNote}${sec('Live now', live)}${sec('Just ended', ended)}${sec('Coming up', up)}
     ${!d.matches.length ? '<div class="empty">No match right now.<br>Matches show here when the TENVOX Relay is running.</div>' : ''}`;
-  document.querySelectorAll('.m').forEach(b => b.onclick = () => { S.view = 'match'; S.match = b.dataset.id; S.tab = matchById(S.match).open.taps ? 'tap' : 'fair'; S.ev = null; S.side = null; S.find = ''; render(); scrollTo(0, 0); });
+  document.querySelectorAll('.m').forEach(b => b.onclick = () => { S.view = 'match'; S.match = b.dataset.id; S.tab = matchById(S.match).open.taps ? 'tap' : 'fair'; S.side = null; S.find = ''; S.setXI = null; S.pick = null; render(); scrollTo(0, 0); });
   $('#out').onclick = () => { if (queue.length && !confirm(queue.length + ' taps are still waiting to send. Sign out anyway? They will be sent when you sign in again.')) return; logout(); };
 }
 
@@ -252,79 +285,173 @@ function refreshHead() { const m = matchById(S.match); const h = $('#head'); if 
 
 function viewMatch() {
   const m = matchById(S.match);
-  const tabs = [['tap', 'TAP'], ['keeper', 'KEEPER'], ['fair', 'FAIR PLAY'], ['taps', 'MY TAPS']];
+  const tabs = [['tap', 'FIELD'], ['fair', 'FAIR PLAY'], ['taps', 'MY TAPS']];
   $('#app').innerHTML = `<div id="head">${headHtml(m)}</div>
-    <div class="tabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="body"></div>`;
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.ev = null; viewMatch(); });
-  ({ tap: tabTap, keeper: tabKeeper, fair: tabFair, taps: tabTaps })[S.tab](m, $('#body'));
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${tabs.map(([k, t]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="body"></div>`;
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.setXI = null; S.pick = null; viewMatch(); });
+  ({ tap: tabField, fair: tabFair, taps: tabTaps })[S.tab](m, $('#body'));
 }
-const seg = (m, cur, on) => `<div class="seg">${[m.a, m.b].map(t => `<button data-side="${esc(t.id)}" class="${String(cur) === String(t.id) ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div>`;
-function playerGrid(list, keeperId, sel) {
+const seg = (m, cur) => `<div class="seg">${[m.a, m.b].map(t => `<button data-side="${esc(t.id)}" class="${String(cur) === String(t.id) ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div>`;
+const jno = id => (S.data.jerseys || {})[id] || '';
+function playerGrid(list, selSet) {
   const f = S.find.trim().toLowerCase();
-  const shown = f ? list.filter(p => p.n.toLowerCase().includes(f)) : list;
-  return (list.length > 9 ? `<input class="find" id="find" placeholder="Find player…" value="${esc(S.find)}">` : '') +
-    `<div class="grid">${shown.map(p => `<button class="pl ${p.id === String(keeperId || '') ? 'k' : ''} ${p.id === String(sel || '') ? 'on' : ''}" data-p="${esc(p.id)}">
-      <div class="ph" ${p.p ? `style="background-image:url('${esc(p.p)}')"` : ''}>${p.p ? '' : esc(initials(p.n))}</div>${esc(p.n)}${p.id === String(keeperId || '') ? '<br><span style="color:var(--gold);font-size:11px">🧤 Keeper</span>' : ''}</button>`).join('')}</div>` +
+  const shown = f ? list.filter(p => p.n.toLowerCase().includes(f) || String(jno(p.id)).toLowerCase() === f) : list;
+  return (list.length > 9 ? `<input class="find" id="find" placeholder="Find player or jersey no…" value="${esc(S.find)}">` : '') +
+    `<div class="grid">${shown.map(p => `<button class="pl ${selSet && selSet.has(p.id) ? 'sel2' : ''}" data-p="${esc(p.id)}">
+      <div class="ph" ${p.p ? `style="background-image:url('${esc(p.p)}')"` : ''}>${p.p ? '' : esc(initials(p.n))}</div>${jno(p.id) ? '<b style="color:var(--gold)">#' + esc(jno(p.id)) + '</b> ' : ''}${esc(p.n)}${selSet && selSet.has(p.id) ? '<br><span style="color:var(--green);font-size:11px">✓ Playing</span>' : ''}</button>`).join('')}</div>` +
     (!list.length ? '<div class="empty">Squad not loaded yet. Ask the admin to start the TENVOX Relay.</div>' : '');
 }
 function wireFind(redraw) { const f = $('#find'); if (!f) return; f.oninput = () => { S.find = f.value; const pos = f.selectionStart; redraw(); const g = $('#find'); g.focus(); g.setSelectionRange(pos, pos); }; }
 
-function tabTap(m, el) {
-  if (!m.open.taps) { el.innerHTML = '<div class="empty">Taps are closed for this match.<br>Fair play marks are still open.</div>'; return; }
-  const side = fieldingTeam(m); const keeper = (S.data.keepers[m.id + ':' + side] || {}).player_id;
-  el.innerHTML = `<div class="hint">Fielding team <span class="ml">· ഫീൽഡിംഗ് ടീം</span></div>${seg(m, side)}
-    <div class="hint">1 · What happened? <span class="ml">എന്ത് സംഭവിച്ചു?</span></div>
-    <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} ${S.ev === k ? 'sel' : ''} ${i === 4 ? 'wide' : ''}" data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>
-    <div id="who"></div>`;
-  el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; S.find = ''; tabTap(m, el); });
-  el.querySelectorAll('.ev').forEach(b => b.onclick = () => { S.ev = b.dataset.ev; S.find = ''; tabTap(m, el); $('#who').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  if (S.ev) {
+// who is on the field now: the Playing XI with every substitute / impact change applied in order
+function onField(m, team) {
+  const lu = S.data.lineups[m.id + ':' + team]; if (!lu) return null;
+  const cur = lu.xi.map(p => ({ id: String(p.id), role: p.role || '', kind: '', forId: '' }));
+  (S.data.subs[m.id] || []).filter(x => String(x.team_id) === String(team)).sort((a, b) => a.ts - b.ts).forEach(x => {
+    const i = cur.findIndex(p => p.id === String(x.out_id)); if (i < 0) return;
+    const was = cur[i];
+    if (x.kind === 'back') cur[i] = { id: String(x.in_id), role: was.origRole || '', kind: '', forId: '' };
+    else if (x.kind === 'impact') cur[i] = { id: String(x.in_id), role: '', kind: 'impact', forId: '' };
+    else cur[i] = { id: String(x.in_id), role: '', origRole: was.kind === 'sub' ? was.origRole : was.role, kind: 'sub', forId: was.kind === 'sub' ? was.forId : was.id };
+  });
+  return cur;
+}
+const netFor = (m, pid) => (S.data.mine[m.id] || []).filter(t => !t.undone && String(t.player_id) === String(pid)).reduce((a, t) => a + t.pts, 0);
+
+function tabField(m, el) {
+  const side = fieldingTeam(m), team = teamOf(m, side);
+  const keeper = (S.data.keepers[m.id + ':' + side] || {}).player_id;
+  const cur = onField(m, side);
+  if (S.setXI === side || !cur) return setupXI(m, el, side, !!cur);
+  const lu = S.data.lineups[m.id + ':' + side];
+  el.innerHTML = `<div class="hint">Fielding now <span class="ml">· ഫീൽഡിംഗ് ടീം</span> — tap a player to give points</div>${seg(m, side)}
+    <div class="xi" style="margin-top:12px">${cur.map(p => { const pl = S.data.players[p.id] || { n: 'Player ' + p.id, p: '' }; const net = netFor(m, p.id);
+      return `<button class="blk" data-p="${esc(p.id)}"><div class="ph" ${pl.p ? `style="background-image:url('${esc(pl.p)}')"` : ''}>${pl.p ? '' : esc(initials(pl.n))}</div>
+        ${jno(p.id) ? `<div class="no">${esc(jno(p.id))}</div>` : ''}
+        <div class="chips">${p.id === String(keeper || '') ? '<span class="chip k">🧤 WK</span>' : ''}${/c/.test(p.role) ? '<span class="chip c">C</span>' : ''}${p.kind === 'sub' ? '<span class="chip sub">SUB</span>' : ''}${p.kind === 'impact' ? '<span class="chip imp">IMPACT</span>' : ''}</div>
+        <div class="nm">${esc(pl.n)}</div>${net ? `<div class="net ${net > 0 ? 'pos' : 'neg'}">${net > 0 ? '+' : ''}${net} pts</div>` : ''}</button>`; }).join('')}</div>
+    ${m.open.taps ? '' : '<div class="hint" style="color:var(--gold)">Taps are closed for this match. Fair play marks are still open.</div>'}
+    <button class="link" id="editxi">Edit Playing XI of ${esc(team.name)}</button>
+    <div class="foot" style="margin-top:0">Playing XI ${lu.src === 'relay' ? 'from CricHeroes' : 'set by ' + esc(lu.src)}</div>`;
+  el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; tabField(m, el); });
+  el.querySelectorAll('.blk').forEach(b => b.onclick = () => openPlayer(m, side, b.dataset.p));
+  $('#editxi').onclick = () => { S.setXI = side; S.pick = null; S.find = ''; tabField(m, el); };
+}
+
+// Playing XI not known yet (or being corrected): pick the players from the squad
+function setupXI(m, el, side, editing) {
+  const team = teamOf(m, side);
+  const lu = S.data.lineups[m.id + ':' + side];
+  if (!S.pick || S.pick.side !== side) S.pick = { side, set: new Set(lu ? lu.xi.map(p => String(p.id)) : []) };
+  const draw = () => {
+    const n = S.pick.set.size;
+    el.innerHTML = `${seg(m, side)}<div class="hint">${editing ? 'Correct' : 'Set'} the Playing XI of <b style="color:var(--ink)">${esc(team.name)}</b>${editing ? '' : ' — CricHeroes has not shown it yet'}. Tap to select. <span class="ml">കളിക്കുന്ന 11 പേരെ തിരഞ്ഞെടുക്കുക</span></div>
+      ${playerGrid(players(side), S.pick.set)}
+      <div class="cnt"><button class="big" id="savexi" ${n < 11 || n > 12 ? 'disabled' : ''}>Save Playing XI (${n} selected${n === 12 ? ', with Impact Player' : ''})</button>
+      ${editing ? '<button class="big ghost" id="cancelxi">Cancel</button>' : ''}</div>`;
+    el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; S.setXI = null; S.pick = null; tabField(m, el); });
+    el.querySelectorAll('.pl').forEach(b => b.onclick = () => { const id = b.dataset.p; S.pick.set.has(id) ? S.pick.set.delete(id) : S.pick.set.add(id); draw(); });
+    wireFind(draw);
+    $('#savexi').onclick = () => {
+      if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the Playing XI', null, true);
+      const old = lu ? lu.xi : [];
+      const xi = [...S.pick.set].map(id => ({ id, role: (old.find(p => String(p.id) === id) || {}).role || '' }));
+      S.data.lineups[m.id + ':' + side] = { xi, src: S.name };
+      queue.push({ fn: 'lineup', body: { matchId: m.id, teamId: side, xi } }); saveQ(); flush();
+      S.setXI = null; S.pick = null; S.find = ''; toast('Playing XI saved', team.name + ' · ' + xi.length + ' players'); tabField(m, el);
+    };
+    if ($('#cancelxi')) $('#cancelxi').onclick = () => { S.setXI = null; S.pick = null; tabField(m, el); };
+  };
+  draw();
+}
+
+// ---------- the big window for one player ----------
+function closeSheet() { $('#sheet').classList.remove('show'); $('#veil').classList.remove('show'); }
+$('#veil').onclick = closeSheet;
+function openPlayer(m, side, pid, mode) {
+  const pl = S.data.players[pid] || { n: 'Player ' + pid, p: '' };
+  const cur = onField(m, side) || []; const me = cur.find(p => p.id === String(pid)) || {};
+  const keeper = (S.data.keepers[m.id + ':' + side] || {}).player_id;
+  const isK = String(keeper) === String(pid);
+  const sh = $('#sheet'); S.find = '';
+  const head = `<div class="who"><div class="ph" ${pl.p ? `style="background-image:url('${esc(pl.p)}')"` : ''}>${pl.p ? '' : esc(initials(pl.n))}</div>
+    <div>${jno(pid) ? `<div class="big-no">#${esc(jno(pid))}</div>` : ''}<b>${esc(pl.n)}</b><span>${esc(teamOf(m, side).name)}${me.kind === 'sub' ? ' · substitute for ' + esc(pName(me.forId)) : ''}${me.kind === 'impact' ? ' · Impact Player' : ''}${isK ? ' · 🧤 keeper' : ''}</span></div>
+    <button class="x" id="sx">✕</button></div>`;
+  if (mode === 'sub' || mode === 'impact') {
+    const onIds = new Set(cur.map(p => p.id));
+    const bench = players(side).filter(p => !onIds.has(p.id));
     const draw = () => {
-      $('#who').innerHTML = `<div class="hint">2 · Which player? <span class="ml">ഏത് കളിക്കാരൻ?</span> — <b style="color:var(--ink)">${EV[S.ev].t}</b></div>` + playerGrid(players(side), keeper);
-      $('#who').querySelectorAll('.pl').forEach(b => b.onclick = () => record(m, side, b.dataset.p));
+      sh.innerHTML = head + `<div class="hint" style="margin-top:0">${mode === 'impact' ? '⚡ Impact Player' : '⇄ Substitute fielder'}: who comes in for <b style="color:var(--ink)">${esc(pl.n)}</b>? <span class="ml">പകരം ആര് വരുന്നു?</span></div>` +
+        (bench.length ? playerGrid(bench) : '<div class="empty">No bench players in the squad list.</div>') + '<button class="big ghost" id="sback">‹ Back</button>';
+      sh.querySelectorAll('.pl').forEach(b => b.onclick = () => doSub(m, side, pid, b.dataset.p, mode));
+      $('#sback').onclick = () => openPlayer(m, side, pid);
+      $('#sx').onclick = closeSheet;
       wireFind(draw);
     };
     draw();
+  } else {
+    sh.innerHTML = head +
+      (jno(pid) ? '' : `<div class="hint" style="margin:0 0 4px">Jersey number (saved for the whole tournament)</div><div class="jin"><input class="txt" id="jn" inputmode="numeric" maxlength="4" placeholder="No."><button id="js">Save</button></div>`) +
+      (m.open.taps ? `<div class="hint">Tap the points — saved at once <span class="ml">· പോയിന്റ് ടാപ്പ് ചെയ്യുക</span></div>
+      <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} ${i === 4 ? 'wide' : ''}" data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>` : '<div class="hint" style="color:var(--gold)">Taps are closed for this match.</div>') +
+      `<div class="acts">
+        <button id="awk" class="${isK ? 'on' : ''}">🧤 ${isK ? 'Keeper ✓' : 'Mark keeper'}</button>
+        ${me.kind === 'sub' ? `<button id="aback">↩ ${esc(pName(me.forId).split(' ')[0])} back</button>` : '<button id="asub">⇄ Substitute</button>'}
+        <button id="aimp">⚡ Impact sub</button></div>`;
+    sh.querySelectorAll('.ev').forEach(b => b.onclick = () => { closeSheet(); record(m, side, pid, b.dataset.ev, me.kind === 'sub' ? 'sub' : ''); });
+    $('#awk').onclick = () => {
+      if (isK) return;
+      if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the keeper', null, true);
+      S.data.keepers[m.id + ':' + side] = { team_id: side, player_id: pid, by: S.name };
+      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid } }); saveQ(); flush();
+      closeSheet(); toast('🧤 Keeper confirmed', pl.n + ' · ' + teamOf(m, side).name); viewMatch();
+    };
+    if ($('#asub')) $('#asub').onclick = () => openPlayer(m, side, pid, 'sub');
+    if ($('#aback')) $('#aback').onclick = () => doSub(m, side, pid, me.forId, 'back');
+    $('#aimp').onclick = () => openPlayer(m, side, pid, 'impact');
+    if ($('#js')) $('#js').onclick = () => {
+      const no = $('#jn').value.trim(); if (!/^[0-9A-Za-z]{1,4}$/.test(no)) return toast('Jersey number', 'Use up to 4 digits', null, true);
+      S.data.jerseys[pid] = no; queue.push({ fn: 'jersey', body: { playerId: pid, no } }); saveQ(); flush();
+      toast('Jersey number saved', pl.n + ' · #' + no); viewMatch(); openPlayer(m, side, pid);
+    };
+    $('#sx').onclick = closeSheet;
   }
+  sh.scrollTop = 0; $('#veil').classList.add('show'); sh.classList.add('show');
 }
-function record(m, side, pid) {
-  const ev = S.ev, e = EV[ev];
+function doSub(m, side, outId, inId, kind) {
+  if (!m.open.taps) return toast('Entry closed', 'Changes are closed for this match', null, true);
+  const sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const body = { sid, ts: Date.now(), matchId: m.id, teamId: side, outId, inId, kind };
+  (S.data.subs[m.id] = S.data.subs[m.id] || []).push({ sid, ts: body.ts, team_id: side, out_id: outId, in_id: inId, kind, by: S.name, pending: 1 });
+  queue.push({ fn: 'sub', body }); saveQ(); flush();
+  closeSheet(); viewMatch();
+  const txt = kind === 'back' ? pName(inId) + ' is back on the field' : pName(inId) + ' in for ' + pName(outId);
+  toast(kind === 'impact' ? '⚡ Impact Player' : kind === 'back' ? '↩ Player back' : '⇄ Substitute', txt, () => undoSub(m, sid));
+}
+async function undoSub(m, sid) {
+  const drop = () => { S.data.subs[m.id] = (S.data.subs[m.id] || []).filter(x => x.sid !== sid); viewMatch(); };
+  const i = queue.findIndex(q => q.fn === 'sub' && q.body.sid === sid);
+  if (i >= 0) { queue.splice(i, 1); saveQ(); drop(); return toast('Undone', 'That change was removed'); }
+  try { await api('unsub', { sid }); drop(); toast('Undone', 'That change was removed'); } catch (e) { toast('Could not undo', e.message, null, true); }
+}
+function record(m, side, pid, ev, role) {
+  const e = EV[ev];
   const cid = (S.name || 'u').slice(0, 3) + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const body = { cid, ts: Date.now(), matchId: m.id, playerId: pid, teamId: side, ev, over: m.state === 'live' ? (m.overs || '') : '' };
+  const body = { cid, ts: Date.now(), matchId: m.id, playerId: pid, teamId: side, ev, role: role || '', over: m.state === 'live' ? (m.overs || '') : '' };
   queue.push({ fn: 'event', body }); saveQ();
-  // show it in My taps right away
   (S.data.mine[m.id] = S.data.mine[m.id] || []).unshift({ cid, ts: body.ts, player_id: pid, team_id: side, code: ev, pts: e.p, over: body.over, undone: 0, pending: 1 });
   if (navigator.vibrate) navigator.vibrate(40);
-  S.ev = null; S.find = ''; tabTap(m, $('#body')); scrollTo({ top: 0, behavior: 'smooth' });
-  toast(`${e.p > 0 ? '+' : ''}${e.p}  ${e.t}`, pName(pid) + (body.over ? ' · over ' + body.over : ''), () => undoTap(m, cid));
+  viewMatch();
+  toast(`${e.p > 0 ? '+' : ''}${e.p}  ${e.t}`, pName(pid) + (role ? ' (substitute)' : '') + (body.over ? ' · over ' + body.over : ''), () => undoTap(m, cid));
   flush();
 }
 async function undoTap(m, cid) {
   const i = queue.findIndex(q => q.fn === 'event' && q.body.cid === cid);
   const mark = () => { const t = (S.data.mine[m.id] || []).find(x => x.cid === cid); if (t) t.undone = 1; };
-  if (i >= 0) { queue.splice(i, 1); saveQ(); mark(); toast('Undone', 'That tap was removed'); if (S.tab === 'taps') viewMatch(); return; }
+  if (i >= 0) { queue.splice(i, 1); saveQ(); mark(); toast('Undone', 'That tap was removed'); viewMatch(); return; }
   try { await api('undo', { cid }); mark(); toast('Undone', 'That tap was removed'); }
   catch (e) { toast('Could not undo', e.message, null, true); }
-  if (S.tab === 'taps') viewMatch();
-}
-
-function tabKeeper(m, el) {
-  const side = S.keeperSide || m.a.id;
-  const cur = S.data.keepers[m.id + ':' + side];
-  const draw = () => {
-    el.innerHTML = `<div class="hint">Confirm each team's wicket-keeper <span class="ml">· ഓരോ ടീമിന്റെയും കീപ്പറെ ഉറപ്പാക്കുക</span></div>${seg(m, side)}
-      <div class="hint">${cur ? '🧤 Now: <b style="color:var(--ink)">' + esc(pName(cur.player_id)) + '</b> <span style="font-size:11px">(by ' + esc(cur.by) + ')</span>. Tap another player to change.' : 'Tap the keeper.'}</div>` + playerGrid(players(side), cur && cur.player_id);
-    el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.keeperSide = b.dataset.side; S.find = ''; tabKeeper(m, el); });
-    el.querySelectorAll('.pl').forEach(b => b.onclick = async () => {
-      if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the keeper', null, true);
-      const pid = b.dataset.p;
-      S.data.keepers[m.id + ':' + side] = { team_id: side, player_id: pid, by: S.name };
-      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid } }); saveQ(); flush();
-      toast('🧤 Keeper confirmed', pName(pid) + ' · ' + teamOf(m, side).name); tabKeeper(m, el);
-    });
-    wireFind(draw);
-  };
-  draw();
+  viewMatch();
 }
 
 function tabFair(m, el) {
@@ -386,10 +513,23 @@ async function viewAdmin() {
       <div class="hint" style="margin-top:0">One row per umpire. Each code is 6 digits; give each umpire only their own code.</div>
       ${list.map((u, i) => `<div class="urow"><input class="txt" data-i="${i}" data-f="name" value="${esc(u.name)}" placeholder="Name"><input class="txt" data-i="${i}" data-f="code" value="${esc(u.code)}" inputmode="numeric" maxlength="6" placeholder="Code"><button data-x="${i}">✕</button></div>`).join('')}
       <button class="big ghost" id="add">+ Add umpire (new code)</button><button class="big" id="save">Save</button><div class="err" id="msg" style="color:${msg && msg.ok ? 'var(--green)' : 'var(--red)'}">${esc(msg ? msg.t : '')}</div></div>
-      <div class="foot">Changing or removing a code signs that umpire out at once.</div>`;
+      <div class="foot">Changing or removing a code signs that umpire out at once.</div>
+      <h2>Jersey numbers</h2><div class="card"><div class="hint" style="margin-top:0">One player per line: <b style="color:var(--ink)">CricHeroes ID, Jersey no</b>. Copy two columns from Excel and paste, or choose a CSV file. Saved for the whole tournament; umpires can also add a missing number on the field.</div>
+      <textarea class="txt" id="jt" rows="6" placeholder="1639858, 7&#10;593910, 18"></textarea>
+      <input type="file" id="jf" accept=".csv,.txt" style="margin-top:8px;color:var(--mute)">
+      <button class="big" id="jsave">Upload jersey numbers</button><div class="err" id="jmsg"></div></div>`;
     document.querySelectorAll('.urow input').forEach(inp => inp.oninput = () => { list[+inp.dataset.i][inp.dataset.f] = inp.value.trim(); });
     document.querySelectorAll('.urow button').forEach(b => b.onclick = () => { list.splice(+b.dataset.x, 1); draw(); });
     $('#add').onclick = () => { list.push({ name: '', code: gen() }); draw(); };
+    $('#jf').onchange = () => { const f = $('#jf').files[0]; if (f) f.text().then(t => { $('#jt').value = t; }); };
+    $('#jsave').onclick = async () => {
+      const rows = $('#jt').value.split(/\r?\n/).map(l => l.split(/[,\t;]/).map(x => x.replace(/["']/g, '').trim())).filter(c => /^\d{3,}$/.test(c[0] || '') && c[1]).map(c => ({ id: c[0], no: c[1] }));
+      const m = $('#jmsg');
+      if (!rows.length) { m.style.color = 'var(--red)'; m.textContent = 'No lines with a CricHeroes ID and a number.'; return; }
+      try { const r = await fetch(ENGINE + '/admin/jerseys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, rows }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error);
+        m.style.color = 'var(--green)'; m.textContent = j.saved + ' jersey numbers saved' + (j.saved < rows.length ? ' (' + (rows.length - j.saved) + ' lines skipped)' : '') + '.'; }
+      catch (e) { m.style.color = 'var(--red)'; m.textContent = e.message || 'No connection.'; }
+    };
     $('#save').onclick = async () => { try { const r = await call({ list }); draw({ ok: 1, t: 'Saved: ' + r.umpires.join(', ') }); } catch (e) { draw({ t: e.message }); } };
   };
   draw();

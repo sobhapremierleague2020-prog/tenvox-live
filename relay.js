@@ -319,6 +319,45 @@
     });
     return Object.values(out);
   }
+  // Playing XI: the match's Teams tab lists each side's XI (Impact Player included) with captain and keeper
+  // badges. It is drawn in the browser, so it is read in the same small pop-up window as the MVP tab.
+  async function readLineup(m) {
+    const w = window.open(scorecardPath(livePgHtml(), m.id, 'teams', m), 'tvxmvp', 'width=420,height=640,left=40,top=40');
+    if (!w) { eng.popupBlocked = true; throw new Error('Pop-up blocked: allow pop-ups for cricheroes.com'); }
+    try {
+      for (let i = 0; i < 30; i++) {
+        await sleep(1000);
+        let g = null; try { g = parseLineup(w.document); } catch (e) { }
+        if (g && g.length >= 2 && g.every(x => x.length >= 2)) return g;
+      }
+      throw new Error('Teams tab did not load for match ' + m.id);
+    } finally { try { w.close(); } catch (e) { } }
+  }
+  function livePgHtml() { return (state.lastList && state.lastList.pg && state.lastList.pg.html) || (state.lists && state.lists.pastHtml) || ''; }
+  function parseLineup(doc) {
+    const groups = new Map();
+    doc.querySelectorAll('a[href*="/player-profile/"]').forEach(a => {
+      const id = (a.getAttribute('href').match(/player-profile\/(\d+)/) || [])[1]; if (!id) return;
+      let e = a.parentElement, box = null;
+      while (e && e !== doc.body) { const n = e.querySelectorAll('a[href*="/player-profile/"]').length; if (n > 3 && n < 20) { box = e; break; } e = e.parentElement; }
+      if (!box) return;   // e.g. the Player of the Match card
+      const alts = [...a.querySelectorAll('img')].map(i => (i.alt || '').toLowerCase());
+      const role = alts.includes('wicket-keeper-captain') ? 'wkc' : alts.includes('wicket-keeper') ? 'wk' : alts.includes('captain') ? 'c' : '';
+      const g = groups.get(box) || []; if (!g.find(p => p.id === id)) g.push({ id, role }); groups.set(box, g);
+    });
+    return [...groups.values()];
+  }
+  // which team each group belongs to: most of its players are in that team's tournament squad
+  function lineupTeams(m, groups) {
+    const sq = state.squads || {}; const out = {};
+    groups.forEach(g => {
+      const votes = {}; g.forEach(p => { const t = sq[p.id] && sq[p.id].t; if (t) votes[t] = (votes[t] || 0) + 1; });
+      const best = Object.entries(votes).sort((x, y) => y[1] - x[1])[0];
+      if (best && [String(m.a.id), String(m.b.id)].includes(String(best[0])) && !out[best[0]]) out[best[0]] = g;
+    });
+    return out;
+  }
+
   async function engineSync(live, results) {
     if (!localStorage.getItem(ENGINE_KEY) || eng.busy) return;
     eng.busy = true;
@@ -340,6 +379,16 @@
         if (eng.sent[m.id] === h) continue;
         await engine('/relay/match', { match: m }); eng.sent[m.id] = h; n++;
         if (n >= 8) break;   // the rest go next cycle
+      }
+      // Playing XI: read when a match goes live; again every 3 minutes until both sides are found, then once at the second innings (Impact Player)
+      eng.xi = eng.xi || {};
+      const xiDue = live.find(m => { const x = eng.xi[m.id] || (eng.xi[m.id] = { done: 0, at: 0, inn: 0 }); const inn = m.inning || 1;
+        return (x.done < 2 && Date.now() - x.at > 3 * 60000) || (x.done >= 2 && inn > x.inn && Date.now() - x.at > 60000); });
+      if (xiDue) {
+        const x = eng.xi[xiDue.id]; x.at = Date.now(); x.inn = xiDue.inning || 1;
+        const byTeam = lineupTeams(xiDue, await readLineup(xiDue));
+        for (const [tid, xi] of Object.entries(byTeam)) await engine('/relay/lineup', { matchId: xiDue.id, teamId: tid, xi });
+        x.done = Object.keys(byTeam).length; if (x.done) log('Playing XI sent: ' + xiDue.a.name + ' v ' + xiDue.b.name + ' (' + x.done + ' teams)');
       }
       // MVP: read once when a finished match's scorecard is final, then once more 20 minutes later for corrections
       const now = Date.now();

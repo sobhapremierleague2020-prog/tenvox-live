@@ -1,0 +1,25 @@
+name = "tenvox-awards"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# One Durable Object (SQLite) holds the whole tournament: match data, MVP points, XTAP events, award results, publish log.
+# It serialises requests, so no locks are needed. Cloudflare keeps 30 days of point-in-time restore for it.
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "AwardStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AwardStore"]
+
+# Every 2 minutes: copy new records to the Google Sheet (does nothing when there is nothing new)
+[triggers]
+crons = ["*/2 * * * *"]
+
+# Secrets (set once in the Cloudflare dashboard > Settings > Variables and secrets, never in this file):
+#   RELAY_KEY      - the TENVOX Relay's key (relay sends match data with it)
+#   ADMIN_KEY      - Awards Podium admin key
+#   BRIDGE_URL     - Google Apps Script web app URL (.../exec) of the TENVOX Awards Sheet
+#   BRIDGE_SECRET  - same value as the Apps Script property BRIDGE_SECRET
+[vars]
+ALLOWED_ORIGINS = "https://sobhapremierleague2020-prog.github.io,https://knplseason7.github.io"

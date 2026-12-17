@@ -262,6 +262,99 @@
     return true;
   }
 
+  // ---------- TENVOX Award Engine ----------
+  // Same relay, second job: match data and each finished match's MVP points also go to the Award Engine.
+  // Nothing here can stop the live page: every engine step is wrapped and simply retried next cycle.
+  const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
+  const ENGINE_KEY = 'tenvoxEngineKey';
+  const eng = { have: null, sent: {}, mvp: {}, busy: false, last: '', fails: 0 };
+  async function engine(path, body) {
+    const key = localStorage.getItem(ENGINE_KEY); if (!key) return null;
+    const r = await tfetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key }, body || {})) });
+    const out = await r.json().catch(() => ({}));
+    if (r.status === 401) { eng.badKey = true; throw new Error('Award Engine key is not valid'); }
+    if (!r.ok || !out.ok) throw new Error('Award Engine ' + r.status + (out.error ? ': ' + out.error : ''));
+    eng.badKey = false; return out;
+  }
+  async function sha8(text) {   // same short hash the engine keeps, so unchanged matches are not resent
+    const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+    return [...d.slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // The MVP tab is drawn in the browser after the page loads, so it is opened in a small pop-up window,
+  // read once its table appears, and closed. Needs "Pop-ups allowed" for cricheroes.com.
+  function mvpPath(m) { return scorecardPath(state.lists && state.lists.pastHtml, m.id, 'mvp', m); }
+  async function readMvp(m) {
+    const w = window.open(mvpPath(m), 'tvxmvp', 'width=420,height=640,left=40,top=40');
+    if (!w) { eng.popupBlocked = true; throw new Error('Pop-up blocked: allow pop-ups for cricheroes.com'); }
+    eng.popupBlocked = false;
+    try {
+      for (let i = 0; i < 40; i++) {
+        await sleep(1000);
+        let rows = null;
+        try { rows = parseMvp(w.document); } catch (e) { }
+        if (rows && rows.length >= 4) { await sleep(1500); try { const again = parseMvp(w.document); if (again && again.length >= rows.length) rows = again; } catch (e) { } return rows; }
+      }
+      throw new Error('MVP table did not appear for match ' + m.id);
+    } finally { try { w.close(); } catch (e) { } }
+  }
+  // One row per player: the profile link gives the id; the nearest box around it that holds the
+  // "Batting … Bowling … Fielding … Total …" labels gives the four numbers, read by label.
+  function parseMvp(doc) {
+    const out = {}; const N = '(-?\\d+(?:\\.\\d+)?)';
+    const pick = (t, k) => { const m = t.match(new RegExp(k + '\\s*' + N, 'i')); return m ? +m[1] : null; };
+    doc.querySelectorAll('a[href*="/player-profile/"]').forEach(a => {
+      const id = (a.getAttribute('href').match(/player-profile\/(\d+)/) || [])[1]; if (!id || out[id]) return;
+      let box = a, txt = '';
+      for (let k = 0; k < 8 && box; k++) {
+        txt = (box.innerText || '').replace(/\u00a0/g, ' ');
+        if (/Total\s*-?\d/i.test(txt)) break;
+        if (box.parentElement && box.parentElement.querySelectorAll('a[href*="/player-profile/"]').length > 1) { txt = ''; break; }
+        box = box.parentElement;
+      }
+      const v = { bat: pick(txt, 'Batting'), bowl: pick(txt, 'Bowling'), field: pick(txt, 'Fielding'), total: pick(txt, 'Total') };
+      if (v.total === null) return;
+      const head = txt.split(/\n\s*Batting/i)[0].replace(/\s+/g, ' ').trim();
+      const nm = head.match(/^(.*?)\s*\(([^)]*)\)/);
+      out[id] = { id, name: cleanName(nm ? nm[1] : (a.innerText || head)), team: cleanName(nm ? nm[2] : ''), bat: v.bat || 0, bowl: v.bowl || 0, field: v.field || 0, total: v.total };
+    });
+    return Object.values(out);
+  }
+  async function engineSync(live, results) {
+    if (!localStorage.getItem(ENGINE_KEY) || eng.busy) return;
+    eng.busy = true;
+    try {
+      if (!eng.have) { const h = await engine('/relay/have'); eng.have = { matches: h.matches || {}, mvp: h.mvp || {} }; Object.assign(eng.sent, eng.have.matches); }
+      if (state.cycle % 4 === 0) await engine('/relay/beat', { tournament: state.tInfo || { id: T.id } });
+      // match data: only matches whose content changed since the last send
+      let n = 0;
+      for (const m of [...results, ...live]) {
+        const h = await sha8(JSON.stringify(m));
+        if (eng.sent[m.id] === h) continue;
+        await engine('/relay/match', { match: m }); eng.sent[m.id] = h; n++;
+        if (n >= 8) break;   // the rest go next cycle
+      }
+      // MVP: read once when a finished match's scorecard is final, then once more 20 minutes later for corrections
+      const now = Date.now();
+      const due = (state.lists.pastList || []).find(m => {
+        if (!scorecardFinal(state.results[m.id], m)) return false;
+        const s = eng.mvp[m.id] || (eng.have.mvp[m.id] ? { n: 2 } : { n: 0, at: 0 });
+        eng.mvp[m.id] = s;
+        return s.n === 0 ? now >= (s.retry || 0) : (s.n === 1 && now - s.at > 20 * 60000);
+      });
+      if (due) {
+        const s = eng.mvp[due.id];
+        try {
+          const rows = await readMvp(due);
+          await engine('/relay/mvp', { matchId: due.id, rows });
+          s.n++; s.at = now; log('MVP sent for ' + due.a.name + ' v ' + due.b.name + ' (' + rows.length + ' players)');
+        } catch (e) { s.retry = now + 3 * 60000; throw e; }
+      }
+      eng.fails = 0; eng.last = 'Award Engine ✓ ' + new Date().toLocaleTimeString();
+    } catch (e) {
+      eng.fails++; eng.last = 'Award Engine: ' + e.message; log(eng.last);
+    } finally { eng.busy = false; if (ui.eng) ui.eng.textContent = eng.last; }
+  }
+
   // ---------- state & loop ----------
   const state = { cycle: 0, running: false, results: {}, lists: null, squads: null, points: null, teams: null, tName: '', tInfo: null, log: [] };
 
@@ -398,6 +491,7 @@
       pushedL = await publish('data/live.json', liveObj, state.cycle % 3 === 0);
       if (pushedL) await publish(`data/slot15/${Math.floor(trueNow() / 15000)}.json`, liveObj, true);
     }
+    engineSync(live, results);   // runs alongside; never holds up the live page
     state.cycle++;
     setStatus(`${live.length ? '● LIVE ' + live.map(l => l.a.name + ' v ' + l.b.name).join(', ') : 'No live match'} · ${results.length} results · ${pushedL || pushedR ? 'published' : 'no change'} ${new Date().toLocaleTimeString()}`);
   }
@@ -441,26 +535,34 @@
       <header><b>TENVOX</b> LIVE RELAY<span title="Hide">✕</span></header>
       <div class="bd">
         <div class="tok"><input type="password" placeholder="Paste GitHub token (one-time)" autocomplete="off"></div>
+        <div class="ek" style="margin-top:6px"><input type="password" placeholder="Award Engine key (one-time, optional)" autocomplete="off"></div>
         <button>Start relay</button>
         <div class="st">Tournament ${T.id}. Keep this tab open during matches.</div>
+        <div class="eng" style="margin-top:4px;color:#7f93b3;font-size:11px"></div>
         <button class="rv" style="display:none;background:#FFB020">Re-verify CricHeroes (tap once)</button>
         <pre></pre>
-        <div style="margin-top:6px;font-size:11px;color:#7f93b3">Public page: <a href="https://${OWNER}.github.io/${REPO}/" target="_blank">${OWNER}.github.io/${REPO}</a> · <span class="clr" style="cursor:pointer;text-decoration:underline">forget token</span></div>
+        <div style="margin-top:6px;font-size:11px;color:#7f93b3">Public page: <a href="https://${OWNER}.github.io/${REPO}/" target="_blank">${OWNER}.github.io/${REPO}</a> · <span class="clr" style="cursor:pointer;text-decoration:underline">forget token</span> · <span class="eclr" style="cursor:pointer;text-decoration:underline">forget engine key</span></div>
       </div>`;
     document.body.appendChild(box);
     ui.box = box; ui.btn = box.querySelector('button'); ui.status = box.querySelector('.st'); ui.log = box.querySelector('pre'); ui.rv = box.querySelector('.rv');
     ui.rv.onclick = () => { const w = window.open(tPath('matches/live-matches'), 'tvxverify', 'width=480,height=640'); setTimeout(() => { try { w && w.close(); } catch (e) { } ui.rv.style.display = 'none'; }, 20000); };
-    const inp = box.querySelector('input'); const tok = box.querySelector('.tok');
+    const inp = box.querySelector('.tok input'); const tok = box.querySelector('.tok');
+    const ek = box.querySelector('.ek'), ekIn = ek.querySelector('input'); ui.eng = box.querySelector('.eng');
+    if (localStorage.getItem(ENGINE_KEY)) { ek.style.display = 'none'; ui.eng.textContent = 'Award Engine: on'; }
+    const saveEngineKey = () => { const v = ekIn.value.trim(); if (!v) return; localStorage.setItem(ENGINE_KEY, v); ekIn.value = ''; ek.style.display = 'none'; eng.have = null; ui.eng.textContent = 'Award Engine: key saved'; };
+    ekIn.addEventListener('change', saveEngineKey);
     if (localStorage.getItem(TOKEN_KEY)) tok.style.display = 'none';
     ui.btn.onclick = () => {
       if (state.running) return stop();
+      saveEngineKey();
       if (!localStorage.getItem(TOKEN_KEY)) { const v = inp.value.trim(); if (!v) { setStatus('Paste the GitHub token first.'); return; } localStorage.setItem(TOKEN_KEY, v); inp.value = ''; tok.style.display = 'none'; }
       run();
     };
+    box.querySelector('.eclr').onclick = () => { localStorage.removeItem(ENGINE_KEY); eng.have = null; ek.style.display = ''; ui.eng.textContent = 'Award Engine: off (key removed)'; };
     box.querySelector('header span').onclick = () => { box.style.display = 'none'; };
     box.querySelector('.clr').onclick = () => { localStorage.removeItem(TOKEN_KEY); stop(); tok.style.display = ''; setStatus('Token removed from this browser.'); };
   })();
 
-  window.__tenvoxRelay = { show: () => { ui.box.style.display = ''; }, state, cycle, run, stop, build, _test: { getPage, grab, shapeLive, shapeResult, listMatch, refreshFull, tPath } };
+  window.__tenvoxRelay = { show: () => { ui.box.style.display = ''; }, state, cycle, run, stop, build, eng, engineSync, _test: { parseMvp, readMvp, getPage, grab, shapeLive, shapeResult, listMatch, refreshFull, tPath } };
   if (localStorage.getItem(TOKEN_KEY)) run();
 })();

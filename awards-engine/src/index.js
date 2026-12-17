@@ -2,7 +2,7 @@
 // keeps every record (append-only log), and copies new records to the Google Sheet every 2 minutes.
 import { DurableObject } from 'cloudflare:workers';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 
 // gzip + base64: match data is stored compressed (about a quarter of its size)
@@ -62,7 +62,14 @@ export class AwardStore extends DurableObject {
       if (req.method === 'GET' && (p === '/' || p === '/health')) return json(this.health());
       const body = req.method === 'POST' ? await req.json() : {};
       // ---- TENVOX Relay (CricHeroes) ----
-      if (p === '/relay/beat') { this.relayAuth(body); this.set('relay_beat', Date.now()); return json({ ok: true }); }
+      if (p === '/relay/beat') { this.relayAuth(body); this.set('relay_beat', Date.now()); if (body.tournament) this.set('tournament', JSON.stringify(body.tournament)); return json({ ok: true }); }
+      // what the engine already holds, so a restarted relay doesn't resend everything
+      if (p === '/relay/have') {
+        this.relayAuth(body);
+        const matches = {}; this.sql.exec('SELECT id, hash FROM matches').toArray().forEach(r => { matches[r.id] = r.hash; });
+        const mvp = {}; this.sql.exec("SELECT match_id, COUNT(*) c FROM mvp WHERE src='cricheroes' GROUP BY match_id").toArray().forEach(r => { mvp[r.match_id] = r.c; });
+        return json({ ok: true, matches, mvp });
+      }
       if (p === '/relay/match') { this.relayAuth(body); return json(await this.putMatch(body.match)); }
       if (p === '/relay/mvp') { this.relayAuth(body); return json(this.putMvp(body.matchId, body.rows, 'cricheroes', 'relay')); }
       // ---- admin ----
@@ -101,7 +108,7 @@ export class AwardStore extends DurableObject {
   // MVP points for one match: [{id, team, name, bat, bowl, field, total}]. A manual entry replaces the relay's only when made by an admin.
   putMvp(matchId, rows, src, by) {
     if (!matchId || !Array.isArray(rows) || !rows.length) throw Object.assign(new Error('MVP rows missing'), { user: 1, status: 400 });
-    rows.forEach(r => this.sql.exec('INSERT INTO mvp VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(match_id,player_id) DO UPDATE SET team=excluded.team,name=excluded.name,bat=excluded.bat,bowl=excluded.bowl,field=excluded.field,total=excluded.total,src=excluded.src',
+    rows.forEach(r => this.sql.exec('INSERT INTO mvp VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(match_id,player_id) DO UPDATE SET team=excluded.team,name=excluded.name,bat=excluded.bat,bowl=excluded.bowl,field=excluded.field,total=excluded.total,src=excluded.src WHERE mvp.src<>\'manual\' OR excluded.src=\'manual\'',
       String(matchId), String(r.id), r.team || '', r.name || '', +r.bat || 0, +r.bowl || 0, +r.field || 0, +r.total || 0, src));
     this.addLog('mvp', matchId, by, rows.map(r => [r.id, r.bat, r.bowl, r.field, r.total].join(',')).join(';'));
     return { ok: true, rows: rows.length };

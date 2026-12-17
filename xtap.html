@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#081428">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>TENVOX XTAP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Noto+Sans+Malayalam:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#081428;--card:#0F2547;--card2:#12305C;--line:#21406E;--ink:#F4F1EA;--mute:#94A6C2;--green:#18C97A;--gold:#F7B500;--red:#E63964;--blue:#35A9FF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 Poppins,system-ui,sans-serif;min-height:100%}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.ml{font-family:'Noto Sans Malayalam',sans-serif;font-size:12px;color:var(--mute);font-weight:500}
+header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(8,20,40,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.brand{font-weight:800;letter-spacing:.12em;font-size:15px}.brand b{color:var(--green)}
+.brand small{display:block;font-size:8px;letter-spacing:.12em;white-space:nowrap;color:var(--mute);font-weight:600}
+.pill{margin-left:auto;font-size:11px;font-weight:700;padding:5px 10px;border-radius:99px;background:#123;border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--green);border-color:#18C97A55}.pill.wait{color:var(--gold);border-color:#F7B50066}.pill.bad{color:var(--red);border-color:#E6396466}
+main{max-width:560px;margin:0 auto;padding:14px 14px 120px}
+h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:18px 2px 8px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+/* login */
+.login{text-align:center;padding-top:6vh}
+.login h1{font-size:34px;margin:0;letter-spacing:.08em}.login h1 b{color:var(--green)}
+.login p{color:var(--mute);margin:6px 0 22px}
+.dots{display:flex;gap:10px;justify-content:center;margin:10px 0 18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line)}.dots i.on{background:var(--green);border-color:var(--green)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
+.pad button{height:62px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:24px;font-weight:700}
+.pad button:active{background:var(--card2)}
+.err{color:var(--red);min-height:22px;margin-top:12px;font-weight:600}
+/* match list */
+.m{display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;width:100%;text-align:left}
+.m .tm{flex:1;min-width:0}.m .tm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.m .tm span{font-size:12px;color:var(--mute);font-weight:400}
+.tag{font-size:10px;font-weight:800;letter-spacing:.12em;padding:4px 8px;border-radius:6px}
+.tag.live{background:var(--red);color:#fff;animation:pulse 1.4s infinite}.tag.ended{background:#2a3b58;color:var(--mute)}.tag.upcoming{background:#16346a;color:var(--blue)}
+@keyframes pulse{50%{opacity:.55}}
+.logo{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#1b2f52;flex:none}
+/* match screen */
+.score{display:flex;align-items:center;gap:10px}
+.score .side{flex:1;min-width:0}.score .side b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score .side span{font-size:20px;font-weight:800}.score .side.bat span{color:var(--gold)}
+.score .vs{font-size:11px;color:var(--mute)}
+.over{margin-top:6px;font-size:12px;color:var(--mute)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 4px;position:sticky;top:54px;z-index:4;background:var(--bg);padding:6px 0}
+.tabs button{padding:10px 4px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mute)}
+.tabs button.on{background:var(--green);color:#062014;border-color:var(--green)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;padding:9px;border-radius:9px;background:none;font-weight:700;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{background:var(--card2);color:var(--ink)}
+.evs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ev{position:relative;min-height:92px;border-radius:18px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
+.ev b{font-size:16px;padding-right:34px}.ev .pts{position:absolute;top:10px;right:12px;font-size:22px;font-weight:800}
+.ev.pos{background:linear-gradient(150deg,#0f4a37,#0c3a2c);border-color:#18C97A66}.ev.pos .pts{color:var(--green)}
+.ev.neg{background:linear-gradient(150deg,#4a1426,#3a0f1e);border-color:#E6396466}.ev.neg .pts{color:var(--red)}
+.ev.sel{outline:3px solid var(--gold);outline-offset:2px}
+.ev.wide{grid-column:span 2;min-height:74px}
+.hint{color:var(--mute);font-size:13px;margin:12px 2px 8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:12px;font-weight:600;line-height:1.2;min-height:112px}
+.pl .ph{width:54px;height:54px;border-radius:50%;margin:0 auto 6px;background:#1b2f52 center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--mute)}
+.pl.k{border-color:var(--gold)}.pl.on{background:var(--card2);border-color:var(--green)}
+.pl:active{transform:scale(.97)}
+.find{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px}
+.fp{margin-bottom:12px}.fp h3{margin:0 0 10px;font-size:16px}
+.row{display:flex;align-items:center;justify-content:space-between;margin:8px 0 4px;font-weight:600;font-size:13px}
+.steps{display:flex;gap:6px}.steps button{flex:1;height:46px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:800;font-size:16px}
+.steps button.on{background:var(--green);color:#062014;border-color:var(--green)}
+.big{width:100%;padding:15px;border-radius:14px;background:var(--green);color:#062014;font-weight:800;font-size:16px;margin-top:12px}
+.big:disabled{opacity:.45}
+.big.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.saved{color:var(--green);font-size:12px;font-weight:700}
+.tap{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.tap .w{flex:1;min-width:0}.tap .w b{display:block}.tap .w span{font-size:12px;color:var(--mute)}
+.tap.undone{opacity:.45}.tap.undone b{text-decoration:line-through}
+.tap .p{font-weight:800;font-size:16px}.tap .p.pos{color:var(--green)}.tap .p.neg{color:var(--red)}
+.tap button{padding:8px 12px;border-radius:10px;background:var(--card2);font-weight:700;font-size:12px}
+/* toast with undo */
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;z-index:20;overflow:hidden}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast .w{flex:1}.toast .w b{display:block}.toast .w span{font-size:12px;color:var(--mute)}
+.toast button{padding:11px 16px;border-radius:12px;background:var(--gold);color:#201600;font-weight:800}
+.toast .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);width:100%}
+.toast.err{border-color:var(--red)}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.foot{text-align:center;color:var(--mute);font-size:12px;margin-top:26px}
+.foot a{color:var(--mute)}
+.back{background:none;font-size:22px;padding:0 6px 0 0;color:var(--mute)}
+input.txt{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit}
+.urow{display:grid;grid-template-columns:1fr 110px 40px;gap:6px;margin-bottom:6px}
+.urow button{background:var(--card2);border-radius:10px}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="back" id="back" hidden>‹</button>
+  <div class="brand"><b>TENVOX</b> XTAP<small>EVERY CATCH · EVERY SAVE · EVERY CALL</small></div>
+  <div class="pill" id="pill" hidden></div>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast"><div class="w"><b id="tT"></b><span id="tS"></span></div><button id="tU">UNDO</button><div class="bar" id="tB"></div></div>
+
+<script>
+'use strict';
+const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
+const EV = {
+  GC: { t: 'Great catch', ml: 'മികച്ച ക്യാച്ച്', p: 3 },
+  DH: { t: 'Direct-hit run-out', ml: 'ഡയറക്ട് ഹിറ്റ് റൺഔട്ട്', p: 3 },
+  SB: { t: 'Saved boundary', ml: 'ബൗണ്ടറി തടഞ്ഞു', p: 2 },
+  DC: { t: 'Dropped catch', ml: 'ക്യാച്ച് വിട്ടു', p: -2 },
+  MF: { t: 'Misfield – boundary given', ml: 'മിസ്ഫീൽഡ് – ബൗണ്ടറി പോയി', p: -1 }
+};
+const UNDO_SECS = 30;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+};
+const S = { code: store.get('xtapCode', ''), name: store.get('xtapName', ''), data: null, view: 'list', match: null, tab: 'tap', ev: null, side: null, keeperSide: null, find: '' };
+let queue = store.get('xtapQueue', []);
+
+async function api(fn, body) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000);
+  try {
+    const r = await fetch(ENGINE + '/xtap/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ code: S.code }, body || {})), signal: c.signal });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) { const e = new Error(j.error || ('Server ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  } finally { clearTimeout(t); }
+}
+
+// ---------- offline-safe sending ----------
+function saveQ() { store.set('xtapQueue', queue); pill(); }
+let flushing = false;
+async function flush() {
+  if (flushing || !queue.length || !S.code) return;
+  flushing = true;
+  try {
+    while (queue.length) {
+      const it = queue[0];
+      try { await api(it.fn, it.body); queue.shift(); saveQ(); }
+      catch (e) {
+        if (e.status && e.status < 500 && e.status !== 429) { queue.shift(); saveQ(); toast('Not saved: ' + e.message, EV[it.body.ev] ? EV[it.body.ev].t : '', null, true); }
+        else break;   // offline or server busy: keep it and try again shortly
+      }
+    }
+  } finally { flushing = false; pill(); }
+}
+setInterval(flush, 5000); addEventListener('online', flush);
+function pill() {
+  const p = $('#pill'); if (!S.code) { p.hidden = true; return; } p.hidden = false;
+  if (queue.length) { p.className = 'pill wait'; p.textContent = queue.length + ' waiting' + (navigator.onLine ? '' : ' · offline'); }
+  else if (!navigator.onLine) { p.className = 'pill bad'; p.textContent = 'Offline'; }
+  else { p.className = 'pill ok'; p.textContent = 'All sent ✓'; }
+}
+addEventListener('offline', pill);
+
+// ---------- toast with 30-second undo ----------
+let toastT = null;
+function toast(title, sub, undo, isErr) {
+  const el = $('#toast'); $('#tT').textContent = title; $('#tS').textContent = sub || '';
+  el.classList.toggle('err', !!isErr); $('#tU').hidden = !undo; $('#tU').onclick = () => { hideToast(); undo && undo(); };
+  const bar = $('#tB'); bar.style.transition = 'none'; bar.style.width = '100%';
+  const secs = undo ? UNDO_SECS : 4;
+  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = 'width ' + secs + 's linear'; bar.style.width = '0%'; }));
+  el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hideToast, secs * 1000);
+}
+function hideToast() { $('#toast').classList.remove('show'); }
+
+// ---------- data ----------
+async function load(quiet) {
+  try { S.data = await api('state'); S.name = S.data.name; store.set('xtapName', S.name); store.set('xtapCache', S.data); }
+  catch (e) {
+    if (e.status === 401) { logout('Your code was changed. Enter the new code.'); return; }
+    if (!S.data) S.data = store.get('xtapCache', null);
+  }
+  if (!quiet || S.view !== 'match' || S.tab === 'taps') render();
+  else refreshHead();
+}
+setInterval(() => { if (S.code && document.visibilityState === 'visible') load(true); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.code) { load(true); flush(); } });
+
+const matchById = id => S.data && S.data.matches.find(m => String(m.id) === String(id));
+const players = teamId => Object.entries((S.data && S.data.players) || {}).filter(([, p]) => String(p.t) === String(teamId)).map(([id, p]) => ({ id, n: p.n, p: p.p })).sort((a, b) => a.n.localeCompare(b.n));
+const pName = id => { const p = S.data && S.data.players[id]; return p ? p.n : 'Player ' + id; };
+const initials = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+function fieldingTeam(m) { if (S.side) return S.side; const bat = m.battingTeamId; return String(bat) === String(m.a.id) ? m.b.id : String(bat) === String(m.b.id) ? m.a.id : m.b.id; }
+const teamOf = (m, id) => String(m.a.id) === String(id) ? m.a : m.b;
+
+// ---------- views ----------
+function render() {
+  $('#back').hidden = S.view === 'list' || !S.code;
+  pill();
+  if (!S.code) return viewLogin();
+  if (S.view === 'admin') return viewAdmin();
+  if (S.view === 'match' && matchById(S.match)) return viewMatch();
+  S.view = 'list'; $('#back').hidden = true; return viewList();
+}
+$('#back').onclick = () => { if (S.view === 'admin' && !S.code) { S.view = 'list'; return render(); } S.view = 'list'; S.ev = null; S.side = null; render(); };
+
+function viewLogin(msg) {
+  let code = '';
+  $('#app').innerHTML = `<div class="login"><h1><b>X</b>TAP</h1><p>Enter your 6-digit umpire code<br><span class="ml">നിങ്ങളുടെ 6 അക്ക കോഡ് നൽകുക</span></p>
+    <div class="dots">${'<i></i>'.repeat(6)}</div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button ${k === '' ? 'style="visibility:hidden"' : ''} data-k="${k}">${k}</button>`).join('')}</div>
+    <div class="err" id="err">${esc(msg || '')}</div>
+    <div class="foot"><a href="#" id="adm">Admin: set umpire codes</a></div></div>`;
+  const dots = [...document.querySelectorAll('.dots i')];
+  const draw = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
+  document.querySelectorAll('.pad button').forEach(b => b.onclick = async () => {
+    const k = b.dataset.k; if (k === '⌫') code = code.slice(0, -1); else if (code.length < 6) code += k; draw();
+    if (code.length === 6) {
+      $('#err').textContent = 'Checking…'; S.code = code;
+      try { const r = await api('login'); S.name = r.name; store.set('xtapCode', code); store.set('xtapName', r.name); S.view = 'list'; await load(); flush(); }
+      catch (e) { S.code = ''; code = ''; draw(); $('#err').textContent = e.status === 401 || e.status === 429 ? e.message : 'No connection. Try again.'; }
+    }
+  });
+  $('#adm').onclick = e => { e.preventDefault(); S.view = 'admin'; viewAdmin(); $('#back').hidden = false; };
+}
+function logout(msg) { S.code = ''; store.set('xtapCode', ''); S.view = 'list'; viewLogin(msg); pill(); }
+
+function viewList() {
+  const d = S.data;
+  if (!d) { $('#app').innerHTML = '<div class="empty">Loading matches…</div>'; return; }
+  const sec = (title, list) => !list.length ? '' : `<h2>${title}</h2>` + list.map(m => `<button class="m" data-id="${esc(m.id)}">
+      <span class="tag ${m.state}">${m.state === 'live' ? 'LIVE' : m.state === 'ended' ? 'ENDED' : 'NEXT'}</span>
+      <div class="tm"><div>${esc(m.a.name)} <span>v</span> ${esc(m.b.name)}</div><span>${esc(m.round || '')}${m.state === 'live' && m.overs ? ' · Over ' + esc(m.overs) : ''}${m.state === 'ended' ? (m.open.taps ? ' · taps open a little longer' : ' · fair play marks open') : ''}</span></div>
+      <span style="font-size:22px;color:var(--mute)">›</span></button>`).join('');
+  const live = d.matches.filter(m => m.state === 'live'), ended = d.matches.filter(m => m.state === 'ended'), up = d.matches.filter(m => m.state === 'upcoming');
+  const relayNote = d.relayAgeSec == null || d.relayAgeSec > 300 ? `<div class="card" style="border-color:#F7B50066;color:var(--gold);font-size:13px;margin-bottom:6px">Live score link is not running right now. You can still tap: pick the match below.</div>` : '';
+  $('#app').innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:12px;color:var(--mute)">Umpire</div><div style="font-weight:800;font-size:18px">${esc(S.name)}</div></div>
+      <button class="big ghost" style="width:auto;margin:0;padding:9px 14px;font-size:13px" id="out">Sign out</button></div>
+    ${relayNote}${sec('Live now', live)}${sec('Just ended', ended)}${sec('Coming up', up)}
+    ${!d.matches.length ? '<div class="empty">No match right now.<br>Matches show here when the TENVOX Relay is running.</div>' : ''}`;
+  document.querySelectorAll('.m').forEach(b => b.onclick = () => { S.view = 'match'; S.match = b.dataset.id; S.tab = matchById(S.match).open.taps ? 'tap' : 'fair'; S.ev = null; S.side = null; S.find = ''; render(); scrollTo(0, 0); });
+  $('#out').onclick = () => { if (queue.length && !confirm(queue.length + ' taps are still waiting to send. Sign out anyway? They will be sent when you sign in again.')) return; logout(); };
+}
+
+function headHtml(m) {
+  const bat = String(m.battingTeamId || '');
+  return `<div class="card"><div class="score">
+      <div class="side ${bat === String(m.a.id) ? 'bat' : ''}"><b>${esc(m.a.name)}</b><span>${esc(m.a.score || '–')}</span></div><div class="vs">v</div>
+      <div class="side ${bat === String(m.b.id) ? 'bat' : ''}" style="text-align:right"><b>${esc(m.b.name)}</b><span>${esc(m.b.score || '–')}</span></div></div>
+      <div class="over">${m.state === 'live' ? '<span class="tag live">LIVE</span> ' + (m.overs ? 'Over ' + esc(m.overs) : '') : m.state === 'ended' ? (m.open.taps ? 'Match ended · taps still open' : 'Match ended · taps closed, fair play open') : 'Not started yet on CricHeroes'}</div></div>`;
+}
+function refreshHead() { const m = matchById(S.match); const h = $('#head'); if (m && h) h.innerHTML = headHtml(m); }
+
+function viewMatch() {
+  const m = matchById(S.match);
+  const tabs = [['tap', 'TAP'], ['keeper', 'KEEPER'], ['fair', 'FAIR PLAY'], ['taps', 'MY TAPS']];
+  $('#app').innerHTML = `<div id="head">${headHtml(m)}</div>
+    <div class="tabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="body"></div>`;
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.ev = null; viewMatch(); });
+  ({ tap: tabTap, keeper: tabKeeper, fair: tabFair, taps: tabTaps })[S.tab](m, $('#body'));
+}
+const seg = (m, cur, on) => `<div class="seg">${[m.a, m.b].map(t => `<button data-side="${esc(t.id)}" class="${String(cur) === String(t.id) ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div>`;
+function playerGrid(list, keeperId, sel) {
+  const f = S.find.trim().toLowerCase();
+  const shown = f ? list.filter(p => p.n.toLowerCase().includes(f)) : list;
+  return (list.length > 9 ? `<input class="find" id="find" placeholder="Find player…" value="${esc(S.find)}">` : '') +
+    `<div class="grid">${shown.map(p => `<button class="pl ${p.id === String(keeperId || '') ? 'k' : ''} ${p.id === String(sel || '') ? 'on' : ''}" data-p="${esc(p.id)}">
+      <div class="ph" ${p.p ? `style="background-image:url('${esc(p.p)}')"` : ''}>${p.p ? '' : esc(initials(p.n))}</div>${esc(p.n)}${p.id === String(keeperId || '') ? '<br><span style="color:var(--gold);font-size:11px">🧤 Keeper</span>' : ''}</button>`).join('')}</div>` +
+    (!list.length ? '<div class="empty">Squad not loaded yet. Ask the admin to start the TENVOX Relay.</div>' : '');
+}
+function wireFind(redraw) { const f = $('#find'); if (!f) return; f.oninput = () => { S.find = f.value; const pos = f.selectionStart; redraw(); const g = $('#find'); g.focus(); g.setSelectionRange(pos, pos); }; }
+
+function tabTap(m, el) {
+  if (!m.open.taps) { el.innerHTML = '<div class="empty">Taps are closed for this match.<br>Fair play marks are still open.</div>'; return; }
+  const side = fieldingTeam(m); const keeper = (S.data.keepers[m.id + ':' + side] || {}).player_id;
+  el.innerHTML = `<div class="hint">Fielding team <span class="ml">· ഫീൽഡിംഗ് ടീം</span></div>${seg(m, side)}
+    <div class="hint">1 · What happened? <span class="ml">എന്ത് സംഭവിച്ചു?</span></div>
+    <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} ${S.ev === k ? 'sel' : ''} ${i === 4 ? 'wide' : ''}" data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>
+    <div id="who"></div>`;
+  el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; S.find = ''; tabTap(m, el); });
+  el.querySelectorAll('.ev').forEach(b => b.onclick = () => { S.ev = b.dataset.ev; S.find = ''; tabTap(m, el); $('#who').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  if (S.ev) {
+    const draw = () => {
+      $('#who').innerHTML = `<div class="hint">2 · Which player? <span class="ml">ഏത് കളിക്കാരൻ?</span> — <b style="color:var(--ink)">${EV[S.ev].t}</b></div>` + playerGrid(players(side), keeper);
+      $('#who').querySelectorAll('.pl').forEach(b => b.onclick = () => record(m, side, b.dataset.p));
+      wireFind(draw);
+    };
+    draw();
+  }
+}
+function record(m, side, pid) {
+  const ev = S.ev, e = EV[ev];
+  const cid = (S.name || 'u').slice(0, 3) + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const body = { cid, ts: Date.now(), matchId: m.id, playerId: pid, teamId: side, ev, over: m.state === 'live' ? (m.overs || '') : '' };
+  queue.push({ fn: 'event', body }); saveQ();
+  // show it in My taps right away
+  (S.data.mine[m.id] = S.data.mine[m.id] || []).unshift({ cid, ts: body.ts, player_id: pid, team_id: side, code: ev, pts: e.p, over: body.over, undone: 0, pending: 1 });
+  if (navigator.vibrate) navigator.vibrate(40);
+  S.ev = null; S.find = ''; tabTap(m, $('#body')); scrollTo({ top: 0, behavior: 'smooth' });
+  toast(`${e.p > 0 ? '+' : ''}${e.p}  ${e.t}`, pName(pid) + (body.over ? ' · over ' + body.over : ''), () => undoTap(m, cid));
+  flush();
+}
+async function undoTap(m, cid) {
+  const i = queue.findIndex(q => q.fn === 'event' && q.body.cid === cid);
+  const mark = () => { const t = (S.data.mine[m.id] || []).find(x => x.cid === cid); if (t) t.undone = 1; };
+  if (i >= 0) { queue.splice(i, 1); saveQ(); mark(); toast('Undone', 'That tap was removed'); if (S.tab === 'taps') viewMatch(); return; }
+  try { await api('undo', { cid }); mark(); toast('Undone', 'That tap was removed'); }
+  catch (e) { toast('Could not undo', e.message, null, true); }
+  if (S.tab === 'taps') viewMatch();
+}
+
+function tabKeeper(m, el) {
+  const side = S.keeperSide || m.a.id;
+  const cur = S.data.keepers[m.id + ':' + side];
+  const draw = () => {
+    el.innerHTML = `<div class="hint">Confirm each team's wicket-keeper <span class="ml">· ഓരോ ടീമിന്റെയും കീപ്പറെ ഉറപ്പാക്കുക</span></div>${seg(m, side)}
+      <div class="hint">${cur ? '🧤 Now: <b style="color:var(--ink)">' + esc(pName(cur.player_id)) + '</b> <span style="font-size:11px">(by ' + esc(cur.by) + ')</span>. Tap another player to change.' : 'Tap the keeper.'}</div>` + playerGrid(players(side), cur && cur.player_id);
+    el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.keeperSide = b.dataset.side; S.find = ''; tabKeeper(m, el); });
+    el.querySelectorAll('.pl').forEach(b => b.onclick = async () => {
+      if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the keeper', null, true);
+      const pid = b.dataset.p;
+      S.data.keepers[m.id + ':' + side] = { team_id: side, player_id: pid, by: S.name };
+      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid } }); saveQ(); flush();
+      toast('🧤 Keeper confirmed', pName(pid) + ' · ' + teamOf(m, side).name); tabKeeper(m, el);
+    });
+    wireFind(draw);
+  };
+  draw();
+}
+
+function tabFair(m, el) {
+  if (!m.open.marks) { el.innerHTML = '<div class="empty">Fair play marking is closed for this match.</div>'; return; }
+  const box = t => {
+    const f = S.data.fair[m.id + ':' + t.id] || {}; const sp = f.spirit, cl = f.clean;
+    return `<div class="card fp" data-team="${esc(t.id)}"><h3>${esc(t.name)} ${f.spirit != null && !f.draft ? '<span class="saved">✓ Saved</span>' : ''}</h3>
+      <div class="row"><span>Spirit of the game <span class="ml">· കളിയുടെ മനോഭാവം</span></span><span>/ 6</span></div>
+      <div class="steps" data-k="spirit">${[0, 1, 2, 3, 4, 5, 6].map(n => `<button class="${sp === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div>
+      <div class="row"><span>No unfair play <span class="ml">· അന്യായ കളി ഇല്ല</span></span><span>/ 4</span></div>
+      <div class="steps" data-k="clean">${[0, 1, 2, 3, 4].map(n => `<button class="${cl === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;font-size:15px">Total&nbsp;<b>${sp != null && cl != null ? sp + cl : '–'}</b>&nbsp;/ 10</div>
+      <button class="big save" ${sp == null || cl == null ? 'disabled' : ''}>Save marks for ${esc(t.name)}</button></div>`;
+  };
+  el.innerHTML = `<div class="hint">Mark both teams after the match. Each umpire marks separately. <span class="ml">രണ്ട് ടീമിനും മാർക്ക് നൽകുക</span></div>${box(m.a)}${box(m.b)}`;
+  el.querySelectorAll('.fp').forEach(card => {
+    const tid = card.dataset.team, key = m.id + ':' + tid;
+    card.querySelectorAll('.steps button').forEach(b => b.onclick = () => {
+      const f = S.data.fair[key] = Object.assign({}, S.data.fair[key] || {}, { draft: 1 });
+      f[b.parentElement.dataset.k] = +b.dataset.v; tabFair(m, el);
+    });
+    card.querySelector('.save').onclick = () => {
+      const f = S.data.fair[key];
+      queue.push({ fn: 'fairplay', body: { matchId: m.id, teamId: tid, spirit: f.spirit, clean: f.clean } }); saveQ(); flush();
+      delete f.draft; toast('Fair play saved', teamOf(m, tid).name + ': ' + (f.spirit + f.clean) + ' / 10'); tabFair(m, el);
+    };
+  });
+}
+
+function tabTaps(m, el) {
+  const list = (S.data.mine[m.id] || []).slice().sort((a, b) => b.ts - a.ts);
+  const now = Date.now();
+  el.innerHTML = !list.length ? '<div class="empty">No taps yet for this match.</div>' :
+    `<div class="hint">${list.filter(t => !t.undone).length} taps · net ${list.filter(t => !t.undone).reduce((s, t) => s + t.pts, 0)} points</div>` +
+    list.map(t => { const e = EV[t.code] || { t: t.code }; const canUndo = !t.undone && now - t.ts < 3 * 60000;
+      return `<div class="tap ${t.undone ? 'undone' : ''}"><span class="p ${t.pts > 0 ? 'pos' : 'neg'}">${t.pts > 0 ? '+' : ''}${t.pts}</span>
+        <div class="w"><b>${esc(e.t)} · ${esc(pName(t.player_id))}</b><span>${new Date(t.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${t.over ? ' · over ' + esc(t.over) : ''}${t.undone ? ' · undone' : ''}${queue.find(q => q.body.cid === t.cid) ? ' · waiting to send' : ''}</span></div>
+        ${canUndo ? `<button data-c="${esc(t.cid)}">Undo</button>` : ''}</div>`; }).join('') +
+    '<div class="foot">Undo here works for 3 minutes. After that, ask the admin to correct it on the Awards Podium.</div>';
+  el.querySelectorAll('.tap button').forEach(b => b.onclick = () => undoTap(m, b.dataset.c));
+}
+
+// ---------- admin: umpire codes ----------
+async function viewAdmin() {
+  $('#back').hidden = false;
+  let key = sessionStorage.getItem('xtapAdmin') || '';
+  const ask = msg => {
+    $('#app').innerHTML = `<h2>Admin · umpire codes</h2><div class="card"><div class="hint" style="margin-top:0">Enter the Award Engine admin key. It is kept only until this tab is closed.</div>
+      <input class="txt" type="password" id="ak" placeholder="Admin key" autocomplete="off"><button class="big" id="go">Open</button><div class="err">${esc(msg || '')}</div></div>`;
+    $('#go').onclick = () => { key = $('#ak').value.trim(); if (key) { sessionStorage.setItem('xtapAdmin', key); viewAdmin(); } };
+  };
+  if (!key) return ask();
+  const call = async body => { const r = await fetch(ENGINE + '/admin/umpires', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key }, body)) }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; } return j; };
+  let list;
+  try { list = (await call({})).list; } catch (e) { sessionStorage.removeItem('xtapAdmin'); return ask(e.status === 401 ? 'That admin key is not right.' : 'No connection.'); }
+  const gen = () => { let c; do { c = String(100000 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * 900000)); } while (list.some(u => u.code === c)); return c; };
+  const draw = msg => {
+    $('#app').innerHTML = `<h2>Admin · umpire codes</h2><div class="card">
+      <div class="hint" style="margin-top:0">One row per umpire. Each code is 6 digits; give each umpire only their own code.</div>
+      ${list.map((u, i) => `<div class="urow"><input class="txt" data-i="${i}" data-f="name" value="${esc(u.name)}" placeholder="Name"><input class="txt" data-i="${i}" data-f="code" value="${esc(u.code)}" inputmode="numeric" maxlength="6" placeholder="Code"><button data-x="${i}">✕</button></div>`).join('')}
+      <button class="big ghost" id="add">+ Add umpire (new code)</button><button class="big" id="save">Save</button><div class="err" id="msg" style="color:${msg && msg.ok ? 'var(--green)' : 'var(--red)'}">${esc(msg ? msg.t : '')}</div></div>
+      <div class="foot">Changing or removing a code signs that umpire out at once.</div>`;
+    document.querySelectorAll('.urow input').forEach(inp => inp.oninput = () => { list[+inp.dataset.i][inp.dataset.f] = inp.value.trim(); });
+    document.querySelectorAll('.urow button').forEach(b => b.onclick = () => { list.splice(+b.dataset.x, 1); draw(); });
+    $('#add').onclick = () => { list.push({ name: '', code: gen() }); draw(); };
+    $('#save').onclick = async () => { try { const r = await call({ list }); draw({ ok: 1, t: 'Saved: ' + r.umpires.join(', ') }); } catch (e) { draw({ t: e.message }); } };
+  };
+  draw();
+}
+
+render();
+if (S.code) { load(); flush(); }
+</script>
+</body>
+</html>

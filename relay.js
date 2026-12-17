@@ -324,7 +324,15 @@
     eng.busy = true;
     try {
       if (!eng.have) { const h = await engine('/relay/have'); eng.have = { matches: h.matches || {}, mvp: h.mvp || {} }; Object.assign(eng.sent, eng.have.matches); }
-      if (state.cycle % 4 === 0) await engine('/relay/beat', { tournament: state.tInfo || { id: T.id } });
+      // heartbeat with the schedule: every ~30 s during a match (XTAP shows the over), every minute otherwise
+      if (state.cycle % (live.length ? 2 : 4) === 0 || !eng.beatOnce) {
+        const fx = m => ({ id: m.id, round: m.round || '', start: m.start || '', status: m.status || '', battingTeamId: m.battingTeamId || null,
+          a: { id: m.a.id, name: m.a.name, logo: m.a.logo, score: m.a.score || '' }, b: { id: m.b.id, name: m.b.name, logo: m.b.logo, score: m.b.score || '' },
+          overs: (((m.battingTeamId === m.b.id ? m.b : m.a).inns || []).slice(-1)[0] || {}).overs || '' });
+        await engine('/relay/beat', { tournament: state.tInfo || { id: T.id }, live: live.map(fx), upcoming: (state.lists.upList || []).slice(0, 6).map(fx), recent: results.slice(0, 6).map(fx) });
+        eng.beatOnce = true;
+      }
+      if (state.squads && state.teams) { const h = await sha8(JSON.stringify([state.teams, state.squads])); if (eng.squadsH !== h) { await engine('/relay/squads', { teams: state.teams, squads: state.squads }); eng.squadsH = h; } }
       // match data: only matches whose content changed since the last send
       let n = 0;
       for (const m of [...results, ...live]) {

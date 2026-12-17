@@ -270,7 +270,7 @@ export class AwardStore extends DurableObject {
     this.set('profile_sync', Date.now());
     const r = await fetch(this.env.PROFILE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'awardsExport', args: { secret: this.env.PROFILE_SECRET } }), redirect: 'follow' });
     const j = await r.json().catch(() => ({}));
-    if (!j.ok) { this.set('profile_sync_err', j.error || 'HTTP ' + r.status); return { ok: false, error: 'Player Card: ' + (j.error || 'HTTP ' + r.status) }; }
+    if (!j.ok) { this.set('profile_sync_err', j.error || 'HTTP ' + r.status); this.set('profile_sync', Date.now() - 28 * 60000); return { ok: false, error: 'Player Card: ' + (j.error || 'HTTP ' + r.status) }; }
     const cur = JSON.parse(this.get('pmaster') || '{}'); let n = 0, noCh = 0; const jer = [];
     (j.result.players || []).forEach(p => {
       const ids = [p.ch, ...(p.chAll || [])].map(x => String(x || '').trim()).filter(x => /^\d+$/.test(x));

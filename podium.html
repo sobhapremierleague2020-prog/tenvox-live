@@ -229,7 +229,7 @@ function viewSeason() {
 function viewData() {
   const teams = S.D.teams || [], ti = {}; // team inputs are kept in the engine
   $('#app').innerHTML = header() + `<h2>Player data for awards</h2><div class="card">
-    <div style="color:var(--mute);font-size:13px">One player per line, copied from Excel (columns in this order):<br><b style="color:var(--ink)">CricHeroes ID · Category (Conqueror / Dominator / Rising Star) · Year of birth · New to KNPL (Yes/No) · Profession · Role (Opener / Middle order / All-rounder / Bowler / Keeper) · Jersey no.</b><br>Blank cells are left unchanged. Used for Rising Star of the Match, Unsung Hero, Emerging Player, Kayika Sreshta and the Russet Cap XI.</div>
+    <div style="color:var(--mute);font-size:13px">One player per line, copied from Excel (columns in this order):<br><b style="color:var(--ink)">CricHeroes ID · Category (Conqueror / Dominator / Rising Star) · Year of birth · New to KNPL (Yes/No) · Profession · Role (Opener / Middle order / All-rounder / Bowler / Keeper) · Jersey no.</b><br>Blank cells are left unchanged. Used for Rising Star of the Match, Unsung Hero, Emerging Player (new to KNPL; year of birth breaks ties), Kayika Sreshta and the Russet Cap XI.</div>
     <textarea id="pd" rows="8" placeholder="1639858	Rising Star	1998	Yes	Engineer	Opener	7"></textarea>
     <input type="file" id="pf" accept=".csv,.txt" style="margin-top:8px;color:var(--mute)">
     <div class="btns"><button class="b g" id="pu">Upload player data</button></div><div class="msg" id="pm"></div></div>
@@ -237,8 +237,7 @@ function viewData() {
     <table class="lb">${teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td style="width:150px"><input class="t" data-t="${esc(t.id)}" data-k="expectedWinRate" placeholder="Exp. win rate"></td><td style="width:150px"><input class="t" data-t="${esc(t.id)}" data-k="disciplinePenalty" placeholder="Penalty"></td></tr>`).join('')}</table>
     <div class="btns"><button class="b g" id="tu">Save captain inputs</button></div><div class="msg" id="tm"></div></div>
     <h2>Rule settings</h2><div class="card"><div style="color:var(--mute);font-size:13px;margin-bottom:8px">Weights and settings from the KNPL-7 awards deck. Change only with Core Committee approval; every change is logged.</div>
-    <div class="row"><div><label>Minimum matches (season awards)</label><input class="t" id="c1" value="${S.D.config.minMatches}"></div><div><label>Emerging Player: born in or after</label><input class="t" id="c2" value="${S.D.config.emerging.bornFrom}"></div>
-    <div><label>Best Economy: minimum overs</label><input class="t" id="c3" value="${S.D.config.economyMinBalls / 6}"></div><div><label>RSM round name contains</label><input class="t" id="c4" value="${esc(S.D.config.rsmRound)}"></div></div>
+    <div class="row"><div><label>Minimum matches (season awards)</label><input class="t" id="c1" value="${S.D.config.minMatches}"></div><div><label>Best Economy: minimum overs</label><input class="t" id="c3" value="${S.D.config.economyMinBalls / 6}"></div><div><label>RSM round name contains</label><input class="t" id="c4" value="${esc(S.D.config.rsmRound)}"></div></div>
     <div class="btns"><button class="b y" id="cu">Save settings</button></div><div class="msg" id="cm"></div></div>`;
   $('#pf').onchange = () => { const f = $('#pf').files[0]; if (f) f.text().then(t => { $('#pd').value = t; }); };
   $('#pu').onclick = async () => {
@@ -254,7 +253,7 @@ function viewData() {
     try { await api('teaminputs', { inputs, reason }); $('#tm').className = 'msg o'; $('#tm').textContent = 'Saved.'; } catch (e) { $('#tm').className = 'msg e'; $('#tm').textContent = e.message; }
   };
   $('#cu').onclick = async () => {
-    const config = { minMatches: +$('#c1').value || 3, emerging: { bornFrom: +$('#c2').value || 1997 }, economyMinBalls: Math.round((+$('#c3').value || 6) * 6), rsmRound: $('#c4').value.trim() || '^round ?1$|rsm' };
+    const config = { minMatches: +$('#c1').value || 3, economyMinBalls: Math.round((+$('#c3').value || 6) * 6), rsmRound: $('#c4').value.trim() || '^round ?1$|rsm' };
     const reason = prompt('Reason / approval reference?'); if (!reason) return;
     try { await api('config', { config, reason }); $('#cm').className = 'msg o'; $('#cm').textContent = 'Saved. Results recalculated.'; load(true); } catch (e) { $('#cm').className = 'msg e'; $('#cm').textContent = e.message; }
   };

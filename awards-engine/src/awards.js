@@ -11,7 +11,7 @@ export const CONFIG = {
   starOfLeague: { perf: 40, win: 30, awards: 10, cons: 10, field: 10 },
   bestBatBowl: { perf: 40, win: 40, awards: 10, cons: 10, guardTop: 5 },
   fielder: { mvp: 40, events: 60, minKeeperMatches: 3 },
-  emerging: { perf: 60, win: 10, awards: 10, cons: 10, field: 10, bornFrom: 1997 },
+  emerging: { perf: 60, win: 10, awards: 10, cons: 10, field: 10 },   // new to KNPL; no birth-year cutoff; the younger player wins a tie
   unsung: { perf: 40, win: 40, field: 20 },
   captain: { over: 40, results: 25, mvp: 20, discipline: 15 },
   economyMinBalls: 36,                    // Best Economy: at least 6 overs bowled
@@ -144,9 +144,11 @@ export function computeAwards(D, cfgIn) {
   season['Best Fielder'] = rank(elig.filter(p => !p.kept || p.kept < p.m / 2), { fmvp: C.fielder.mvp, field: C.fielder.events });
   season['Best Keeper'] = rank(L.filter(p => p.kept >= C.fielder.minKeeperMatches), { fmvp: C.fielder.mvp, keep: C.fielder.events }, 0, p => ({ kept: p.kept }));
   const E = C.emerging;
-  const emPool = elig.filter(p => p.newKnpl && p.yob >= E.bornFrom);
-  if (!L.some(p => p.yob)) notes.push('Emerging Player: upload year of birth and "new to KNPL" for players');
-  season['Emerging Player'] = rank(emPool, { perf: E.perf, win: E.win, awards: E.awards, cons: E.cons, field: E.field }, 0, p => ({ born: p.yob }));
+  const emPool = elig.filter(p => p.newKnpl);
+  if (!L.some(p => p.newKnpl)) notes.push('Emerging Player: upload "new to KNPL" (and year of birth for tie-breaks)');
+  season['Emerging Player'] = emPool.map(p => Object.assign({ p }, weigh(p, { perf: E.perf, win: E.win, awards: E.awards, cons: E.cons, field: E.field })))
+    .sort(byDesc(x => x.total, x => x.p.yob || 0, x => x.p.S.perf)).slice(0, 5)
+    .map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.total, parts: x.parts, w: x.w, matches: x.p.m, born: x.p.yob || '' }));
   season['Unsung Hero'] = rank(elig.filter(p => /rising/i.test(p.cat)), C.unsung);
   if (!L.some(p => p.cat)) notes.push('Unsung Hero / Rising Star of the Match: upload player categories (Conqueror, Dominator, Rising Star)');
   season['Kayika Sreshta'] = rank(elig.filter(p => rx(C.kayikaProfession).test(p.prof)), C.unsung, 0, p => ({ profession: p.prof }));

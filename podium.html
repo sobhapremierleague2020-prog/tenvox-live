@@ -67,7 +67,14 @@ label{font-size:12px;color:var(--mute);display:block;margin:10px 0 4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1;min-width:140px}
 .log td{font-size:12px;padding:5px 6px;border-top:1px solid var(--line)}
 .sticky-pub{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-@media(max-width:600px){.grid2{grid-template-columns:1fr}.pt{grid-template-columns:84px 1fr 40px}}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}.pt{grid-template-columns:84px 1fr 40px}
+  .bar{gap:8px;padding:10px 12px}.tabs{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.tabs button{padding:8px 2px;font-size:10.5px}
+  .who{width:100%;font-size:11px}
+  .stats{grid-template-columns:repeat(4,1fr);gap:6px}.stat{padding:8px 6px;border-radius:10px}.stat b{font-size:16px}.stat span{font-size:9.5px;line-height:1.2;display:block}
+  .stats .stat:nth-child(n+5){display:none}
+  main{padding:12px 12px 70px}.card{padding:12px}.a{padding:10px;gap:10px}.a .ph{width:48px;height:48px}
+}
+details.notes summary{cursor:pointer;font-weight:700;color:var(--gold);list-style:none}details.notes summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -169,12 +176,12 @@ function header() {
   return `<div class="stats">
     <div class="stat"><b>${d.matches}</b><span>matches from the relay</span></div>
     <div class="stat ${d.mvpMatches < d.matches ? 'warn' : 'ok'}"><b>${d.mvpMatches}/${d.matches}</b><span>with CricHeroes MVP</span></div>
+    <div class="stat ${relay[1]}"><b>${relay[0]}</b><span>TENVOX Relay</span></div>
     <div class="stat"><b>${d.events}</b><span>XTAP field events</span></div>
     <div class="stat"><b>${d.fair}</b><span>fair play marks</span></div>
     <div class="stat ${d.withCategory ? 'ok' : 'warn'}"><b>${d.withCategory}</b><span>players with category</span></div>
-    <div class="stat ${relay[1]}"><b>${relay[0]}</b><span>TENVOX Relay</span></div>
     <div class="stat ${h.lastSheetSync ? 'ok' : 'warn'}"><b>${h.lastSheetSync ? new Date(h.lastSheetSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–'}</b><span>last Sheet backup</span></div></div>
-    ${S.D.notes.length ? `<div class="notes card" style="margin-top:12px"><b style="color:var(--gold)">Needs attention (${S.D.notes.length})</b>${S.D.notes.slice(0, 12).map(n => `<div>${esc(n)}</div>`).join('')}</div>` : ''}`;
+    ${S.D.notes.length ? `<details class="notes card" style="margin-top:12px" ${innerWidth > 600 ? 'open' : ''}><summary>⚠ Needs attention (${S.D.notes.length}) <span style="font-weight:400;color:var(--mute);font-size:12px">· tap to see</span></summary>${S.D.notes.slice(0, 12).map(n => `<div>${esc(n)}</div>`).join('')}</details>` : ''}`;
 }
 function viewMatches() {
   const list = S.D.matches.slice().reverse();

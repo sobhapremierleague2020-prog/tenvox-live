@@ -133,7 +133,7 @@ export function computeAwards(D, cfgIn) {
   L.forEach(p => { p.rating = weigh(p, C.starOfLeague).total; });
 
   const semiTeams = new Set(); matches.filter(m => rx(C.semiRound).test(m.round || '')).forEach(m => { semiTeams.add(String(m.a.id)); semiTeams.add(String(m.b.id)); });
-  if (!semiTeams.size) notes.push('Semi-finals not played yet: Star of the League shows all teams for now');
+  if (L.length && !semiTeams.size) notes.push('Semi-finals not played yet: Star of the League shows all teams for now');
   season['Star of the League'] = rank(elig.filter(p => !semiTeams.size || semiTeams.has(p.team)), C.starOfLeague);
 
   const top5 = (f, tb) => new Set(L.slice().sort(byDesc(f, tb)).slice(0, C.bestBatBowl.guardTop).map(p => p.id));
@@ -145,14 +145,14 @@ export function computeAwards(D, cfgIn) {
   season['Best Keeper'] = rank(L.filter(p => p.kept >= C.fielder.minKeeperMatches), { fmvp: C.fielder.mvp, keep: C.fielder.events }, 0, p => ({ kept: p.kept }));
   const E = C.emerging;
   const emPool = elig.filter(p => p.newKnpl);
-  if (!L.some(p => p.newKnpl)) notes.push('Emerging Player: no player marked new to KNPL yet (synced from the Player Card / Player Stats)');
+  if (L.length && !L.some(p => p.newKnpl)) notes.push('Emerging Player: no player marked new to KNPL yet (synced from the Player Card / Player Stats)');
   season['Emerging Player'] = emPool.map(p => Object.assign({ p }, weigh(p, { perf: E.perf, win: E.win, awards: E.awards, cons: E.cons, field: E.field })))
     .sort(byDesc(x => x.total, x => (x.p.yob || 0) * 12 + (x.p.month || 0), x => x.p.S.perf)).slice(0, 5)
     .map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.total, parts: x.parts, w: x.w, matches: x.p.m, born: x.p.yob ? (x.p.month ? x.p.month + '/' : '') + x.p.yob : '' }));
   season['Unsung Hero'] = rank(elig.filter(p => /rising/i.test(p.cat)), C.unsung);
-  if (!L.some(p => p.cat)) notes.push('Unsung Hero / Rising Star of the Match: upload player categories (Conqueror, Dominator, Rising Star)');
+  if (L.length && !L.some(p => p.cat)) notes.push('Unsung Hero / Rising Star of the Match: upload player categories (Conqueror, Dominator, Rising Star)');
   season['Kayika Sreshta'] = rank(elig.filter(p => rx(C.kayikaProfession).test(p.prof)), C.unsung, 0, p => ({ profession: p.prof }));
-  if (!L.some(p => p.prof)) notes.push('Kayika Sreshta: no professions yet (synced from the Player Card)');
+  if (L.length && !L.some(p => p.prof)) notes.push('Kayika Sreshta: no professions yet (synced from the Player Card)');
   season['Gouthamam Award'] = L.filter(p => p.m >= C.minMatches).sort(byDesc(p => p.winRate, p => p.perf)).slice(0, 5).map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, team: p.team, score: r2(p.S.win), parts: { 'Win-Impact rate': r2(p.winRate * 100) + '%', 'Matches won as top 2': p.winN + ' of ' + p.m }, matches: p.m }));
 
   // ---- stat awards straight from the scorecards ----
@@ -196,7 +196,7 @@ export function computeAwards(D, cfgIn) {
   const order = Object.entries(C.russet);
   const pool = elig.slice().sort(byDesc(p => p.rating, p => p.perf));
   order.forEach(([role, n]) => { pool.filter(p => !used.has(p.id) && roleOf(p) === role).slice(0, n).forEach(p => { used.add(p.id); russet.push({ role: ROLE[role], id: p.id, name: p.name, team: p.team, score: p.rating }); }); });
-  if (russet.length < 11) notes.push(`Russet Cap XI: only ${russet.length} slots filled by role; add player roles to fill all 11`);
+  if (L.length && russet.length < 11) notes.push(`Russet Cap XI: only ${russet.length} slots filled by role; add player roles to fill all 11`);
 
   // team names alongside team ids, for the Podium and FlexCard
   const tn = id => { const t = String(id || ''); return t ? teamName(t) : ''; };

@@ -63,14 +63,16 @@ export function computeAwards(D, cfgIn) {
     if (!Object.keys(mvp).length) notes.push(`${tName(A)} v ${tName(B)}: no CricHeroes MVP yet — MVP counted as 0`);
     // field impact taps (undone ones already removed); keeper taps counted apart
     const keeperOf = t => String(((D.keepers || {})[mid + ':' + t]) || '');
+    // the keeper at a given moment (keepers can change during a match); falls back to the last confirmed keeper
+    const keeperAt = (t, ts) => { const h = (D.keeperLog || {})[mid + ':' + t]; if (!h || !h.length) return keeperOf(t); let k = h[0].id; h.forEach(x => { if (x.ts <= (ts || Infinity)) k = x.id; }); return String(k); };
     const ev = (D.events || []).filter(e => String(e.match_id) === mid && !e.undone);
     const tappers = new Set(ev.map(e => e.by));
     if (tappers.size > 1) notes.push(`${tName(A)} v ${tName(B)}: field events tapped by ${[...tappers].join(' and ')} — check for double entries`);
     const marked = ev.length > 0 || (D.fair || []).some(f => String(f.match_id) === mid);
     const FI = new Map(), KI = new Map();
-    ev.forEach(e => { const id = String(e.player_id); FI.set(id, (FI.get(id) || 0) + num(e.pts)); if (id === keeperOf(String(e.team_id))) KI.set(id, (KI.get(id) || 0) + num(e.pts)); });
-    [A, B].forEach(t => { const k = keeperOf(t); if (k) { pl(k, t).kept++; } });
-    [A, B].forEach(t => { const cap = ((D.lineups || {})[mid + ':' + t] || []).find(x => /c/.test(x.role || '')); if (cap) pl(cap.id, t).capt++; });
+    ev.forEach(e => { const id = String(e.player_id); FI.set(id, (FI.get(id) || 0) + num(e.pts)); if (id === keeperAt(String(e.team_id), num(e.ts))) KI.set(id, (KI.get(id) || 0) + num(e.pts)); });
+    [A, B].forEach(t => { const h = (D.keeperLog || {})[mid + ':' + t]; const ks = new Set(h && h.length ? h.map(x => String(x.id)) : [keeperOf(t)].filter(Boolean)); ks.forEach(k => { pl(k, t).kept++; }); });
+    [A, B].forEach(t => { const over = (D.captains || {})[mid + ':' + t]; const cap = over ? { id: over } : ((D.lineups || {})[mid + ':' + t] || []).find(x => /c/.test(x.role || '')); if (cap) pl(cap.id, t).capt++; });
     // per player match line
     const rows = [...played.entries()].map(([id, t]) => {
       const v = mvp[id] || {}; const p = pl(id, t);

@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 
 // gzip + base64: match data is stored compressed (about a quarter of its size)
@@ -59,6 +59,8 @@ export class AwardStore extends DurableObject {
       CREATE TABLE IF NOT EXISTS lineups (match_id TEXT, team_id TEXT, xi TEXT, src TEXT, ts INTEGER, PRIMARY KEY (match_id, team_id));
       CREATE TABLE IF NOT EXISTS subs (sid TEXT PRIMARY KEY, ts INTEGER, match_id TEXT, team_id TEXT, out_id TEXT, in_id TEXT, kind TEXT, by TEXT, undone INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS jerseys (tid TEXT, player_id TEXT, no TEXT, by TEXT, ts INTEGER, PRIMARY KEY (tid, player_id));
+      CREATE TABLE IF NOT EXISTS keeper_log (match_id TEXT, team_id TEXT, player_id TEXT, by TEXT, ts INTEGER);
+      CREATE TABLE IF NOT EXISTS captains (match_id TEXT, team_id TEXT, player_id TEXT, by TEXT, ts INTEGER, PRIMARY KEY (match_id, team_id));
       CREATE TABLE IF NOT EXISTS fairplay (match_id TEXT, team_id TEXT, by TEXT, spirit REAL, clean REAL, ts INTEGER, PRIMARY KEY (match_id, team_id, by));
     `);
     for (const c of ['team_id TEXT', 'over TEXT', 'role TEXT']) { try { this.sql.exec('ALTER TABLE events ADD COLUMN ' + c); } catch (e) { /* already there */ } }
@@ -171,16 +173,17 @@ export class AwardStore extends DurableObject {
         .map(m => Object.assign(m, { open: this.window(m.id) }));
       const ids = new Set(); matches.forEach(m => { ids.add(String(m.a.id)); ids.add(String(m.b.id)); });
       const players = {}; Object.entries(sq.squads || {}).forEach(([pid, p]) => { if (ids.has(String(p.t))) players[pid] = p; });
-      const mine = {}, keepers = {}, fair = {}, lineups = {}, subs = {};
+      const mine = {}, keepers = {}, captains = {}, fair = {}, lineups = {}, subs = {};
       matches.forEach(m => {
         this.sql.exec('SELECT team_id, xi, src FROM lineups WHERE match_id=?', String(m.id)).toArray().forEach(l => { lineups[m.id + ':' + l.team_id] = { xi: JSON.parse(l.xi), src: l.src }; });
         subs[m.id] = this.sql.exec('SELECT sid, ts, team_id, out_id, in_id, kind, by FROM subs WHERE match_id=? AND undone=0 ORDER BY ts', String(m.id)).toArray();
         mine[m.id] = this.sql.exec('SELECT cid, ts, player_id, team_id, code, pts, over, undone FROM events WHERE match_id=? AND by=? ORDER BY ts DESC LIMIT 60', String(m.id), who).toArray();
         this.sql.exec('SELECT team_id, player_id, by FROM keepers WHERE match_id=?', String(m.id)).toArray().forEach(k => { keepers[m.id + ':' + k.team_id] = k; });
+        this.sql.exec('SELECT team_id, player_id, by FROM captains WHERE match_id=?', String(m.id)).toArray().forEach(k => { captains[m.id + ':' + k.team_id] = k; });
         this.sql.exec('SELECT team_id, spirit, clean FROM fairplay WHERE match_id=? AND by=?', String(m.id), who).toArray().forEach(f => { fair[m.id + ':' + f.team_id] = f; });
       });
       const jerseys = {}; this.sql.exec("SELECT player_id, no FROM jerseys WHERE tid=? OR tid='' ORDER BY tid", this.tid()).toArray().forEach(j => { if (players[j.player_id]) jerseys[j.player_id] = j.no; });
-      return { ok: true, name: who, now: Date.now(), relayAgeSec: this.health().relayAgeSec, matches, players, teams: sq.teams || [], mine, keepers, fair, lineups, subs, jerseys };
+      return { ok: true, name: who, now: Date.now(), relayAgeSec: this.health().relayAgeSec, matches, players, teams: sq.teams || [], mine, keepers, captains, fair, lineups, subs, jerseys };
     }
     if (fn === 'event') {
       const pts = POINTS[b.ev]; if (pts === undefined) bad('Unknown event');
@@ -203,8 +206,15 @@ export class AwardStore extends DurableObject {
     if (fn === 'keeper') {
       if (!b.matchId || !b.teamId || !b.playerId) bad('Keeper details missing');
       if (!this.window(b.matchId).marks) bad('Entry is closed for this match', 409);
-      this.sql.exec('INSERT INTO keepers VALUES (?,?,?,?,?) ON CONFLICT(match_id,team_id) DO UPDATE SET player_id=excluded.player_id, by=excluded.by, ts=excluded.ts', String(b.matchId), String(b.teamId), String(b.playerId), who, Date.now());
-      this.addLog('keeper', b.matchId, who, [b.teamId, b.playerId].join(','));
+      this.setKeeper(b.matchId, b.teamId, b.playerId, who, Math.min(+b.ts || Date.now(), Date.now()));
+      this.addLog('keeper', b.matchId, who, [b.teamId, b.playerId, +b.ts || Date.now()].join(','));
+      return { ok: true };
+    }
+    if (fn === 'captain') {
+      if (!b.matchId || !b.teamId || !b.playerId) bad('Captain details missing');
+      if (!this.window(b.matchId).marks) bad('Entry is closed for this match', 409);
+      this.sql.exec('INSERT INTO captains VALUES (?,?,?,?,?) ON CONFLICT(match_id,team_id) DO UPDATE SET player_id=excluded.player_id, by=excluded.by, ts=excluded.ts', String(b.matchId), String(b.teamId), String(b.playerId), who, Date.now());
+      this.addLog('captain', b.matchId, who, [b.teamId, b.playerId].join(','));
       return { ok: true };
     }
     if (fn === 'lineup') {
@@ -297,13 +307,15 @@ export class AwardStore extends DurableObject {
     for (const r of this.sql.exec('SELECT gz FROM matches').toArray()) { try { matches.push(JSON.parse(await gunzip(r.gz))); } catch (e) { } }
     const mvp = {}; this.sql.exec('SELECT * FROM mvp').toArray().forEach(r => { (mvp[r.match_id] = mvp[r.match_id] || {})[r.player_id] = { bat: r.bat, bowl: r.bowl, field: r.field, total: r.total, team: r.team, name: r.name, src: r.src }; });
     const keepers = {}; this.sql.exec('SELECT match_id, team_id, player_id FROM keepers').toArray().forEach(k => { keepers[k.match_id + ':' + k.team_id] = k.player_id; });
+    const keeperLog = {}; this.sql.exec('SELECT match_id, team_id, player_id, ts FROM keeper_log ORDER BY ts').toArray().forEach(k => { (keeperLog[k.match_id + ':' + k.team_id] = keeperLog[k.match_id + ':' + k.team_id] || []).push({ id: k.player_id, ts: k.ts }); });
+    const captains = {}; this.sql.exec('SELECT match_id, team_id, player_id FROM captains').toArray().forEach(k => { captains[k.match_id + ':' + k.team_id] = k.player_id; });
     const lineups = {}; this.sql.exec('SELECT match_id, team_id, xi FROM lineups').toArray().forEach(l => { lineups[l.match_id + ':' + l.team_id] = JSON.parse(l.xi); });
     const sq = await this.squads(); const pm = JSON.parse(this.get('pmaster') || '{}');
     const players = {}; Object.entries(sq.squads || {}).forEach(([id, q]) => { players[id] = Object.assign({ n: q.n, t: q.t }, pm[id] || {}); });
     Object.entries(pm).forEach(([id, q]) => { if (!players[id]) players[id] = q; });
     return {
-      matches, mvp, keepers, lineups, players, teams: sq.teams || [],
-      events: this.sql.exec('SELECT match_id, player_id, team_id, code, pts, role, by FROM events WHERE undone=0').toArray(),
+      matches, mvp, keepers, keeperLog, captains, lineups, players, teams: sq.teams || [],
+      events: this.sql.exec('SELECT match_id, player_id, team_id, code, pts, role, by, ts FROM events WHERE undone=0').toArray(),
       subs: this.sql.exec('SELECT match_id, team_id, out_id, in_id, kind FROM subs WHERE undone=0').toArray(),
       fair: this.sql.exec('SELECT match_id, team_id, by, spirit, clean FROM fairplay').toArray(),
       teamInputs: JSON.parse(this.get('teaminputs') || '{}'),
@@ -348,7 +360,7 @@ export class AwardStore extends DurableObject {
     if (fn === 'unpublish') { const key = b.scope === 'season' ? 'season' : 'match:' + b.matchId; this.sql.exec('DELETE FROM kv WHERE k=?', 'pub:' + key); this.addLog('unpublish', key, who, String(b.reason || '')); return { ok: true }; }
     // corrections, always with a reason, always logged
     const reason = String(b.reason || '').trim(); if (!reason) bad('Give a reason for the correction');
-    if (fn === 'keeper') { this.sql.exec('INSERT INTO keepers VALUES (?,?,?,?,?) ON CONFLICT(match_id,team_id) DO UPDATE SET player_id=excluded.player_id, by=excluded.by, ts=excluded.ts', String(b.matchId), String(b.teamId), String(b.playerId), 'admin:' + who, Date.now()); this.addLog('fix-keeper', b.matchId, who, [b.teamId, b.playerId, reason].join('|')); return { ok: true }; }
+    if (fn === 'keeper') { this.setKeeper(b.matchId, b.teamId, b.playerId, 'admin:' + who, +b.ts || Date.now()); this.addLog('fix-keeper', b.matchId, who, [b.teamId, b.playerId, reason].join('|')); return { ok: true }; }
     if (fn === 'event-undo') { this.sql.exec('UPDATE events SET undone=? WHERE cid=?', b.restore ? 0 : 1, String(b.cid)); this.addLog('fix-event', b.cid, who, (b.restore ? 'restore|' : 'remove|') + reason); return { ok: true }; }
     if (fn === 'event-add') { const pts = POINTS[b.ev]; if (pts === undefined) bad('Unknown event'); const cid = 'adm' + Date.now().toString(36); this.sql.exec('INSERT INTO events (cid, ts, match_id, player_id, code, pts, by, undone, team_id, over, role) VALUES (?,?,?,?,?,?,?,0,?,?,?)', cid, Date.now(), String(b.matchId), String(b.playerId), b.ev, pts, 'admin:' + who, String(b.teamId || ''), '', ''); this.addLog('fix-event', b.matchId, who, ['add', cid, b.playerId, b.ev, reason].join('|')); return { ok: true, cid }; }
     if (fn === 'mvp') { const r = this.putMvp(b.matchId, b.rows, 'manual', 'admin:' + who); this.addLog('fix-mvp', b.matchId, who, reason); return r; }
@@ -366,6 +378,14 @@ export class AwardStore extends DurableObject {
     return out;
   }
 
+  // every keeper change is kept with its time, so keeping credit and debit go to whoever was keeping at that moment
+  setKeeper(matchId, teamId, playerId, by, ts) {
+    const m = String(matchId), t = String(teamId), p = String(playerId), at = +ts || Date.now();
+    const cur = this.sql.exec('SELECT player_id FROM keepers WHERE match_id=? AND team_id=?', m, t).toArray()[0];
+    if (cur && cur.player_id === p) return;
+    this.sql.exec('INSERT INTO keepers VALUES (?,?,?,?,?) ON CONFLICT(match_id,team_id) DO UPDATE SET player_id=excluded.player_id, by=excluded.by, ts=excluded.ts', m, t, p, by, at);
+    this.sql.exec('INSERT INTO keeper_log VALUES (?,?,?,?,?)', m, t, p, by, at);
+  }
   tid() { try { return String(JSON.parse(this.get('tournament') || '{}').id || ''); } catch (e) { return ''; } }
   // Playing XI for one team in one match: [{id, role}] (role: c, wk, wkc or ''). An umpire's XI is never replaced by the relay's.
   putLineup(matchId, teamId, xi, by) {
@@ -380,7 +400,7 @@ export class AwardStore extends DurableObject {
     // keeper marked on CricHeroes fills the keeper slot, unless an umpire has already confirmed one
     const wk = list.find(p => p.role === 'wk' || p.role === 'wkc');
     if (wk && by === 'relay' && !this.sql.exec('SELECT 1 FROM keepers WHERE match_id=? AND team_id=?', String(matchId), String(teamId)).toArray().length)
-      this.sql.exec('INSERT INTO keepers VALUES (?,?,?,?,?)', String(matchId), String(teamId), wk.id, 'CricHeroes', Date.now());
+      this.setKeeper(matchId, teamId, wk.id, 'CricHeroes', Date.now());
     return { ok: true, stored: true };
   }
   // Jersey numbers are kept per player for the whole tournament

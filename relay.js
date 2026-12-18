@@ -367,7 +367,11 @@
       if (state.cycle % (live.length ? 2 : 4) === 0 || !eng.beatOnce) {
         const fx = m => ({ id: m.id, round: m.round || '', start: m.start || '', status: m.status || '', battingTeamId: m.battingTeamId || null,
           a: { id: m.a.id, name: m.a.name, logo: m.a.logo, score: m.a.score || '' }, b: { id: m.b.id, name: m.b.name, logo: m.b.logo, score: m.b.score || '' },
-          overs: (((m.battingTeamId === m.b.id ? m.b : m.a).inns || []).slice(-1)[0] || {}).overs || '' });
+          overs: (((m.battingTeamId === m.b.id ? m.b : m.a).inns || []).slice(-1)[0] || {}).overs || '',
+          inning: m.inning || 1, recent: m.recent || '',
+          striker: m.striker ? { id: m.striker.id, name: m.striker.name, r: m.striker.r, b: m.striker.b } : null,
+          nonStriker: m.nonStriker ? { id: m.nonStriker.id, name: m.nonStriker.name, r: m.nonStriker.r, b: m.nonStriker.b } : null,
+          bowler: m.bowler ? { id: m.bowler.id, name: m.bowler.name, o: m.bowler.o, r: m.bowler.r, w: m.bowler.w } : null });
         await engine('/relay/beat', { tournament: state.tInfo || { id: T.id }, live: live.map(fx), upcoming: (state.lists.upList || []).slice(0, 6).map(fx), recent: results.slice(0, 6).map(fx) });
         eng.beatOnce = true;
       }

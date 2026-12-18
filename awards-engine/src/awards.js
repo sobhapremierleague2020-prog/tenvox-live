@@ -27,6 +27,58 @@ const balls = o => { const [a, b] = String(o || '0').split('.'); return num(a) *
 const r2 = v => Math.round(v * 100) / 100;
 const byDesc = (f, ...tb) => (x, y) => { const d = f(y) - f(x); if (d) return d; for (const t of tb) { const e = t(y) - t(x); if (e) return e; } return String(x.id).localeCompare(String(y.id)); };
 
+// ---------- XTAP +3 taps checked against the CricHeroes scorecard ----------
+// A Great catch must match a catch by that fielder, a Direct-hit run-out a run-out naming that fielder,
+// and when both overs are known the dismissal must fall within 2 overs of the tap. Anything else is flagged
+// for the admin; nothing is removed automatically.
+const nmz = s => String(s || '').toLowerCase().replace(/[†*]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+export function sameName(a, b) {
+  a = nmz(a); b = nmz(b); if (!a || !b) return false; if (a === b) return true;
+  const A = a.replace(/\d+/g, '').trim(), B = b.replace(/\d+/g, '').trim();
+  if (A && A === B) return true;
+  if (A.length >= 3 && B.length >= 3 && (A.startsWith(B + ' ') || B.startsWith(A + ' '))) return true;
+  const fa = A.split(' ')[0], fb = B.split(' ')[0];
+  return fa.length >= 3 && fa === fb;
+}
+export function dismissals(m) {
+  const out = [], A = String(m.a && m.a.id), B = String(m.b && m.b.id);
+  (m.scorecard || []).forEach(inn => {
+    const bt = String(inn.teamId), ft = bt === A ? B : A, fow = [];
+    String(inn.fow || '').replace(/\d+-\d+\s*\(([^,()]+?),\s*([\d.]+)\s*ov\)/gi, (_, n, o) => { fow.push({ n, o }); return ''; });
+    (inn.batting || []).forEach(x => {
+      const t = String(x.out || '').trim(); let kind = '', f = [];
+      let r;
+      if ((r = t.match(/^c\s*(?:&|and)\s*b\s+(.+)$/i))) { kind = 'c'; f = [r[1]]; }
+      else if ((r = t.match(/^c\s+(.+?)\s+b\s+.+$/i))) { kind = 'c'; f = [r[1]]; }
+      else if ((r = t.match(/^run\s*out\s*\(?([^)]*)\)?/i))) { kind = 'ro'; f = r[1].split(/[\/,]/).map(z => z.trim()).filter(Boolean); }
+      if (!kind) return;
+      const w = fow.find(q => sameName(q.n, x.name));
+      out.push({ kind, team: ft, fielders: f, batter: x.name, over: w ? w.o : '' });
+    });
+  });
+  return out;
+}
+export function tapCheck(m, ev, nameOf) {
+  const res = {}, ds = dismissals(m), used = new Set();
+  const near = (a, b) => !a || !b || Math.abs(balls(a) - balls(b)) <= 12;
+  ev.filter(e => (e.code === 'GC' || e.code === 'DH') && !e.undone).sort((x, y) => num(x.ts) - num(y.ts)).forEach(e => {
+    const kind = e.code === 'GC' ? 'c' : 'ro', who = nameOf(String(e.player_id));
+    const cands = ds.map((d, i) => ({ d, i })).filter(({ d, i }) => !used.has(i) && d.kind === kind && String(d.team) === String(e.team_id) && d.fielders.some(f => sameName(f, who)));
+    const fit = cands.filter(({ d }) => near(d.over, e.over)).sort((x, y) => Math.abs(balls(x.d.over) - balls(e.over)) - Math.abs(balls(y.d.over) - balls(e.over)))[0];
+    const what = e.code === 'GC' ? 'catch' : 'run-out';
+    if (fit) {
+      used.add(fit.i);
+      const relay = kind === 'ro' && fit.d.fielders.length > 1;
+      res[e.cid] = relay ? { ok: false, why: `scorecard shows run out (${fit.d.fielders.join('/')}): more than one fielder, so maybe not a direct hit` } : { ok: true, why: `${what} of ${fit.d.batter}${fit.d.over ? ' at over ' + fit.d.over : ''}` };
+    } else if (cands.length) res[e.cid] = { ok: false, why: `${what} by ${who} is at over ${cands[0].d.over}, but the tap was at over ${e.over}` };
+    else {
+      const all = ds.filter(d => d.kind === kind && String(d.team) === String(e.team_id) && d.fielders.some(f => sameName(f, who))).length;
+      res[e.cid] = { ok: false, why: all ? `more ${what} taps than ${what}s by ${who} in the scorecard (${all}): possible double tap` : `no ${what} by ${who} in the scorecard` + (ds.length ? '' : ' (no dismissals found yet)') };
+    }
+  });
+  return res;
+}
+
 export function computeAwards(D, cfgIn) {
   const C = deepMerge(CONFIG, cfgIn || {});
   const notes = [];
@@ -68,6 +120,9 @@ export function computeAwards(D, cfgIn) {
     const ev = (D.events || []).filter(e => String(e.match_id) === mid && !e.undone);
     const tappers = new Set(ev.map(e => e.by));
     if (tappers.size > 1) notes.push(`${tName(A)} v ${tName(B)}: field events tapped by ${[...tappers].join(' and ')} — check for double entries`);
+    { const nameOf = id => (info[id] && (info[id].n || info[id].name)) || ((mvp[id] || {}).name) || id;
+      const tc = tapCheck(m, ev, nameOf);
+      ev.forEach(e => { const c = tc[e.cid]; if (c && !c.ok) notes.push(`${tName(A)} v ${tName(B)}: ${e.code === 'GC' ? 'Great catch' : 'Direct-hit run-out'} for ${nameOf(String(e.player_id))}${e.over ? ' (over ' + e.over + ')' : ''} — ${c.why}. Check before approving`); }); }
     const marked = ev.length > 0 || (D.fair || []).some(f => String(f.match_id) === mid);
     const FI = new Map(), KI = new Map();
     ev.forEach(e => { const id = String(e.player_id); FI.set(id, (FI.get(id) || 0) + num(e.pts)); if (id === keeperAt(String(e.team_id), num(e.ts))) KI.set(id, (KI.get(id) || 0) + num(e.pts)); });

@@ -1,9 +1,9 @@
 // TENVOX Award Engine store: receives data from the TENVOX Relay (CricHeroes) and TENVOX XTAP (umpires),
 // keeps every record (append-only log), and copies new records to the Google Sheet every 2 minutes.
 import { DurableObject } from 'cloudflare:workers';
-import { computeAwards, CONFIG } from './awards.js';
+import { computeAwards, CONFIG, tapCheck } from './awards.js';
 
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 // 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
 const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
 const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -270,6 +270,7 @@ export class AwardStore extends DurableObject {
       if (this.sql.exec('SELECT cid FROM events WHERE cid=?', String(b.cid)).toArray().length) return { ok: true, duplicate: true };   // resent from the offline queue
       if (!this.window(b.matchId, b.ts).taps) bad('Entry is closed for this match', 409);
       if (b.ev === 'OF' && this.sql.exec("SELECT COUNT(*) AS n FROM events WHERE match_id=? AND player_id=? AND code='OF' AND undone=0", String(b.matchId), String(b.playerId)).one().n >= OF_CAP) bad('Outstanding fielding is limited to ' + OF_CAP + ' per player per match', 409);
+      b.ts = Math.min(+b.ts || Date.now(), Date.now() + 5000);   // a phone clock running fast cannot stamp a tap in the future
       const role = b.role === 'sub' ? 'sub' : '';
       this.sql.exec('INSERT INTO events (cid, ts, match_id, player_id, code, pts, by, undone, team_id, over, role) VALUES (?,?,?,?,?,?,?,0,?,?,?)', String(b.cid), +b.ts || Date.now(), String(b.matchId), String(b.playerId), b.ev, pts, who, String(b.teamId || ''), String(b.over || ''), role);
       this.addLog('event', b.matchId, who, [b.cid, b.playerId, b.teamId || '', b.ev, pts, b.over || '', +b.ts || Date.now(), role].join(','));
@@ -401,7 +402,7 @@ export class AwardStore extends DurableObject {
     Object.entries(pm).forEach(([id, q]) => { if (!players[id]) players[id] = q; });
     return {
       matches, mvp, keepers, keeperLog, captains, lineups, players, teams: sq.teams || [],
-      events: this.sql.exec('SELECT match_id, player_id, team_id, code, pts, role, by, ts FROM events WHERE undone=0').toArray(),
+      events: this.sql.exec('SELECT cid, match_id, player_id, team_id, code, pts, role, by, ts, over FROM events WHERE undone=0').toArray(),
       subs: this.sql.exec('SELECT match_id, team_id, out_id, in_id, kind FROM subs WHERE undone=0').toArray(),
       fair: this.sql.exec('SELECT match_id, team_id, by, spirit, clean FROM fairplay').toArray(),
       teamInputs: src.captain === false ? {} : JSON.parse(this.get('teaminputs') || '{}'),
@@ -581,6 +582,18 @@ export class AwardStore extends DurableObject {
     }
     if (fn === 'sync-profiles') { if (!this.isKnpl()) bad('Player Card data is for KNPL only'); return await this.syncProfiles(true); }
     if (fn === 'unpublish') { const key = b.scope === 'season' ? 'season' : 'match:' + b.matchId; this.sql.exec('DELETE FROM kv WHERE k=?', 'pub:' + key); this.addLog('unpublish', key, who, String(b.reason || '')); return { ok: true }; }
+    if (fn === 'events') {
+      const events = this.sql.exec('SELECT cid, ts, match_id, player_id, team_id, code, pts, by, undone, role, over FROM events WHERE match_id=? ORDER BY ts', String(b.matchId)).toArray();
+      let checks = {};
+      try {
+        const g = await this.getMatch(b.matchId);
+        if (g.ok && (g.match.scorecard || []).length) {
+          const sq = await this.squads(), mv = {}; this.sql.exec('SELECT player_id, name FROM mvp WHERE match_id=?', String(b.matchId)).toArray().forEach(r => { mv[r.player_id] = r.name; });
+          checks = tapCheck(g.match, events, id => ((sq.squads || {})[id] || {}).n || mv[id] || id);
+        }
+      } catch (e) { }
+      return { ok: true, events, checks };
+    }
     // corrections, always with a reason, always logged
     const reason = String(b.reason || '').trim(); if (!reason) bad('Give a reason for the correction');
     if (fn === 'keeper') { this.setKeeper(b.matchId, b.teamId, b.playerId, 'admin:' + who, +b.ts || Date.now()); this.addLog('fix-keeper', b.matchId, who, [b.teamId, b.playerId, reason].join('|')); return { ok: true }; }
@@ -589,7 +602,6 @@ export class AwardStore extends DurableObject {
     if (fn === 'mvp') { const r = this.putMvp(b.matchId, b.rows, 'manual', 'admin:' + who); this.addLog('fix-mvp', b.matchId, who, reason); return r; }
     if (fn === 'config') { this.set('awardcfg', JSON.stringify(b.config || {})); this.addLog('config', 'awards', who, JSON.stringify(b.config || {}) + '|' + reason); return { ok: true }; }
     if (fn === 'teaminputs') { this.set('teaminputs', JSON.stringify(b.inputs || {})); this.addLog('teaminputs', 'captain', who, JSON.stringify(b.inputs || {}) + '|' + reason); return { ok: true }; }
-    if (fn === 'events') return { ok: true, events: this.sql.exec('SELECT cid, ts, match_id, player_id, team_id, code, pts, by, undone, role, over FROM events WHERE match_id=? ORDER BY ts', String(b.matchId)).toArray() };
     bad('Not found', 404);
   }
   pubIndex() { const o = {}; this.sql.exec("SELECT k, v FROM kv WHERE k LIKE 'pub:%'").toArray().forEach(r => { const v = JSON.parse(r.v); o[r.k.slice(4)] = { at: v.at, checkedBy: v.checkedBy, publishedBy: v.publishedBy }; }); return o; }

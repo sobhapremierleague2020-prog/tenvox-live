@@ -59,6 +59,7 @@ h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
 .ev.neg{background:linear-gradient(150deg,#4a1426,#3a0f1e);border-color:#E6396466}.ev.neg .pts{color:var(--red)}
 .ev.sel{outline:3px solid var(--gold);outline-offset:2px}
 .ev.wide{grid-column:span 2;min-height:74px}
+.ball{margin:2px 0 6px;padding:8px 12px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1a;font-size:13px;line-height:1.35}.ball b{color:var(--gold)}.ball span{display:block;font-size:11px;color:var(--mute)}
 .hint{color:var(--mute);font-size:13px;margin:12px 2px 8px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:12px;font-weight:600;line-height:1.2;min-height:112px}
@@ -267,7 +268,10 @@ const store = {
 };
 const S = { code: /^\d{10}$/.test(store.get('xtapMob', '')) ? store.get('xtapMob', '') : '', login: store.get('xtapLogin', ''), name: store.get('xtapName', ''), data: null, view: 'list', match: null, tab: 'tap', ev: null, side: null, keeperSide: null, find: '' };
 let queue = store.get('xtapQueue', []);
-const NET = { ms: 0, fail: 0, busy: false };   // last reply time and failures in a row: drives the signal pill and the back-off
+const NET = { ms: 0, fail: 0, busy: false };
+// the phone's clock error against the Award Engine's clock, so every tap is stamped on one shared clock
+const CLK = { off: +store.get('clkOff', 0) || 0, best: 1e9 };
+const nowT = () => Date.now() + CLK.off;   // last reply time and failures in a row: drives the signal pill and the back-off
 
 async function api(fn, body) {
   if (DEMO) return demoApi(fn, Object.assign({ name: S.login, mobile: S.code }, body || {}));
@@ -277,6 +281,7 @@ async function api(fn, body) {
     const r = await fetch(ENGINE + '/xtap/' + fn + TQ, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ name: S.login, mobile: S.code }, body || {})), signal: c.signal, keepalive: fn !== 'state' });
     NET.ms = Date.now() - t0; NET.fail = 0;
     const j = await r.json().catch(() => ({}));
+    if (j && j.now) { const t1 = Date.now(), rtt = t1 - t0; if (rtt < 4000 && rtt <= CLK.best * 1.5) { CLK.best = Math.min(CLK.best, rtt); CLK.off = Math.round(j.now - (t0 + t1) / 2); store.set('clkOff', CLK.off); } }
     if (!r.ok || !j.ok) { const e = new Error(j.error || ('Server ' + r.status)); e.status = r.status; throw e; }
     return j;
   } catch (e) { if (!e.status) { NET.fail++; NET.ms = Date.now() - t0; } throw e; }
@@ -408,7 +413,7 @@ async function load(quiet) {
     else {
       const next = Object.assign({}, r);
       if (!r.players) ['players', 'teams', 'jerseys'].forEach(k => { next[k] = have[k] || {}; });   // squad list unchanged: reuse the phone's copy
-      keepLocal(next); S.data = next; store.set('xtapCache', S.data);
+      keepLocal(next); S.data = next; S.dataAt = Date.now(); store.set('xtapCache', S.data);
     }
     S.name = S.data.name; store.set('xtapName', S.name);
   } catch (e) {
@@ -754,7 +759,7 @@ function openPlayer(m, side, pid, mode) {
   } else {
     sh.innerHTML = head +
       (jno(pid) ? '' : `<div class="hint" style="margin:0 0 4px">Jersey number (saved for the whole tournament)</div><div class="jin"><input class="txt" id="jn" inputmode="numeric" maxlength="4" placeholder="No."><button id="js">Save</button></div>`) +
-      (m.open.taps ? `<div class="hint">Tap the points — saved at once <span class="ml">· പോയിന്റ് ടാപ്പ് ചെയ്യുക</span></div>
+      (m.open.taps ? ballLine(m) + `<div class="hint">Tap the points — saved at once <span class="ml">· പോയിന്റ് ടാപ്പ് ചെയ്യുക</span></div>
       <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} " data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>` : '<div class="hint" style="color:var(--gold)">Taps are closed for this match.</div>') +
       `<div class="acts" style="grid-template-columns:repeat(4,1fr)">
         <button id="awk" class="${isK ? 'on' : ''}">🧤 ${isK ? 'Keeper ✓' : 'Make keeper'}</button>
@@ -772,7 +777,7 @@ function openPlayer(m, side, pid, mode) {
         ['now', '⇄ Keeper changed now', 'Points before this stay with ' + esc(was) + '; from now they go to ' + esc(pl.n) + '.']]);
       if (!mode) return;
       S.data.keepers[m.id + ':' + side] = { team_id: side, player_id: pid, by: S.name };
-      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid, ts: Date.now(), mode } }); saveQ(); flush();
+      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid, ts: nowT(), mode } }); saveQ(); flush();
       closeSheet(); toast(mode === 'start' ? '🧤 Keeper corrected' : '🧤 Keeper changed', pl.n + ' · ' + (mode === 'start' ? 'from the first ball' : 'from now')); viewMatch();
     };
     $('#acap').onclick = async () => {
@@ -799,7 +804,7 @@ function openPlayer(m, side, pid, mode) {
 function doSub(m, side, outId, inId, kind) {
   if (!m.open.taps) return toast('Entry closed', 'Changes are closed for this match', null, true);
   const sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const body = { sid, ts: Date.now(), matchId: m.id, teamId: side, outId, inId, kind };
+  const body = { sid, ts: nowT(), matchId: m.id, teamId: side, outId, inId, kind };
   (S.data.subs[m.id] = S.data.subs[m.id] || []).push({ sid, ts: body.ts, team_id: side, out_id: outId, in_id: inId, kind, by: S.name, pending: 1 });
   queue.push({ fn: 'sub', body }); saveQ(); flush();
   closeSheet(); viewMatch();
@@ -812,10 +817,17 @@ async function undoSub(m, sid) {
   if (i >= 0) { queue.splice(i, 1); saveQ(); drop(); return toast('Undone', 'That change was removed'); }
   try { await api('unsub', { sid }); drop(); toast('Undone', 'That change was removed'); } catch (e) { toast('Could not undo', e.message, null, true); }
 }
+// which ball the tap goes against: the over, bowler and batter from the latest screen update, and how old that update is
+function ballLine(m) {
+  if (m.state !== 'live' || !m.overs) return '';
+  const age = S.dataAt ? Math.round((Date.now() - S.dataAt) / 1000) : null;
+  const who = m.bowler && m.striker ? `${esc(m.bowler.name)} → ${esc(m.striker.name)}` : m.bowler ? esc(m.bowler.name) + ' bowling' : '';
+  return `<div class="ball"><b>Over ${esc(m.overs)}</b>${who ? ' · ' + who : ''}<span>${age != null && age > 25 ? 'score ' + age + ' s old — your tap is still stamped with the exact time' : 'your tap is stamped with the exact time'}</span></div>`;
+}
 function record(m, side, pid, ev, role) {
   const e = EV[ev];
   const cid = (S.name || 'u').slice(0, 3) + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const body = { cid, ts: Date.now(), matchId: m.id, playerId: pid, teamId: side, ev, role: role || '', over: m.state === 'live' ? (m.overs || '') : '' };
+  const body = { cid, ts: nowT(), matchId: m.id, playerId: pid, teamId: side, ev, role: role || '', over: m.state === 'live' ? (m.overs || '') : '' };
   queue.push({ fn: 'event', body }); saveQ();
   (S.data.mine[m.id] = S.data.mine[m.id] || []).unshift({ cid, ts: body.ts, player_id: pid, team_id: side, code: ev, pts: e.p, over: body.over, undone: 0, pending: 1 });
   if (navigator.vibrate) navigator.vibrate(40);

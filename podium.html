@@ -203,12 +203,13 @@ function viewMatches() {
 // corrections for one match: field events, keeper, with reason
 async function fixPanel(id, el) {
   el.innerHTML = 'Loading events…';
-  let evs = []; try { evs = (await api('events', { matchId: id })).events; } catch (e) { el.textContent = e.message; return; }
+  let evs = [], chk = {}; try { const r = await api('events', { matchId: id }); evs = r.events; chk = r.checks || {}; } catch (e) { el.textContent = e.message; return; }
+  const flag = e => { const c = chk[e.cid]; if (!c || e.undone) return ''; return c.ok ? `<span style="display:block;font-size:11px;color:var(--green,#18C97A)">✓ Scorecard: ${esc(c.why)}</span>` : `<span style="display:block;font-size:11px;color:var(--gold)">⚠ Scorecard: ${esc(c.why)}</span>`; };
   const name = pid => ((S.D.players || []).find(p => p.id === String(pid)) || {}).name || 'Player ' + pid;
   const m = S.D.matches.find(x => x.matchId === id);
   const inMatch = (S.D.players || []).filter(p => p.team && [m.a, m.b].length);
   el.innerHTML = `<b>Field events tapped</b> <span style="color:var(--mute);font-size:12px">(remove a wrong one or restore it; every change is logged with your reason)</span>
-    ${evs.length ? evs.map(e => `<div class="ev ${e.undone ? 'u' : ''}"><span class="p ${e.pts > 0 ? 'pos' : 'neg'}">${e.pts > 0 ? '+' : ''}${e.pts}</span><span>${esc((EV[e.code] || [e.code])[0])} · <b>${esc(name(e.player_id))}</b> · by ${esc(e.by)}${e.over ? ' · over ' + esc(e.over) : ''}${e.role === 'sub' ? ' · as substitute' : ''}</span>
+    ${evs.length ? evs.map(e => `<div class="ev ${e.undone ? 'u' : ''}"><span class="p ${e.pts > 0 ? 'pos' : 'neg'}">${e.pts > 0 ? '+' : ''}${e.pts}</span><span>${esc((EV[e.code] || [e.code])[0])} · <b>${esc(name(e.player_id))}</b> · by ${esc(e.by)}${e.over ? ' · over ' + esc(e.over) : ''}${e.role === 'sub' ? ' · as substitute' : ''}${flag(e)}</span>
       <button class="b" data-cid="${esc(e.cid)}" data-restore="${e.undone ? 1 : ''}">${e.undone ? 'Restore' : 'Remove'}</button></div>`).join('') : '<div style="color:var(--mute);padding:6px 0">No field events for this match.</div>'}
     <div class="row" style="margin-top:12px"><div><label>Add a missed event · player</label><select id="ap-${id}">${(S.D.players || []).filter(p => S.D.matches).map(p => `<option value="${esc(p.id)}|${esc(p.team)}">${esc(p.name)} (${esc(p.teamName || '')})</option>`).join('')}</select></div>
       <div><label>Event</label><select id="ae-${id}">${Object.entries(EV).map(([k, v]) => `<option value="${k}">${v[0]} (${v[1] > 0 ? '+' : ''}${v[1]})</option>`).join('')}</select></div>

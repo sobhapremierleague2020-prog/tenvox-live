@@ -3,7 +3,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
+// 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
+const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
+const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
 const hash36 = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length.toString(36); };
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 
@@ -134,22 +137,30 @@ export class AwardStore extends DurableObject {
   async squads() { const z = this.get('squads'); if (!z) return { teams: [], squads: {} }; if (this._sqH !== this.get('squads_hash')) { this._sq = JSON.parse(await gunzip(z)); this._sqH = this.get('squads_hash'); } return this._sq; }
 
   // ---------- umpires ----------
+  // XTAPPERS (authorised umpires): name + mobile number, set by the admin. Sign-in = that name + that mobile number.
   setUmpires(list) {
-    if (!Array.isArray(list)) throw Object.assign(new Error('Umpire list missing'), { user: 1, status: 400 });
-    const clean = list.map(u => ({ name: String(u.name || '').trim().slice(0, 40), code: String(u.code || '').trim() })).filter(u => u.name && /^\d{6}$/.test(u.code));
-    if (clean.length !== list.length) throw Object.assign(new Error('Each umpire needs a name and a 6-digit code'), { user: 1, status: 400 });
-    const codes = clean.map(u => u.code); if (new Set(codes).size !== codes.length) throw Object.assign(new Error('Two umpires have the same code'), { user: 1, status: 400 });
-    this.set('umpires', JSON.stringify(clean)); this.addLog('umpires', 'list', 'admin', clean.map(u => u.name).join(', '));
+    const err = m => Object.assign(new Error(m), { user: 1, status: 400 });
+    if (!Array.isArray(list)) throw err('XTAPPER list missing');
+    const clean = list.map(u => ({ name: String(u.name || '').replace(/\s+/g, ' ').trim().slice(0, 40), mobile: mob10(u.mobile) }));
+    const badRow = clean.find(u => !u.name || !u.mobile);
+    if (badRow) throw err((badRow.name || 'A row') + ': enter a name and a 10-digit Indian mobile number');
+    const mobs = clean.map(u => u.mobile); if (new Set(mobs).size !== mobs.length) throw err('Two XTAPPERS have the same mobile number');
+    const names = clean.map(u => nameKey(u.name)); if (new Set(names).size !== names.length) throw err('Two XTAPPERS have the same name. Add an initial to tell them apart');
+    this.set('umpires', JSON.stringify(clean)); this.addLog('umpires', 'list', 'admin', clean.map(u => u.name + ' ' + u.mobile.slice(0, 2) + '******' + u.mobile.slice(-2)).join(', '));
     return { ok: true, umpires: clean.map(u => u.name) };
   }
-  // wrong codes are counted per device address: 8 wrong tries in 10 minutes pauses that address for 10 minutes
+  // the mobile number must match one on the list, and the name must match that person's name
+  // wrong tries are counted per device address: 8 wrong tries in 10 minutes pauses that address for 10 minutes
   umpire(b, ip) {
     this._bad = this._bad || new Map(); const now = Date.now(), f = this._bad.get(ip) || { n: 0, t: now };
     if (now - f.t > 10 * 60000) { f.n = 0; f.t = now; }
-    if (f.n >= 8) throw Object.assign(new Error('Too many wrong codes. Wait 10 minutes and try again'), { user: 1, status: 429 });
+    if (f.n >= 8) throw Object.assign(new Error('Too many wrong tries. Wait 10 minutes and try again'), { user: 1, status: 429 });
     const list = JSON.parse(this.get('umpires') || '[]');
-    const u = list.find(x => safeEq(String(b && b.code || ''), x.code));
-    if (!u) { f.n++; this._bad.set(ip, f); throw Object.assign(new Error('Umpire code is not valid'), { user: 1, status: 401 }); }
+    const mob = mob10(b && b.mobile), nk = nameKey(b && b.name);
+    const u = mob && list.find(x => x.mobile && safeEq(mob, x.mobile));
+    const k = u ? nameKey(u.name) : '';
+    const nameOk = u && nk.length >= 3 && (nk === k || k.startsWith(nk) || nk.startsWith(k) || k.split(' ').includes(nk));
+    if (!nameOk) { f.n++; this._bad.set(ip, f); throw Object.assign(new Error('Name and mobile number do not match an authorised XTAPPER. Ask the admin to add you.'), { user: 1, status: 401 }); }
     return u.name;
   }
   // a match is open for taps while live, and for 30 minutes after it ends (fair play marks: 3 hours)

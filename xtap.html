@@ -204,6 +204,13 @@ body.slim .tabs{margin-top:6px}
 .dlg.duty .box{width:100%;max-width:560px;border-radius:22px 22px 0 0;max-height:96dvh;overflow:auto;padding:16px 14px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--gold)}
 .dlg.duty .dh{font-weight:800;letter-spacing:.12em;color:var(--gold);font-size:13px;display:flex;gap:8px;align-items:baseline;margin-bottom:6px}
 .dlg.duty p{font-size:13px;margin:0 0 10px}.dlg.duty .big{margin-top:6px}
+/* sign-in with name + mobile */
+.login{max-width:340px;margin:0 auto;text-align:left}.login h1,.login>p{text-align:center}
+.lb{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:12px 2px 5px}
+.li{width:100%;font-size:18px;padding:13px 14px}
+.mobw{display:flex;align-items:center;gap:8px}.mobw span{font-weight:800;color:var(--mute);padding:0 4px}.mobw .li{flex:1;letter-spacing:.06em}
+#lgo{margin-top:18px}
+.urow{display:grid;grid-template-columns:1.3fr 1fr 40px;gap:6px;margin-bottom:6px}.urow .txt{min-width:0;padding:10px}.urow button{border-radius:10px;background:var(--card2);color:var(--red);font-weight:800}
 /* toast with undo */
 .toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;overflow:hidden}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -252,16 +259,16 @@ const store = {
   get: (k, d) => { try { const v = localStorage.getItem(PK + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set: (k, v) => { try { localStorage.setItem(PK + k, JSON.stringify(v)); } catch (e) { } }
 };
-const S = { code: store.get('xtapCode', ''), name: store.get('xtapName', ''), data: null, view: 'list', match: null, tab: 'tap', ev: null, side: null, keeperSide: null, find: '' };
+const S = { code: /^\d{10}$/.test(store.get('xtapMob', '')) ? store.get('xtapMob', '') : '', login: store.get('xtapLogin', ''), name: store.get('xtapName', ''), data: null, view: 'list', match: null, tab: 'tap', ev: null, side: null, keeperSide: null, find: '' };
 let queue = store.get('xtapQueue', []);
 const NET = { ms: 0, fail: 0, busy: false };   // last reply time and failures in a row: drives the signal pill and the back-off
 
 async function api(fn, body) {
-  if (DEMO) return demoApi(fn, Object.assign({ code: S.code }, body || {}));
+  if (DEMO) return demoApi(fn, Object.assign({ name: S.login, mobile: S.code }, body || {}));
   const c = new AbortController(); const t = setTimeout(() => c.abort(), fn === 'state' ? 12000 : 20000), t0 = Date.now();
   try {
     // text/plain = a "simple" request: no extra permission round-trip before every call (half the waiting on a weak network)
-    const r = await fetch(ENGINE + '/xtap/' + fn, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ code: S.code }, body || {})), signal: c.signal, keepalive: fn !== 'state' });
+    const r = await fetch(ENGINE + '/xtap/' + fn, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ name: S.login, mobile: S.code }, body || {})), signal: c.signal, keepalive: fn !== 'state' });
     NET.ms = Date.now() - t0; NET.fail = 0;
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) { const e = new Error(j.error || ('Server ' + r.status)); e.status = r.status; throw e; }
@@ -304,8 +311,8 @@ function demoCrease(m, ball) {
 async function demoApi(fn, b) {
   await new Promise(r => setTimeout(r, 80)); await demoData();
   const bad = m => { const e = new Error(m); e.status = 400; throw e; };
-  if (!/^\d{6}$/.test(String(b.code || ''))) { const e = new Error('Umpire code is not valid'); e.status = 401; throw e; }
-  const who = 'Practice Umpire';
+  if (!/^[6-9]\d{9}$/.test(String(b.mobile || '')) || String(b.name || '').trim().length < 3) { const e = new Error('Enter your name and a 10-digit mobile number'); e.status = 401; throw e; }
+  const who = String(b.name).trim().replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 30);
   if (fn === 'login') return { ok: true, name: who };
   const take = mid => { DM.hold[mid] = who; DM.served[mid] = 1; };
   const owed = () => Object.keys(DM.served).filter(mid => DM.st[mid] === 'ended' || (mid === 'P0' && DM.served.P0)).filter(mid => { const m = [DM.live, DM.live2, DM.ended, DM.next].find(x => x.id === mid); return !(DM.fair[mid + ':' + m.a.id] && DM.fair[mid + ':' + m.b.id]); });
@@ -399,7 +406,7 @@ async function load(quiet) {
     }
     S.name = S.data.name; store.set('xtapName', S.name);
   } catch (e) {
-    if (e.status === 401) { NET.busy = false; logout('Your code was changed. Enter the new code.'); return; }
+    if (e.status === 401) { NET.busy = false; logout('You are no longer on the XTAPPERS list, or your number was changed. Ask the admin.'); return; }
     if (!S.data) S.data = store.get('xtapCache', null);
   } finally { NET.busy = false; pill(); }
   if (!S.data) return render();
@@ -456,25 +463,30 @@ function render() {
 $('#back').onclick = () => { if (S.view === 'admin' && !S.code) { S.view = 'list'; return render(); } S.view = 'list'; S.side = null; S.setXI = null; S.pick = null; closeSheet(); render(); };
 
 function viewLogin(msg) {
-  let code = '';
-  $('#app').innerHTML = `<div class="login"><h1><b>X</b>TAP</h1><p>Enter your 6-digit umpire code<br><span class="ml">നിങ്ങളുടെ 6 അക്ക കോഡ് നൽകുക</span></p>
-    <div class="dots">${'<i></i>'.repeat(6)}</div>
-    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button ${k === '' ? 'style="visibility:hidden"' : ''} data-k="${k}">${k}</button>`).join('')}</div>
-    <div class="err" id="err">${esc(msg || '')}</div>${DEMO ? '<div class="hint" style="text-align:center;color:var(--gold)">Practice: type any 6 digits, e.g. 123456</div>' : ''}
-    ${DEMO ? '' : '<div class="foot"><a href="#" id="adm">Admin: set umpire codes</a></div>'}</div>`;
-  const dots = [...document.querySelectorAll('.dots i')];
-  const draw = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
-  document.querySelectorAll('.pad button').forEach(b => b.onclick = async () => {
-    const k = b.dataset.k; if (k === '⌫') code = code.slice(0, -1); else if (code.length < 6) code += k; draw();
-    if (code.length === 6) {
-      $('#err').textContent = 'Checking…'; S.code = code;
-      try { const r = await api('login'); S.name = r.name; store.set('xtapCode', code); store.set('xtapName', r.name); S.view = 'list'; await load(); flush(); }
-      catch (e) { S.code = ''; code = ''; draw(); $('#err').textContent = e.status === 401 || e.status === 429 ? e.message : 'No connection. Try again.'; }
-    }
-  });
+  $('#app').innerHTML = `<form class="login" id="lf" autocomplete="on"><h1><b>X</b>TAP</h1><p>Sign in with your name and mobile number<br><span class="ml">പേരും മൊബൈൽ നമ്പറും നൽകുക</span></p>
+    <label class="lb">Your name <span class="ml">· പേര്</span></label>
+    <input class="txt li" id="ln" name="name" autocomplete="name" autocapitalize="words" maxlength="40" placeholder="e.g. Ravi Kumar" value="${esc(S.login || '')}">
+    <label class="lb">Mobile number <span class="ml">· മൊബൈൽ നമ്പർ</span></label>
+    <div class="mobw"><span>+91</span><input class="txt li" id="lm" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="17" placeholder="98765 43210"></div>
+    <button class="big" id="lgo" type="submit">Sign in</button>
+    <div class="err" id="err">${esc(msg || '')}</div>${DEMO ? '<div class="hint" style="text-align:center;color:var(--gold)">Practice: type any name and any 10-digit mobile number</div>' : '<div class="hint" style="text-align:center">Only XTAPPERS added by the admin can sign in.</div>'}
+    ${DEMO ? '' : '<div class="foot"><a href="#" id="adm">Admin: XTAPPERS list</a></div>'}</form>`;
+  const mob = () => { let d = $('#lm').value.replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return d; };
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#ln').value.trim(), m = mob();
+    if (name.length < 3) { $('#err').textContent = 'Enter your name as given to the admin.'; return $('#ln').focus(); }
+    if (!/^[6-9]\d{9}$/.test(m)) { $('#err').textContent = 'Enter your 10-digit mobile number.'; return $('#lm').focus(); }
+    $('#err').textContent = 'Checking…'; $('#lgo').disabled = true; S.code = m; S.login = name;
+    try {
+      const r = await api('login'); S.name = r.name;
+      store.set('xtapMob', m); store.set('xtapLogin', name); store.set('xtapName', r.name); S.view = 'list'; S.data = null; await load(); flush();
+    } catch (err) { S.code = ''; $('#lgo').disabled = false; $('#err').textContent = err.status === 401 || err.status === 429 ? err.message : 'No connection. Try again.'; }
+  };
+  if (!S.login) setTimeout(() => $('#ln') && $('#ln').focus(), 50);
   if ($('#adm')) $('#adm').onclick = e => { e.preventDefault(); S.view = 'admin'; viewAdmin(); $('#back').hidden = false; };
 }
-function logout(msg) { S.code = ''; store.set('xtapCode', ''); S.view = 'list'; viewLogin(msg); pill(); }
+function logout(msg) { S.code = ''; store.set('xtapMob', ''); store.set('xtapCache', null); S.data = null; S.view = 'list'; viewLogin(msg); pill(); }
 
 function viewList() {
   const d = S.data;
@@ -846,38 +858,38 @@ async function viewAdmin() {
   $('#back').hidden = false;
   let key = sessionStorage.getItem('xtapAdmin') || '';
   const ask = msg => {
-    $('#app').innerHTML = `<h2>Admin · umpire codes</h2><div class="card"><div class="hint" style="margin-top:0">Enter the Award Engine admin key. It is kept only until this tab is closed.</div>
+    $('#app').innerHTML = `<h2>Admin · XTAPPERS</h2><div class="card"><div class="hint" style="margin-top:0">Enter the Award Engine admin key. It is kept only until this tab is closed.</div>
       <input class="txt" type="password" id="ak" placeholder="Admin key" autocomplete="off"><button class="big" id="go">Open</button><div class="err">${esc(msg || '')}</div></div>`;
     $('#go').onclick = () => { key = $('#ak').value.trim(); if (key) { sessionStorage.setItem('xtapAdmin', key); viewAdmin(); } };
   };
   if (!key) return ask();
-  const call = async body => { const r = await fetch(ENGINE + '/admin/umpires', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key }, body)) }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; } return j; };
+  const call = async body => { const r = await fetch(ENGINE + '/admin/umpires', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key }, body)) }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; } return j; };
   let list;
   try { list = (await call({})).list; } catch (e) { sessionStorage.removeItem('xtapAdmin'); return ask(e.status === 401 ? 'That admin key is not right.' : 'No connection.'); }
-  const gen = () => { let c; do { c = String(100000 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * 900000)); } while (list.some(u => u.code === c)); return c; };
   const draw = msg => {
-    $('#app').innerHTML = `<h2>Admin · umpire codes</h2><div class="card">
-      <div class="hint" style="margin-top:0">One row per umpire. Each code is 6 digits; give each umpire only their own code.</div>
-      ${list.map((u, i) => `<div class="urow"><input class="txt" data-i="${i}" data-f="name" value="${esc(u.name)}" placeholder="Name"><input class="txt" data-i="${i}" data-f="code" value="${esc(u.code)}" inputmode="numeric" maxlength="6" placeholder="Code"><button data-x="${i}">✕</button></div>`).join('')}
-      <button class="big ghost" id="add">+ Add umpire (new code)</button><button class="big" id="save">Save</button><div class="err" id="msg" style="color:${msg && msg.ok ? 'var(--green)' : 'var(--red)'}">${esc(msg ? msg.t : '')}</div></div>
-      <div class="foot">Changing or removing a code signs that umpire out at once.</div>
-      <h2>Jersey numbers</h2><div class="card"><div class="hint" style="margin-top:0">One player per line: <b style="color:var(--ink)">CricHeroes ID, Jersey no</b>. Copy two columns from Excel and paste, or choose a CSV file. Saved for the whole tournament; umpires can also add a missing number on the field.</div>
+    $('#app').innerHTML = `<h2>Admin · XTAPPERS</h2><div class="card">
+      <div class="hint" style="margin-top:0">Only people on this list can sign in to XTAP, with <b style="color:var(--ink)">their name and this mobile number</b>. They can take over a match from each other.</div>
+      ${list.map((u, i) => `<div class="urow"><input class="txt" data-i="${i}" data-f="name" value="${esc(u.name)}" placeholder="Name" autocapitalize="words"><input class="txt" data-i="${i}" data-f="mobile" value="${esc(u.mobile || '')}" type="tel" inputmode="numeric" maxlength="17" placeholder="Mobile number"><button data-x="${i}" title="Remove">✕</button></div>`).join('')}
+      ${!list.length ? '<div class="empty" style="padding:12px">No XTAPPERS yet. Add the umpires who will tap.</div>' : ''}
+      <button class="big ghost" id="add">+ Add XTAPPER</button><button class="big" id="save">Save list</button><div class="err" id="msg" style="color:${msg && msg.ok ? 'var(--green)' : 'var(--red)'}">${esc(msg ? msg.t : '')}</div></div>
+      <div class="foot">Removing someone or changing their number signs them out at once.</div>
+      <h2>Jersey numbers</h2><div class="card"><div class="hint" style="margin-top:0">One player per line: <b style="color:var(--ink)">CricHeroes ID, Jersey no</b>. Copy two columns from Excel and paste, or choose a CSV file. Saved for the whole tournament.</div>
       <textarea class="txt" id="jt" rows="6" placeholder="1639858, 7&#10;593910, 18"></textarea>
       <input type="file" id="jf" accept=".csv,.txt" style="margin-top:8px;color:var(--mute)">
       <button class="big" id="jsave">Upload jersey numbers</button><div class="err" id="jmsg"></div></div>`;
     document.querySelectorAll('.urow input').forEach(inp => inp.oninput = () => { list[+inp.dataset.i][inp.dataset.f] = inp.value.trim(); });
     document.querySelectorAll('.urow button').forEach(b => b.onclick = () => { list.splice(+b.dataset.x, 1); draw(); });
-    $('#add').onclick = () => { list.push({ name: '', code: gen() }); draw(); };
+    $('#add').onclick = () => { list.push({ name: '', mobile: '' }); draw(); const n = document.querySelectorAll('.urow input[data-f="name"]'); n[n.length - 1].focus(); };
     $('#jf').onchange = () => { const f = $('#jf').files[0]; if (f) f.text().then(t => { $('#jt').value = t; }); };
     $('#jsave').onclick = async () => {
       const rows = $('#jt').value.split(/\r?\n/).map(l => l.split(/[,\t;]/).map(x => x.replace(/["']/g, '').trim())).filter(c => /^\d{3,}$/.test(c[0] || '') && c[1]).map(c => ({ id: c[0], no: c[1] }));
       const m = $('#jmsg');
       if (!rows.length) { m.style.color = 'var(--red)'; m.textContent = 'No lines with a CricHeroes ID and a number.'; return; }
-      try { const r = await fetch(ENGINE + '/admin/jerseys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, rows }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error);
+      try { const r = await fetch(ENGINE + '/admin/jerseys', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, rows }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error);
         m.style.color = 'var(--green)'; m.textContent = j.saved + ' jersey numbers saved' + (j.saved < rows.length ? ' (' + (rows.length - j.saved) + ' lines skipped)' : '') + '.'; }
       catch (e) { m.style.color = 'var(--red)'; m.textContent = e.message || 'No connection.'; }
     };
-    $('#save').onclick = async () => { try { const r = await call({ list }); draw({ ok: 1, t: 'Saved: ' + r.umpires.join(', ') }); } catch (e) { draw({ t: e.message }); } };
+    $('#save').onclick = async () => { const keep = list.filter(u => u.name || u.mobile); try { const r = await call({ list: keep }); list = (await call({})).list; draw({ ok: 1, t: '✓ Saved ' + r.umpires.length + ' XTAPPERS: ' + r.umpires.join(', ') }); } catch (e) { draw({ t: e.message }); } };
   };
   draw();
 }

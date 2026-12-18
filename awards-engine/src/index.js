@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.9.1';
+const VERSION = '1.0.0';
 // 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
 const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
 const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -36,18 +36,39 @@ export default {
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim());
     const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) || origin.startsWith('https://cricheroes.com') ? origin : allowed[0] || '*', 'Access-Control-Max-Age': '86400', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    const stub = env.STORE.get(env.STORE.idFromName('tournament'));
-    const res = await stub.fetch(req);
+    // every tournament has its own store: ?t=<id> (no t, or t=knpl = KNPL, the original store)
+    const url = new URL(req.url), t = tourId(url.searchParams.get('t'));
+    let res;
+    if (url.pathname === '/admin/tournaments' || url.pathname === '/public/which') res = await registry(env).fetch(req);
+    else if (url.pathname === '/admin/tcfg' && req.method === 'POST') {
+      const text = await req.text();
+      res = await storeOf(env, t).fetch(new Request(req.url, { method: 'POST', body: text, headers: req.headers }));
+      if (res.ok && t !== 'knpl') {          // keep the list of tournaments up to date
+        let b = {}; try { b = JSON.parse(text); } catch (e) { }
+        const c = b.cfg || {};
+        const ch = (String(c.chLink || '').match(/tournament\/(\d+)/) || [])[1] || '';
+        await registry(env).fetch(new Request('https://x/admin/tournaments', { method: 'POST', body: JSON.stringify({ key: b.key, upsert: { id: t, name: c.name || t, season: c.season || '', org: c.org || '', ch, theme: c.theme || '', updated: Date.now() } }) }));
+      }
+    } else res = await storeOf(env, t).fetch(req);
     const out = new Response(res.body, res);
     Object.entries(cors).forEach(([k, v]) => out.headers.set(k, v));
     return out;
   },
   async scheduled(_ev, env) {
-    const stub = env.STORE.get(env.STORE.idFromName('tournament'));
+    const stub = storeOf(env, 'knpl');
     await stub.syncSheet();
-    await stub.syncProfiles(false).catch(() => {});
+    await stub.syncProfiles(false).catch(() => {});      // Player Card data is KNPL only
+    const list = await Promise.resolve().then(() => registry(env).list()).catch(() => []);
+    for (const x of list) await storeOf(env, x.id).syncSheet().catch(() => {});
   },
 };
+const tourId = v => { const s = String(v || '').toLowerCase().trim(); return /^[a-z0-9][a-z0-9-]{1,39}$/.test(s) ? s : 'knpl'; };
+const storeOf = (env, t) => env.STORE.get(env.STORE.idFromName(t === 'knpl' ? 'tournament' : 't:' + t));
+const registry = env => env.STORE.get(env.STORE.idFromName('registry'));
+// awards each kind of tournament can run; a Non-KNPL tournament has no Player Card, categories or KNPL history
+const ALL_AWARDS = ['Star of the Match', 'Game Changer', 'Salute', 'Rising Star of the Match', 'Star of the League', 'Best Batter', 'Best Bowler', 'Best Fielder', 'Best Keeper', 'Emerging Player', 'Unsung Hero', 'Kayika Sreshta', 'Gouthamam Award', 'Four Square', 'Smashing Sixer', 'Best Economy', 'Fastest Fifty', 'Fair Play', 'Best Captain', 'Russet Cap XI'];
+const NEEDS = { 'Rising Star of the Match': 'categories', 'Unsung Hero': 'categories', 'Emerging Player': 'player', 'Kayika Sreshta': 'player', 'Gouthamam Award': 'knpl', 'Best Captain': 'captain' };
+const KNPL_CFG = { type: 'knpl', name: 'KNPL', season: '7', org: 'Kerala Namboodiris Premier League', theme: '#F7B500', sources: { cricheroes: true, xtap: true, player: true, jersey: true, history: true, categories: true, captain: true }, awards: {} };
 
 export class AwardStore extends DurableObject {
   constructor(ctx, env) {
@@ -79,7 +100,10 @@ export class AwardStore extends DurableObject {
     try {
       if (req.method === 'GET' && (p === '/' || p === '/health')) return json(this.health());
       // published awards only (for TENVOX FlexCard and public pages)
-      if (req.method === 'GET' && p === '/public/awards') return json(this.published(url.searchParams.get('match')), 200, { 'Cache-Control': 'public, max-age=30' });
+      if (req.method === 'GET' && p === '/public/which') { const ch = String(url.searchParams.get('ch') || ''); const x = ch && this.list().find(y => y.ch === ch); return json({ ok: true, t: x ? x.id : 'knpl', name: x ? x.name : 'KNPL' }, 200, { 'Cache-Control': 'public, max-age=60' }); }
+      if (req.method === 'GET' && p === '/public/tcfg') return json(this.publicCfg(), 200, { 'Cache-Control': 'public, max-age=60' });
+      if (req.method === 'GET' && p === '/public/logo') { const l = this.get('logo'); if (!l) return new Response('', { status: 404 }); const [, mime, b64] = l.match(/^data:([^;]+);base64,(.*)$/) || []; return new Response(Uint8Array.from(atob(b64 || ''), c => c.charCodeAt(0)), { headers: { 'Content-Type': mime || 'image/png', 'Cache-Control': 'public, max-age=86400' } }); }
+      if (req.method === 'GET' && p === '/public/awards') return json(await this.published(url.searchParams.get('match')), 200, { 'Cache-Control': 'public, max-age=30' });
       const body = req.method === 'POST' ? await req.json() : {};
       // ---- TENVOX Relay (CricHeroes) ----
       if (p === '/relay/beat') { this.relayAuth(body); this.beat(body); return json({ ok: true }); }
@@ -99,6 +123,8 @@ export class AwardStore extends DurableObject {
       // ---- admin ----
       // ---- Awards Podium ----
       if (p.startsWith('/podium/')) { this.adminAuth(body); return json(await this.podium(p.slice(8), body)); }
+      if (p === '/admin/tcfg') { this.adminAuth(body); return json(this.setCfg(body)); }
+      if (p === '/admin/tournaments') { this.adminAuth(body); return json(this.registryOp(body)); }
       if (p === '/admin/players') { this.adminAuth(body); return json(this.putPlayers(body.rows)); }
       if (p === '/admin/jerseys') { this.adminAuth(body); return json(this.putJerseys(body.rows, 'admin')); }
       if (p === '/admin/umpires') { this.adminAuth(body); return json(body.list ? this.setUmpires(body.list) : { ok: true, list: JSON.parse(this.get('umpires') || '[]') }); }
@@ -358,7 +384,9 @@ export class AwardStore extends DurableObject {
     const keeperLog = {}; this.sql.exec('SELECT match_id, team_id, player_id, ts FROM keeper_log ORDER BY ts').toArray().forEach(k => { (keeperLog[k.match_id + ':' + k.team_id] = keeperLog[k.match_id + ':' + k.team_id] || []).push({ id: k.player_id, ts: k.ts }); });
     const captains = {}; this.sql.exec('SELECT match_id, team_id, player_id FROM captains').toArray().forEach(k => { captains[k.match_id + ':' + k.team_id] = k.player_id; });
     const lineups = {}; this.sql.exec('SELECT match_id, team_id, xi FROM lineups').toArray().forEach(l => { lineups[l.match_id + ':' + l.team_id] = JSON.parse(l.xi); });
-    const sq = await this.squads(); const pm = JSON.parse(this.get('pmaster') || '{}');
+    const sq = await this.squads(); const src = this.tcfg().sources || {};
+    const pm = src.player === false ? {} : JSON.parse(this.get('pmaster') || '{}');
+    if (src.categories === false || src.history === false) Object.values(pm).forEach(q => { if (src.categories === false) delete q.cat; if (src.history === false) delete q.newKnpl; });
     const players = {}; Object.entries(sq.squads || {}).forEach(([id, q]) => { players[id] = Object.assign({ n: q.n, t: q.t }, pm[id] || {}); });
     Object.entries(pm).forEach(([id, q]) => { if (!players[id]) players[id] = q; });
     return {
@@ -366,9 +394,60 @@ export class AwardStore extends DurableObject {
       events: this.sql.exec('SELECT match_id, player_id, team_id, code, pts, role, by, ts FROM events WHERE undone=0').toArray(),
       subs: this.sql.exec('SELECT match_id, team_id, out_id, in_id, kind FROM subs WHERE undone=0').toArray(),
       fair: this.sql.exec('SELECT match_id, team_id, by, spirit, clean FROM fairplay').toArray(),
-      teamInputs: JSON.parse(this.get('teaminputs') || '{}'),
+      teamInputs: src.captain === false ? {} : JSON.parse(this.get('teaminputs') || '{}'),
     };
   }
+
+  // ---------- tournament settings (KNPL keeps its original store and settings) ----------
+  tcfg() { const c = this.get('tcfg'); return c ? JSON.parse(c) : KNPL_CFG; }
+  isKnpl() { return this.tcfg().type === 'knpl'; }
+  awardOn(name) {
+    const c = this.tcfg(), a = (c.awards || {})[name], s = c.sources || {};
+    if (a && a.on === false) return false;
+    const need = NEEDS[name];
+    if (need === 'knpl') return c.type === 'knpl';
+    return !(need && s[need] === false);
+  }
+  labels() { const c = this.tcfg(), o = {}; ALL_AWARDS.forEach(n => { const a = (c.awards || {})[n]; o[n] = (a && a.label) || (c.type !== 'knpl' && n === 'Russet Cap XI' ? 'Team of the Tournament' : n); }); return o; }
+  publicCfg() {
+    const c = this.tcfg(), logo = this.get('logo');
+    return { ok: true, id: c.id || 'knpl', type: c.type, name: c.name, season: c.season, org: c.org, theme: c.theme || '#18C97A', chLink: c.chLink || '', sources: c.sources || {},
+      logo: logo ? '/public/logo?v=' + hash36(logo) : '', awards: ALL_AWARDS.filter(n => this.awardOn(n)), labels: this.labels() };
+  }
+  setCfg(b) {
+    const bad = m => { throw Object.assign(new Error(m), { user: 1, status: 400 }); };
+    const c = b.cfg || bad('Settings missing'); const txt = v => String(v == null ? '' : v).trim().slice(0, 80);
+    if (!txt(c.name)) bad('Give the tournament a name');
+    const src = Object.assign({ cricheroes: true, xtap: true, player: false, jersey: false, history: false, categories: false, captain: false }, c.sources || {}, { cricheroes: true });
+    const awards = {}; Object.entries(c.awards || {}).forEach(([n, a]) => { if (ALL_AWARDS.includes(n)) awards[n] = { on: a.on !== false, label: txt(a.label) || '' }; });
+    const cfg = { id: txt(c.id), type: c.type === 'knpl' ? 'knpl' : 'other', name: txt(c.name), season: txt(c.season), org: txt(c.org), theme: /^#[0-9a-f]{6}$/i.test(c.theme || '') ? c.theme : '#18C97A', chLink: txt(c.chLink).slice(0, 200) || String(c.chLink || '').trim().slice(0, 200), sources: src, awards, updated: Date.now() };
+    if (cfg.type === 'knpl') bad('KNPL keeps its own settings');
+    this.set('tcfg', JSON.stringify(cfg));
+    if (typeof b.logo === 'string') { if (!b.logo) this.sql.exec("DELETE FROM kv WHERE k='logo'"); else { if (!/^data:image\/(png|jpeg|webp);base64,/.test(b.logo) || b.logo.length > 400000) bad('Logo must be a PNG/JPG under 300 KB'); this.set('logo', b.logo); } }
+    this.addLog('tcfg', cfg.id || 'tournament', 'admin', cfg.name + ' ' + cfg.season);
+    return Object.assign({ ok: true }, this.publicCfg());
+  }
+  // list of Non-KNPL tournaments (kept in the 'registry' store)
+  registryOp(b) {
+    let list = JSON.parse(this.get('list') || '[]');
+    if (b.upsert && b.upsert.id) { list = list.filter(x => x.id !== b.upsert.id); list.unshift(b.upsert); this.set('list', JSON.stringify(list)); }
+    if (b.remove) { list = list.filter(x => x.id !== b.remove); this.set('list', JSON.stringify(list)); }
+    return { ok: true, list };
+  }
+  list() { return JSON.parse(this.get('list') || '[]'); }
+  // only the awards switched on, with this tournament's names for them
+  shape(out) {
+    const on = n => this.awardOn(n);
+    out.matches.forEach(m => { m.awards = m.awards.filter(a => on(a.award)); });
+    Object.keys(out.season).forEach(k => { if (!on(k)) delete out.season[k]; });
+    if (!on('Russet Cap XI')) out.russet = [];
+    const off = ALL_AWARDS.filter(n => !on(n));
+    out.notes = (out.notes || []).filter(n => !off.some(a => n.includes(a)) && !(off.includes('Unsung Hero') && /Rising Star|categories/.test(n)) && !(off.includes('Emerging Player') && /Emerging|new to KNPL/.test(n)) && !(off.includes('Kayika Sreshta') && /Kayika|profession/.test(n)) && !(off.includes('Best Captain') && /Captain/.test(n)));
+    out.labels = this.labels(); out.tcfg = this.publicCfg();
+    out.notes = out.notes.map(n => Object.entries(out.labels).reduce((t, [k, v]) => k !== v ? t.split(k).join(v) : t, n));
+    return out;
+  }
+  calc(D, cfg) { return this.shape(computeAwards(D, this.isKnpl() ? cfg : Object.assign({}, cfg, { rsmRound: '(?!)' }))); }
 
   // ---------- Awards Podium: compute, two-person check, publish, corrections ----------
   async podium(fn, b) {
@@ -376,7 +455,7 @@ export class AwardStore extends DurableObject {
     const who = String(b.by || '').trim().slice(0, 30); if (!who) bad('Enter your name first');
     const cfg = JSON.parse(this.get('awardcfg') || '{}');
     if (fn === 'compute') {
-      const D = await this.awardData(); const out = computeAwards(D, cfg);
+      const D = await this.awardData(); const out = this.calc(D, cfg);
       out.checks = JSON.parse(this.get('checks') || '{}'); out.pub = this.pubIndex(); out.config = Object.assign({}, CONFIG, cfg);
       out.data = { matches: D.matches.length, mvpMatches: Object.keys(D.mvp).length, events: D.events.length, fair: D.fair.length, players: Object.keys(D.players).length, withCategory: Object.values(D.players).filter(p => p.cat).length };
       out.teams = D.teams;
@@ -390,7 +469,7 @@ export class AwardStore extends DurableObject {
     if (fn === 'check' || fn === 'publish') {
       const key = b.scope === 'season' ? 'season' : 'match:' + String(b.matchId || bad('Match missing'));
       const checks = JSON.parse(this.get('checks') || '{}'); const c = checks[key] || {};
-      const D = await this.awardData(); const out = computeAwards(D, cfg);
+      const D = await this.awardData(); const out = this.calc(D, cfg);
       const snap = b.scope === 'season' ? { season: out.season, russet: out.russet } : out.matches.find(m => m.matchId === String(b.matchId)) || bad('No such match');
       const h = await sha(JSON.stringify(snap));
       if (fn === 'check') {
@@ -404,7 +483,7 @@ export class AwardStore extends DurableObject {
       this.set('pub:' + key, JSON.stringify(pub)); this.addLog('publish', key, who, JSON.stringify({ checkedBy: c.by, h }));
       return { ok: true, published: key };
     }
-    if (fn === 'sync-profiles') return await this.syncProfiles(true);
+    if (fn === 'sync-profiles') { if (!this.isKnpl()) bad('Player Card data is for KNPL only'); return await this.syncProfiles(true); }
     if (fn === 'unpublish') { const key = b.scope === 'season' ? 'season' : 'match:' + b.matchId; this.sql.exec('DELETE FROM kv WHERE k=?', 'pub:' + key); this.addLog('unpublish', key, who, String(b.reason || '')); return { ok: true }; }
     // corrections, always with a reason, always logged
     const reason = String(b.reason || '').trim(); if (!reason) bad('Give a reason for the correction');
@@ -418,11 +497,16 @@ export class AwardStore extends DurableObject {
     bad('Not found', 404);
   }
   pubIndex() { const o = {}; this.sql.exec("SELECT k, v FROM kv WHERE k LIKE 'pub:%'").toArray().forEach(r => { const v = JSON.parse(r.v); o[r.k.slice(4)] = { at: v.at, checkedBy: v.checkedBy, publishedBy: v.publishedBy }; }); return o; }
-  published(matchId) {
+  async published(matchId) {
     const rows = this.sql.exec("SELECT k, v FROM kv WHERE k LIKE 'pub:%'").toArray().map(r => [r.k.slice(4), JSON.parse(r.v)]);
-    const out = { ok: true, tournament: JSON.parse(this.get('tournament') || '{}'), matches: [], season: null };
+    const out = { ok: true, tournament: JSON.parse(this.get('tournament') || '{}'), cfg: this.publicCfg(), matches: [], season: null };
     rows.forEach(([k, v]) => { if (k === 'season') out.season = Object.assign({ at: v.at }, v.data); else if (!matchId || k === 'match:' + matchId) out.matches.push(Object.assign({ at: v.at }, v.data)); });
     out.matches.sort((a, b) => b.at - a.at);
+    // photos of the winners only (small), for the public award cards
+    const ids = new Set(); out.matches.forEach(m => (m.awards || []).forEach(a => ids.add(String(a.id))));
+    if (out.season) { Object.values(out.season.season || {}).forEach(l => (l || []).slice(0, 3).forEach(x => ids.add(String(x.id)))); (out.season.russet || []).forEach(x => ids.add(String(x.id))); }
+    const sq = await this.squads(); out.photos = {}; ids.forEach(id => { const q = (sq.squads || {})[id]; if (q && q.p) out.photos[id] = q.p; });
+    out.labels = this.labels();
     return out;
   }
 

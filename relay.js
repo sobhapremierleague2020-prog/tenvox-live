@@ -268,9 +268,17 @@
   const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
   const ENGINE_KEY = 'tenvoxEngineKey';
   const eng = { have: null, sent: {}, mvp: {}, busy: false, last: '', fails: 0 };
+  // which Award Engine tournament this CricHeroes tournament belongs to (set in the KNPL Admin Desk; not found = KNPL)
+  async function engineT() {
+    if (eng.t && Date.now() - eng.tAt < 10 * 60000) return eng.t;
+    try { const j = await (await tfetch(ENGINE + '/public/which?ch=' + encodeURIComponent(T.id))).json(); eng.t = j.t || 'knpl'; eng.tName = j.name || 'KNPL'; }
+    catch (e) { eng.t = eng.t || 'knpl'; }
+    eng.tAt = Date.now(); if (ui.eng && !eng.badKey) ui.eng.title = 'Award Engine tournament: ' + (eng.tName || eng.t); return eng.t;
+  }
   async function engine(path, body) {
     const key = localStorage.getItem(ENGINE_KEY); if (!key) return null;
-    const r = await tfetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key }, body || {})) });
+    const t = await engineT();
+    const r = await tfetch(ENGINE + path + (t !== 'knpl' ? (path.includes('?') ? '&' : '?') + 't=' + t : ''), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key }, body || {})) });
     const out = await r.json().catch(() => ({}));
     if (r.status === 401) { eng.badKey = true; throw new Error('Award Engine key is not valid'); }
     if (!r.ok || !out.ok) throw new Error('Award Engine ' + r.status + (out.error ? ': ' + out.error : ''));

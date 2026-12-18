@@ -75,16 +75,21 @@ label{font-size:12px;color:var(--mute);display:block;margin:10px 0 4px}
   main{padding:12px 12px 70px}.card{padding:12px}.a{padding:10px;gap:10px}.a .ph{width:48px;height:48px}
 }
 details.notes summary{cursor:pointer;font-weight:700;color:var(--gold);list-style:none}details.notes summary::-webkit-details-marker{display:none}
+.tour{display:flex;align-items:center;gap:7px;margin-left:12px;padding:4px 10px 4px 4px;border:1.5px solid var(--line);border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;max-width:46vw}.tour:empty{display:none}.tour img{width:24px;height:24px;border-radius:50%;object-fit:cover;background:#fff}.tour span{overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
-<header><div class="bar"><div class="brand"><b>TENVOX</b> AWARDS PODIUM<small>VERIFY · PUBLISH · FLEXCARD</small></div>
+<header><div class="bar"><div class="brand"><b>TENVOX</b> AWARDS PODIUM<small>VERIFY · PUBLISH · FLEXCARD</small></div><div class="tour" id="tour"></div>
   <div class="tabs" id="tabs" hidden><button data-v="matches" class="on">MATCH AWARDS</button><button data-v="season">SEASON AWARDS</button><button data-v="data">PLAYER DATA</button><button data-v="log">LOG</button></div>
   <div class="who" id="who"></div></div></header>
 <main id="app"></main>
 <script>
 'use strict';
 const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
+// which tournament: podium.html?t=<id> (no t = KNPL)
+const TOUR = (new URLSearchParams(location.search).get('t') || 'knpl').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'knpl';
+const TQ = TOUR === 'knpl' ? '' : '?t=' + TOUR;
+const LB = n => (S.D && S.D.labels && S.D.labels[n]) || n;
 const EV = { GC: ['Great catch', 3], DH: ['Direct-hit run-out', 3], SB: ['Saved boundary', 2], DC: ['Dropped catch', -2], MF: ['Misfield – boundary', -1] };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,13 +97,13 @@ const ini = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0
 const S = { key: sessionStorage.getItem('podKey') || '', by: localStorage.getItem('podBy') || '', view: 'matches', D: null, open: {} };
 
 async function api(fn, body) {
-  const r = await fetch(ENGINE + '/podium/' + fn, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.key, by: S.by }, body || {})) });
+  const r = await fetch(ENGINE + '/podium/' + fn + TQ, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.key, by: S.by }, body || {})) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; }
   return j;
 }
 async function adminCall(path, body) {
-  const r = await fetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.key }, body)) });
+  const r = await fetch(ENGINE + path + (path.includes('?') ? TQ.replace('?', '&') : TQ), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.key }, body)) });
   const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.error || 'Server ' + r.status); return j;
 }
 
@@ -171,7 +176,8 @@ function render() {
   ({ matches: viewMatches, season: viewSeason, data: viewData, log: viewLog })[S.view]();
 }
 function header() {
-  const d = S.D.data, h = S.D.health || {};
+  const d = S.D.data, h = S.D.health || {}, tc = S.D.tcfg || {};
+  brand(tc);
   const relay = h.relayAgeSec == null ? ['–', 'none'] : h.relayAgeSec < 180 ? ['Live', 'ok'] : [Math.round(h.relayAgeSec / 60) + ' min ago', 'warn'];
   return `<div class="stats">
     <div class="stat"><b>${d.matches}</b><span>matches from the relay</span></div>
@@ -189,7 +195,7 @@ function viewMatches() {
     list.map(m => { const key = 'match:' + m.matchId;
       return `<div class="card match"><div class="mh"><div><div class="t">${esc(m.a)} v ${esc(m.b)}</div><div class="r">${esc(m.round)} · ${m.winner ? 'won by ' + esc(m.winner) : 'no result'} · ${m.marked ? 'field marking ✓' : '<span style="color:var(--gold)">no field marking: 50% MVP + 50% Win-Impact</span>'}</div></div>${stateChip(key)}</div>
       <div class="aw">${m.awards.map(a => `<div class="a"><div class="ph" style="${photo(a.id) ? `background-image:url('${esc(photo(a.id))}')` : ''}">${photo(a.id) ? '' : esc(ini(a.name))}${jno(a.id) ? `<i>#${esc(jno(a.id))}</i>` : ''}</div>
-        <div style="flex:1;min-width:0"><div class="k">${esc(a.award)}</div><div class="n">${esc(a.name)}</div><div class="tm">${esc(a.teamName || '')} · score ${a.score}</div>${partsHtml(a.parts, a.w)}</div></div>`).join('')}</div>
+        <div style="flex:1;min-width:0"><div class="k">${esc(LB(a.award))}</div><div class="n">${esc(a.name)}</div><div class="tm">${esc(a.teamName || '')} · score ${a.score}</div>${partsHtml(a.parts, a.w)}</div></div>`).join('')}</div>
       ${pubButtons('match', m.matchId)}<div class="fix" id="fix-${esc(m.matchId)}"></div></div>`; }).join(''));
   wirePub($('#app'));
 }
@@ -217,16 +223,22 @@ async function fixPanel(id, el) {
   document.getElementById('ka-' + id).onclick = () => { const [pid, tid] = document.getElementById('kp-' + id).value.split('|'); run('keeper', { playerId: pid, teamId: tid }); };
 }
 
+// tournament name, logo and colour in the header (Non-KNPL tournaments carry their own branding)
+function brand(tc) {
+  const el = document.querySelector('#tour'); if (!el || !tc.name) return;
+  el.innerHTML = `${tc.logo ? `<img src="${ENGINE + tc.logo + (TOUR === 'knpl' ? '' : '&t=' + TOUR)}" alt="">` : ''}<span>${esc(tc.name)}${tc.season ? ' · S' + esc(tc.season) : ''}</span>`;
+  el.style.borderColor = tc.theme || ''; document.title = (tc.name || 'TENVOX') + ' · Awards Podium';
+}
 // ---------- SEASON AWARDS ----------
 const SEASON_ORDER = ['Star of the League', 'Best Batter', 'Best Bowler', 'Best Fielder', 'Best Keeper', 'Best Captain', 'Emerging Player', 'Unsung Hero', 'Kayika Sreshta', 'Gouthamam Award', 'Fair Play', 'Fastest Fifty', 'Best Economy', 'Four Square', 'Smashing Sixer'];
 function viewSeason() {
   const se = S.D.season;
   const box = t => { const l = se[t] || [];
-    return `<div class="card"><div class="mh"><div class="t">${esc(t)}</div></div>${!l.length ? '<div style="color:var(--mute);margin-top:8px">No eligible player yet.</div>' :
+    return `<div class="card"><div class="mh"><div class="t">${esc(LB(t))}</div></div>${!l.length ? '<div style="color:var(--mute);margin-top:8px">No eligible player yet.</div>' :
       `<table class="lb">${l.map(x => `<tr class="${x.rank === 1 ? 'top' : ''}"><td class="rk">${x.rank}</td><td><b>${esc(x.name)}</b> <span style="color:var(--mute);font-size:12px">${x.kind === 'team' ? '' : esc(x.teamName || '')}${x.matches ? ' · ' + x.matches + ' m' : ''}</span>
         ${x.rank === 1 ? partsHtml(x.parts, x.w) : `<div class="mini">${Object.entries(x.parts || {}).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join('')}</div>`}</td><td class="sc">${x.score}</td></tr>`).join('')}</table>`}</div>`; };
   $('#app').innerHTML = header() + `<h2>Season awards · ${stateChip('season')}</h2><div class="card sticky-pub"><div style="flex:1;color:var(--mute);font-size:13px">Season awards are published together, right after the Final. Check every award, then a second person publishes.</div>${pubButtons('season')}</div>
-    <h2>Russet Cap XI</h2><div class="card"><div class="xi">${S.D.russet.map(p => `<div class="p"><div class="ph" style="${photo(p.id) ? `background-image:url('${esc(photo(p.id))}')` : ''}">${photo(p.id) ? '' : esc(ini(p.name))}</div><em>${esc(p.role)}</em><b>${esc(p.name)}</b><div style="font-size:11px;color:var(--mute)">${esc(p.teamName || '')} · ${p.score}</div></div>`).join('') || '<div style="color:var(--mute)">Not enough players yet.</div>'}</div></div>
+    ${S.D.russet.length ? `<h2>${esc(LB('Russet Cap XI'))}</h2>` : ''}<div class="card" ${S.D.russet.length ? '' : 'hidden'}><div class="xi">${S.D.russet.map(p => `<div class="p"><div class="ph" style="${photo(p.id) ? `background-image:url('${esc(photo(p.id))}')` : ''}">${photo(p.id) ? '' : esc(ini(p.name))}</div><em>${esc(p.role)}</em><b>${esc(p.name)}</b><div style="font-size:11px;color:var(--mute)">${esc(p.teamName || '')} · ${p.score}</div></div>`).join('') || '<div style="color:var(--mute)">Not enough players yet.</div>'}</div></div>
     <h2>Awards</h2><div class="grid2">${SEASON_ORDER.filter(t => se[t]).map(box).join('')}</div>
     <h2>Season Rating · all players</h2><div class="card"><table class="lb">${S.D.players.slice(0, 60).map((p, i) => `<tr><td class="rk">${i + 1}</td><td><b>${esc(p.name)}</b> <span style="color:var(--mute);font-size:12px">${esc(p.teamName || '')} · ${p.m} m · ${p.runs} runs · ${p.wkts} wkts</span><div class="mini">${Object.entries({ Performance: p.parts.perf, 'Win-Impact': p.parts.win, Awards: p.parts.aw, Consistency: p.parts.cons, Field: p.parts.fi }).map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}${p.awards.length ? `<span>🏅 <b>${esc(p.awards.join(', '))}</b></span>` : ''}</div></td><td class="sc">${p.rating}</td></tr>`).join('')}</table></div>`;
   wirePub($('#app'));
@@ -239,7 +251,7 @@ function viewData() {
   $('#app').innerHTML = header() + `<h2>From the KNPL Player Card</h2><div class="card">
     <div style="font-size:13px;color:var(--mute)">Year &amp; month of birth, main and sub profession, playing role, category, new to KNPL (no KNPL season in Player Stats) and jersey number come straight from the registration Sheet, every 30 minutes.</div>
     <div style="margin-top:8px;font-weight:700;color:${ps.err || !ps.linked ? 'var(--gold)' : 'var(--green)'}">${!ps.linked ? 'Not linked yet: set PROFILE_SECRET in the Award Engine' : ps.err ? 'Last sync failed: ' + esc(ps.err) : ps.ok ? 'Last synced ' + new Date(ps.ok).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not synced yet'}</div>
-    <div class="btns"><button class="b g" id="sync">Sync from Player Card now</button></div><div class="msg" id="sm"></div></div>
+    <div class="btns" ${(S.D.tcfg || {}).type === 'other' ? 'hidden' : ''}><button class="b g" id="sync">Sync from Player Card now</button></div><div class="msg" id="sm"></div></div>
     <h2>Manual upload (other tournaments, or to correct a player)</h2><div class="card">
     <div style="color:var(--mute);font-size:13px">One player per line, copied from Excel (columns in this order):<br><b style="color:var(--ink)">CricHeroes ID · Category (Conqueror / Dominator / Rising Star) · Year of birth · New to KNPL (Yes/No) · Profession · Role (Opener / Middle order / All-rounder / Bowler / Keeper) · Jersey no.</b><br>Blank cells are left unchanged. Used for Rising Star of the Match, Unsung Hero, Emerging Player (new to KNPL; year of birth breaks ties), Kayika Sreshta and the Russet Cap XI.</div>
     <textarea id="pd" rows="8" placeholder="1639858	Rising Star	1998	Yes	Engineer	Opener	7"></textarea>

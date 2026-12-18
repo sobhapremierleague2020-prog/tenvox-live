@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081428">
+<title>Awards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#081428;--card:#0F2547;--line:#21406E;--ink:#F4F1EA;--mute:#94A6C2;--acc:#18C97A;--gold:#F7B500}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Poppins,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.top{position:relative;padding:22px 16px 18px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 70%);border-bottom:1px solid var(--line)}
+.top img{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid var(--acc);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.top h1{margin:10px 0 2px;font-size:22px;line-height:1.2}.top .s{color:var(--mute);font-size:13px}
+.top .by{font-size:11px;letter-spacing:.14em;color:var(--mute);margin-top:6px;text-transform:uppercase}
+main{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+.tabs{display:flex;gap:6px;position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0}
+.tabs button{flex:1;padding:10px 6px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:13px;color:var(--mute)}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#061b12}
+.mt{margin:16px 0 8px;font-size:12px;letter-spacing:.12em;color:var(--mute);font-weight:700;text-transform:uppercase}
+.mt b{color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px;display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.aw{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:center;text-align:left}
+.aw .ph{width:64px;height:64px;border-radius:16px;flex:none;background:#1b2f52 center/cover;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:var(--mute);border:2px solid var(--acc)}
+.aw .k{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+.aw .n{font-weight:800;font-size:16px;line-height:1.2}.aw .t{font-size:12px;color:var(--mute)}
+.aw .sh{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.06);font-size:14px}
+.aw.big{grid-column:1/-1;padding:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--card)),var(--card))}
+.aw.big .ph{width:90px;height:90px;border-radius:22px}.aw.big .n{font-size:20px}
+.lb{width:100%;border-collapse:collapse;margin-top:6px}.lb td{padding:7px 4px;border-top:1px solid var(--line);font-size:13px}.lb td:first-child{width:26px;color:var(--mute);font-weight:800}.lb td:last-child{text-align:right;font-weight:800}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px}
+.box h3{margin:0 0 4px;font-size:14px;color:var(--acc)}
+.xi{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.xi div{text-align:center;font-size:12px;font-weight:700}.xi .ph{width:64px;height:64px;margin:0 auto 4px;border-radius:50%;background:#1b2f52 center/cover;border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.xi small{display:block;color:var(--mute);font-weight:600}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.foot{text-align:center;color:var(--mute);font-size:11px;margin-top:30px;letter-spacing:.1em}
+.dlg{position:fixed;inset:0;z-index:20;background:rgba(2,8,18,.85);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg .b{max-width:420px;width:100%;text-align:center}.dlg img{width:100%;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.dlg .row{display:flex;gap:8px;margin-top:12px}.dlg .row button,.dlg .row a{flex:1;padding:13px;border-radius:12px;font-weight:800;text-decoration:none;text-align:center;font-size:14px}
+.go{background:var(--acc);color:#061b12}.wa{background:#25D366;color:#062014}.cl{background:var(--card);border:1px solid var(--line);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="top" id="top"><div class="s">Loading…</div></div>
+<main><div class="tabs" id="tabs" hidden><button data-v="m" class="on">MATCH AWARDS</button><button data-v="s">SEASON AWARDS</button></div><div id="app"></div>
+<div class="foot">POWERED BY TENVOX AWARD ENGINE</div></main>
+<script>
+'use strict';
+// Public award page for any tournament: awards.html?t=<id> (no t = KNPL). Shows only results the Awards Podium has published.
+const ENGINE = /^localhost$|^127\./.test(location.hostname) && new URLSearchParams(location.search).get('engine') || 'https://tenvox-awards.sobhapremierleague2020.workers.dev';   // ?engine= only for local tests
+const TOUR = (new URLSearchParams(location.search).get('t') || 'knpl').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'knpl';
+const TQ = TOUR === 'knpl' ? '' : '?t=' + TOUR;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ini = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+let D = null, C = null, view = 'm', sig = '';
+const LB = n => (D && D.labels && D.labels[n]) || n;
+const photo = id => (D && D.photos && D.photos[id]) || '';
+const logoUrl = () => C && C.logo ? ENGINE + C.logo + (TOUR === 'knpl' ? '' : '&t=' + TOUR) : '';
+
+async function load() {
+  try {
+    const r = await fetch(ENGINE + '/public/awards' + TQ, { cache: 'no-store' }); D = await r.json(); C = D.cfg || {};
+    const s = JSON.stringify([D.matches.map(m => m.at), D.season && D.season.at]);
+    if (s === sig) return; sig = s;
+    try { localStorage.setItem('awPage_' + TOUR, JSON.stringify(D)); } catch (e) { }
+  } catch (e) { if (!D) { try { D = JSON.parse(localStorage.getItem('awPage_' + TOUR)); C = D.cfg || {}; } catch (x) { } } if (!D) { $('#app').innerHTML = '<div class="empty">Could not load the awards. Check the internet and try again.</div>'; return; } }
+  paint();
+}
+function paint() {
+  document.documentElement.style.setProperty('--acc', C.theme || '#18C97A');
+  document.title = (C.name || 'Awards') + ' · Awards';
+  $('#top').innerHTML = `${logoUrl() ? `<img src="${esc(logoUrl())}" alt="">` : ''}<h1>${esc(C.name || 'Awards')}</h1><div class="s">${C.season ? 'Season ' + esc(C.season) + ' · ' : ''}Awards</div>${C.org ? `<div class="by">Organised by ${esc(C.org)}</div>` : ''}`;
+  $('#tabs').hidden = false; render();
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+
+function card(a, big) {
+  const p = photo(a.id);
+  return `<button class="aw ${big ? 'big' : ''}" data-share='${esc(JSON.stringify({ k: a.k, id: a.id, n: a.name, t: a.teamName || '', sub: a.sub || '' }))}'>
+    <div class="ph" ${p ? `style="background-image:url('${esc(p)}')"` : ''}>${p ? '' : esc(ini(a.name))}</div>
+    <div style="min-width:0"><div class="k">${esc(a.k)}</div><div class="n">${esc(a.name)}</div><div class="t">${esc(a.teamName || '')}${a.sub ? ' · ' + esc(a.sub) : ''}</div></div><span class="sh">⤴</span></button>`;
+}
+function render() {
+  const el = $('#app');
+  if (view === 'm') {
+    if (!D.matches.length) { el.innerHTML = '<div class="empty">🏆 Match awards appear here after each match is verified.</div>'; return; }
+    el.innerHTML = D.matches.map(m => `<div class="mt">${esc(m.round || 'Match')}<b>${esc(m.a)} v ${esc(m.b)}</b></div><div class="cards">${(m.awards || []).map((a, i) => card(Object.assign({}, a, { k: LB(a.award) }), i === 0)).join('')}</div>`).join('');
+  } else {
+    const S = D.season;
+    if (!S) { el.innerHTML = '<div class="empty">🏆 Season awards are announced after the Final.</div>'; return; }
+    const order = Object.keys(S.season || {});
+    const tops = order.map(k => { const x = (S.season[k] || [])[0]; return x ? card({ k: LB(k), id: x.id, name: x.name, teamName: x.kind === 'team' ? '' : x.teamName, sub: '' }, false) : ''; }).join('');
+    const xi = (S.russet || []).length ? `<div class="box"><h3>${esc(LB('Russet Cap XI'))}</h3><div class="xi">${S.russet.map(x => { const p = photo(x.id); return `<div><div class="ph" ${p ? `style="background-image:url('${esc(p)}')"` : ''}>${p ? '' : esc(ini(x.name))}</div>${esc(x.name)}<small>${esc(x.role)} · ${esc(x.teamName || '')}</small></div>`; }).join('')}</div></div>` : '';
+    const boards = order.map(k => `<div class="box"><h3>${esc(LB(k))}</h3><table class="lb">${(S.season[k] || []).slice(0, 5).map(x => `<tr><td>${x.rank}</td><td><b>${esc(x.name)}</b> <span style="color:var(--mute)">${x.kind === 'team' ? '' : esc(x.teamName || '')}</span></td><td>${esc(x.score)}</td></tr>`).join('')}</table></div>`).join('');
+    el.innerHTML = `<div class="mt">Winners</div><div class="cards">${tops}</div>${xi ? '<div class="mt">Team</div>' + xi : ''}<div class="mt">Top 5</div>${boards}`;
+  }
+  el.querySelectorAll('[data-share]').forEach(b => b.onclick = () => share(JSON.parse(b.dataset.share)));
+}
+
+// ---------- share: a 1080x1350 poster image, made on the phone ----------
+const img = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+async function share(a) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const acc = C.theme || '#18C97A';
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0b1e3d'); g.addColorStop(1, '#050d1c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const r = x.createRadialGradient(W / 2, 520, 40, W / 2, 520, 620); r.addColorStop(0, acc + '66'); r.addColorStop(1, 'transparent'); x.fillStyle = r; x.fillRect(0, 0, W, H);
+  x.textAlign = 'center';
+  const [lg, ph] = await Promise.all([img(logoUrl()), img(photo(a.id))]);
+  const safe = i => { try { const t = document.createElement('canvas').getContext('2d'); t.drawImage(i, 0, 0, 1, 1); t.getImageData(0, 0, 1, 1); return true; } catch (e) { return false; } };
+  if (lg && safe(lg)) { x.save(); x.beginPath(); x.arc(W / 2, 120, 72, 0, 7); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.clip(); x.drawImage(lg, W / 2 - 72, 48, 144, 144); x.restore(); }
+  x.fillStyle = '#F4F1EA'; x.font = '800 40px Poppins, sans-serif'; x.fillText((C.name || '').toUpperCase().slice(0, 40), W / 2, 250);
+  x.fillStyle = '#94A6C2'; x.font = '600 28px Poppins, sans-serif'; x.fillText(C.season ? 'SEASON ' + C.season : '', W / 2, 292);
+  // photo
+  x.save(); x.beginPath(); x.roundRect(W / 2 - 240, 340, 480, 480, 60); x.closePath(); x.fillStyle = '#1b2f52'; x.fill(); x.lineWidth = 10; x.strokeStyle = acc; x.stroke(); x.clip();
+  if (ph && safe(ph)) { const s = Math.max(480 / ph.width, 480 / ph.height); x.drawImage(ph, W / 2 - ph.width * s / 2, 580 - ph.height * s / 2, ph.width * s, ph.height * s); }
+  else { x.fillStyle = '#94A6C2'; x.font = '800 160px Poppins, sans-serif'; x.textBaseline = 'middle'; x.fillText(ini(a.n), W / 2, 590); x.textBaseline = 'alphabetic'; }
+  x.restore();
+  x.fillStyle = acc; x.font = '800 58px Poppins, sans-serif'; x.fillText(String(a.k).toUpperCase(), W / 2, 935);
+  x.fillStyle = '#F4F1EA'; x.font = '800 76px Poppins, sans-serif'; fit(x, a.n, W - 120, 76); x.fillText(a.n, W / 2, 1035);
+  x.fillStyle = '#94A6C2'; x.font = '600 36px Poppins, sans-serif'; x.fillText(a.t || '', W / 2, 1092);
+  if (C.org) { x.font = '600 26px Poppins, sans-serif'; x.fillText('Organised by ' + C.org, W / 2, 1220); }
+  x.fillStyle = '#5d7194'; x.font = '700 22px Poppins, sans-serif'; x.fillText('TENVOX AWARD ENGINE', W / 2, 1290);
+  const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .9)); const url = URL.createObjectURL(blob);
+  const fname = (a.k + '-' + a.n).replace(/[^a-z0-9]+/gi, '-') + '.jpg';
+  const text = `🏆 ${a.k}: ${a.n}${a.t ? ' (' + a.t + ')' : ''}\n${C.name || ''}${C.season ? ' · Season ' + C.season : ''}\n${location.href}`;
+  const d = document.createElement('div'); d.className = 'dlg';
+  d.innerHTML = `<div class="b"><img src="${url}" alt=""><div class="row"><button class="go" id="sv">${navigator.canShare ? 'Share image' : 'Download'}</button><a class="wa" target="_blank" href="https://wa.me/?text=${encodeURIComponent(text)}">WhatsApp</a></div><div class="row"><button class="cl" id="cx">Close</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#cx').onclick = () => { d.remove(); URL.revokeObjectURL(url); };
+  d.querySelector('#sv').onclick = async () => {
+    const f = new File([blob], fname, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { } }
+    const l = document.createElement('a'); l.href = url; l.download = fname; l.click();
+  };
+}
+function fit(x, t, w, size) { while (size > 30 && x.measureText(t).width > w) { size -= 4; x.font = `800 ${size}px Poppins, sans-serif`; } }
+
+load(); setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60000);
+</script>
+</body>
+</html>

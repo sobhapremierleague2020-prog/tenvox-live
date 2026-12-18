@@ -211,6 +211,7 @@ body.slim .tabs{margin-top:6px}
 .mobw{display:flex;align-items:center;gap:8px}.mobw span{font-weight:800;color:var(--mute);padding:0 4px}.mobw .li{flex:1;letter-spacing:.06em}
 #lgo{margin-top:18px}
 .urow{display:grid;grid-template-columns:1.3fr 1fr 40px;gap:6px;margin-bottom:6px}.urow .txt{min-width:0;padding:10px}.urow button{border-radius:10px;background:var(--card2);color:var(--red);font-weight:800}
+.tchip{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 auto 12px;padding:4px 12px 4px 4px;border:1.5px solid var(--line);border-radius:99px;font-size:12.5px;font-weight:700}.tchip img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#fff}.tchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* toast with undo */
 .toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;overflow:hidden}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -242,6 +243,9 @@ input.txt{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line
 <script>
 'use strict';
 const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
+// which tournament: xtap.html?t=<id> (no t = KNPL). Each tournament has its own XTAPPERS list and data.
+const TOUR = (new URLSearchParams(location.search).get('t') || 'knpl').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'knpl';
+const TQ = TOUR === 'knpl' ? '' : '?t=' + TOUR;
 const EV = {
   GC: { t: 'Great catch', ml: 'മികച്ച ക്യാച്ച്', p: 3 },
   DH: { t: 'Direct-hit run-out', ml: 'ഡയറക്ട് ഹിറ്റ് റൺഔട്ട്', p: 3 },
@@ -254,7 +258,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Practice mode (xtap.html?demo=1): the same screens on made-up KNPL data, all inside this phone; nothing is sent or saved anywhere.
 const DEMO = /[?&]demo=1\b/.test(location.search);
-const PK = DEMO ? 'xtapDemo_' : '';
+const PK = DEMO ? 'xtapDemo_' : TOUR === 'knpl' ? '' : 'xtap_' + TOUR + '_';
 const store = {
   get: (k, d) => { try { const v = localStorage.getItem(PK + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set: (k, v) => { try { localStorage.setItem(PK + k, JSON.stringify(v)); } catch (e) { } }
@@ -268,7 +272,7 @@ async function api(fn, body) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), fn === 'state' ? 12000 : 20000), t0 = Date.now();
   try {
     // text/plain = a "simple" request: no extra permission round-trip before every call (half the waiting on a weak network)
-    const r = await fetch(ENGINE + '/xtap/' + fn, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ name: S.login, mobile: S.code }, body || {})), signal: c.signal, keepalive: fn !== 'state' });
+    const r = await fetch(ENGINE + '/xtap/' + fn + TQ, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ name: S.login, mobile: S.code }, body || {})), signal: c.signal, keepalive: fn !== 'state' });
     NET.ms = Date.now() - t0; NET.fail = 0;
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) { const e = new Error(j.error || ('Server ' + r.status)); e.status = r.status; throw e; }
@@ -462,8 +466,17 @@ function render() {
 }
 $('#back').onclick = () => { if (S.view === 'admin' && !S.code) { S.view = 'list'; return render(); } S.view = 'list'; S.side = null; S.setXI = null; S.pick = null; closeSheet(); render(); };
 
+// tournament branding (name, logo, colour) from the engine; kept on the phone for weak networks
+let TC = store.get('xtapTour', null);
+async function loadBrand() {
+  if (DEMO) return;
+  try { TC = await (await fetch(ENGINE + '/public/tcfg' + TQ)).json(); store.set('xtapTour', TC); } catch (e) { }
+  paintBrand();
+}
+function tourChip() { return TC && TC.name ? `<div class="tchip" style="border-color:${esc(TC.theme || '')}">${TC.logo ? `<img src="${esc(ENGINE + TC.logo + (TOUR === 'knpl' ? '' : '&t=' + TOUR))}" alt="">` : ''}<span>${esc(TC.name)}${TC.season ? ' · Season ' + esc(TC.season) : ''}</span></div>` : ''; }
+function paintBrand() { if (!TC) return; document.title = 'XTAP · ' + TC.name; const c = document.querySelector('.tchip'); if (c) c.outerHTML = tourChip(); }
 function viewLogin(msg) {
-  $('#app').innerHTML = `<form class="login" id="lf" autocomplete="on"><h1><b>X</b>TAP</h1><p>Sign in with your name and mobile number<br><span class="ml">പേരും മൊബൈൽ നമ്പറും നൽകുക</span></p>
+  $('#app').innerHTML = `<form class="login" id="lf" autocomplete="on">${tourChip()}<h1><b>X</b>TAP</h1><p>Sign in with your name and mobile number<br><span class="ml">പേരും മൊബൈൽ നമ്പറും നൽകുക</span></p>
     <label class="lb">Your name <span class="ml">· പേര്</span></label>
     <input class="txt li" id="ln" name="name" autocomplete="name" autocapitalize="words" maxlength="40" placeholder="e.g. Ravi Kumar" value="${esc(S.login || '')}">
     <label class="lb">Mobile number <span class="ml">· മൊബൈൽ നമ്പർ</span></label>
@@ -497,7 +510,7 @@ function viewList() {
       ${m.xtapper && m.open.taps ? `<span class="xtl ${m.xtapper === S.name ? 'me' : ''}">${m.xtapper === S.name ? '🎯 You' : '👀 ' + esc(m.xtapper)}</span>` : ''}<span style="font-size:22px;color:var(--mute)">›</span></button>`).join('');
   const live = d.matches.filter(m => m.state === 'live'), ended = d.matches.filter(m => m.state === 'ended'), up = d.matches.filter(m => m.state === 'upcoming');
   const relayNote = d.relayAgeSec == null || d.relayAgeSec > 300 ? `<div class="card" style="border-color:#F7B50066;color:var(--gold);font-size:13px;margin-bottom:6px">Live score link is not running right now. You can still tap: pick the match below.</div>` : '';
-  $('#app').innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:12px;color:var(--mute)">Umpire</div><div style="font-weight:800;font-size:18px">${esc(S.name)}</div></div>
+  $('#app').innerHTML = `${tourChip()}<div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-size:12px;color:var(--mute)">Umpire</div><div style="font-weight:800;font-size:18px">${esc(S.name)}</div></div>
       <button class="big ghost" style="width:auto;margin:0;padding:9px 14px;font-size:13px" id="out">Sign out</button></div>
     ${relayNote}${sec('Live now', live)}${sec('Just ended', ended)}${sec('Coming up', up)}
     ${!d.matches.length ? '<div class="empty">No match right now.<br>Matches show here when the TENVOX Relay is running.</div>' : ''}`;
@@ -863,7 +876,7 @@ async function viewAdmin() {
     $('#go').onclick = () => { key = $('#ak').value.trim(); if (key) { sessionStorage.setItem('xtapAdmin', key); viewAdmin(); } };
   };
   if (!key) return ask();
-  const call = async body => { const r = await fetch(ENGINE + '/admin/umpires', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key }, body)) }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; } return j; };
+  const call = async body => { const r = await fetch(ENGINE + '/admin/umpires' + TQ, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key }, body)) }); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; } return j; };
   let list;
   try { list = (await call({})).list; } catch (e) { sessionStorage.removeItem('xtapAdmin'); return ask(e.status === 401 ? 'That admin key is not right.' : 'No connection.'); }
   const draw = msg => {
@@ -885,7 +898,7 @@ async function viewAdmin() {
       const rows = $('#jt').value.split(/\r?\n/).map(l => l.split(/[,\t;]/).map(x => x.replace(/["']/g, '').trim())).filter(c => /^\d{3,}$/.test(c[0] || '') && c[1]).map(c => ({ id: c[0], no: c[1] }));
       const m = $('#jmsg');
       if (!rows.length) { m.style.color = 'var(--red)'; m.textContent = 'No lines with a CricHeroes ID and a number.'; return; }
-      try { const r = await fetch(ENGINE + '/admin/jerseys', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, rows }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error);
+      try { const r = await fetch(ENGINE + '/admin/jerseys' + TQ, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, rows }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error);
         m.style.color = 'var(--green)'; m.textContent = j.saved + ' jersey numbers saved' + (j.saved < rows.length ? ' (' + (rows.length - j.saved) + ' lines skipped)' : '') + '.'; }
       catch (e) { m.style.color = 'var(--red)'; m.textContent = e.message || 'No connection.'; }
     };
@@ -905,6 +918,7 @@ async function viewAdmin() {
 if (DEMO) { $('#demobar').hidden = false; document.title = 'TENVOX XTAP · Practice'; }
 render();
 if (S.code) { load(); flush(); }
+loadBrand();
 </script>
 </body>
 </html>

@@ -102,7 +102,7 @@ h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
 .sheet .who b{font-size:19px;display:block}.sheet .who span{font-size:12px;color:var(--mute)}
 .sheet .x{margin-left:auto;align-self:flex-start;width:40px;height:40px;border-radius:12px;background:var(--card);font-size:20px}
 .sheet .evs .ev{min-height:84px}
-.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}@media(max-width:480px){.acts{grid-template-columns:1fr 1fr!important}}
 .acts button{padding:13px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:13px}
 .acts button.on{border-color:var(--gold);color:var(--gold)}
 .jin{display:flex;gap:8px;margin-top:4px}.jin input{flex:1;font-size:22px;font-weight:800;text-align:center}
@@ -122,6 +122,36 @@ h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
   .hint.fh{display:none}
 }
 @media(max-height:700px){header.top{padding:7px 12px}.brand small{display:none}main{padding-top:8px}}
+/* ---- full screen, live strip, fit-to-screen field, softer feel ---- */
+.fsb{margin-left:6px;width:36px;height:36px;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
+.pill{margin-left:auto}.pill[hidden]+.fsb{margin-left:auto}.fsb:active,.blk:active,.ev:active,.acts button:active,.tabs button:active{transform:scale(.96)}
+button{transition:transform .12s ease,background .2s ease,border-color .2s ease}
+.live2{display:flex;gap:8px;margin-top:8px;font-size:12px}
+.live2 div{flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.live2 em{font-style:normal;display:block;font-size:9.5px;letter-spacing:.1em;color:var(--mute);font-weight:700}
+.live2 b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.live2 small{color:var(--gold);font-weight:700}
+body.match main{display:flex;flex-direction:column;height:calc(100dvh - var(--hh,58px));padding-bottom:10px;overflow:hidden}
+body.match #body{flex:1;min-height:0;display:flex;flex-direction:column}
+body.match #body.scroll{overflow:auto}
+.xi.fit{flex:1;min-height:0;align-content:start;grid-auto-rows:var(--bh,auto)}
+.xi.fit .blk{height:var(--bh);display:flex;flex-direction:column;align-items:center;padding:5px 5px 6px}
+.xi.fit .blk .ph{flex:1;min-height:0;width:100%;aspect-ratio:auto}
+.xi.fit .blk .nm{flex:none;max-height:2.4em;overflow:hidden}
+.xifoot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mute);padding:6px 2px 0}
+.xifoot button{background:none;color:var(--mute);text-decoration:underline;font-size:11px;padding:4px}
+.ph{transition:opacity .3s}.ph.ld{opacity:.35}
+.dlg{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,8,18,.7);backdrop-filter:blur(3px)}
+.dlg .box{width:min(92vw,420px);background:#0f2547;border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.dlg h3{margin:0 0 6px;font-size:18px}.dlg p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dlg .row2 button{padding:13px;border-radius:12px;font-weight:800}
+.dlg .no{background:var(--card2)}.dlg .yes{background:var(--green);color:#062014}
+.sheet{backdrop-filter:blur(6px)}
+.tl{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:5px}.tl.r{margin:0 0 0 5px}
+@media(max-width:480px){#demobar .ml{display:none}#demobar{font-size:11px!important;padding:4px 8px!important}#demobar br{display:none}}
+@media(max-height:720px){.live2{margin-top:5px;gap:6px}.live2 div{padding:4px 7px}.live2 span{display:none}.over{margin-top:2px}
+  .tabs{margin:6px 0 0;padding:4px 0}.tabs button{padding:7px 4px}.seg{padding:3px}.seg button{padding:6px}.xi.fit{margin-top:6px!important}}
+.xi.fit.tight .blk .nm{font-size:11px;line-height:1.15;max-height:2.3em}.xi.fit.tight .no{font-size:15px;padding:1px 5px}
 /* toast with undo */
 .toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;overflow:hidden}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -143,6 +173,7 @@ input.txt{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line
   <button class="back" id="back" hidden>‹</button>
   <div class="brand"><b>TENVOX</b> XTAP<small>EVERY CATCH · EVERY SAVE · EVERY CALL</small></div>
   <div class="pill" id="pill" hidden></div>
+  <button class="fsb" id="fsb" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path id="fsi" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </header>
 <div id="demobar" hidden style="background:#F7B500;color:#201600;text-align:center;font:800 12px Poppins,sans-serif;letter-spacing:.06em;padding:6px 10px">PRACTICE MODE · nothing is saved · try every button<br><span class="ml" style="color:#3a2a00;font-size:11px">പരിശീലന മോഡ് · ഒന്നും സേവ് ആകില്ല</span></div>
 <main id="app"></main>
@@ -184,37 +215,55 @@ async function api(fn, body) {
 }
 
 // ---------- practice mode: a small copy of the Award Engine's XTAP rules, in memory ----------
-const DM = (() => {
-  const FIRST = ['Arjun', 'Vishnu', 'Hari', 'Govind', 'Krishnan', 'Narayanan', 'Sreeraj', 'Akhil', 'Madhav', 'Rahul', 'Sandeep', 'Nikhil', 'Deepak', 'Anand', 'Kiran', 'Rohit', 'Sooraj', 'Adithya', 'Varun', 'Manu', 'Ajay', 'Vivek', 'Gokul', 'Pranav', 'Sanjay', 'Abhijith', 'Jayan', 'Unni'];
-  const T = [{ id: 'A', name: 'Madhura Mavericks' }, { id: 'B', name: 'Kombans of Pataleeputhra' }, { id: 'C', name: 'Kalinga United' }, { id: 'D', name: 'Gandhara Giants' }];
-  const players = {}, jerseys = {};
-  T.forEach((t, ti) => { for (let i = 0; i < 14; i++) { const id = t.id + (i + 1); players[id] = { n: FIRST[(ti * 7 + i) % FIRST.length] + ' ' + 'KNPSMRVGDA'[(i + ti) % 10], p: '', t: t.id }; if (i < 12) jerseys[id] = String([7, 10, 18, 23, 45, 9, 33, 11, 5, 99, 21, 3][i]); } });
-  const xi = t => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n, i) => ({ id: t + n, role: i === 0 ? 'c' : i === 3 ? 'wk' : '' }));
-  const fx = (id, a, b, bat, extra) => Object.assign({ id, round: 'Practice', a: Object.assign({}, T.find(x => x.id === a)), b: Object.assign({}, T.find(x => x.id === b)), battingTeamId: bat, overs: '' }, extra || {});
-  return { players, jerseys, teams: T, ball: 37,
-    live: fx('P1', 'A', 'B', 'A', { a: { id: 'A', name: 'Madhura Mavericks', score: '64/3' }, b: { id: 'B', name: 'Kombans of Pataleeputhra', score: '' } }),
-    ended: fx('P0', 'C', 'D', 'D', { a: { id: 'C', name: 'Kalinga United', score: '92/6' }, b: { id: 'D', name: 'Gandhara Giants', score: '95/4' }, winner: 'Gandhara Giants' }),
-    next: fx('P2', 'D', 'A', null),
-    lineups: { 'P1:B': { xi: xi('B'), src: 'relay' }, 'P0:C': { xi: xi('C'), src: 'relay' }, 'P0:D': { xi: xi('D'), src: 'relay' } },
-    keepers: { 'P1:B': { team_id: 'B', player_id: 'B4', by: 'CricHeroes' } }, events: [], subs: [], fair: {} };
-})();
+// Practice data: the real KNPL-7 squads with their latest registration photos and jersey numbers
+let DM = null;
+async function demoData() {
+  if (DM) return DM;
+  let T = [];
+  try { T = await (await fetch('xtap-demo-squads.json', { cache: 'force-cache' })).json(); } catch (e) { T = []; }
+  const players = {}, jerseys = {}, byName = {};
+  T.forEach(t => { byName[t.name] = t; t.p.forEach(([id, n, ph, no]) => { players[id] = { n, p: ph ? 'https://drive.google.com/thumbnail?id=' + ph + '&sz=w400' : '', t: t.id }; if (no) jerseys[id] = String(no); }); });
+  const team = n => byName[n] || T[0];
+  const xi = t => t.p.slice(0, 11).map((p, i) => ({ id: p[0], role: i === 0 ? 'c' : i === 2 ? 'wk' : '' }));
+  const side = (n, score) => { const t = team(n); return { id: t.id, name: t.name, logo: t.logo, score: score || '' }; };
+  const fx = (id, a, b, bat, extra) => Object.assign({ id, round: 'Practice', a: side(a), b: side(b), battingTeamId: bat ? team(bat).id : null, overs: '' }, extra || {});
+  const L = ['Madhura Mavericks', 'Kombans of Pataleeputhra', 'Kalinga United', 'Gandhara Giants', 'Spartans of Nalanda', 'Knights of Kanchi', 'Ayodhya Warriors', 'Vamos Vrindavan'];
+  const live = fx('P1', L[0], L[1], L[0], { a: side(L[0], '64/3'), b: side(L[1]) });
+  const live2 = fx('P3', L[4], L[5], L[5], { a: side(L[4], '88/6'), b: side(L[5], '41/2') });
+  const ended = fx('P0', L[2], L[3], L[3], { a: side(L[2], '92/6'), b: side(L[3], '95/4'), winner: L[3] });
+  const next = fx('P2', L[6], L[7], null);
+  const lineups = {};
+  [[live, 'b'], [live, 'a'], [live2, 'a'], [live2, 'b'], [ended, 'a'], [ended, 'b']].forEach(([m, k]) => { lineups[m.id + ':' + m[k].id] = { xi: xi(team(m[k].name)), src: 'relay' }; });
+  const keepers = {}; Object.entries(lineups).forEach(([k, v]) => { keepers[k] = { team_id: k.split(':')[1], player_id: v.xi[2].id, by: 'CricHeroes' }; });
+  DM = { players, jerseys, teams: T.map(t => ({ id: t.id, name: t.name, logo: t.logo })), ball: 37, ball2: 26, live, live2, ended, next, lineups, keepers, captains: {}, events: [], subs: [], fair: {}, team };
+  return DM;
+}
+// who is batting and bowling in the practice match (moves along as the "overs" tick)
+function demoCrease(m, ball) {
+  const bat = DM.lineups[m.id + ':' + m.battingTeamId] || { xi: [] }, fld = DM.lineups[m.id + ':' + (m.battingTeamId === m.a.id ? m.b.id : m.a.id)] || { xi: [] };
+  const nm = id => (DM.players[id] || {}).n || '';
+  const o = Math.floor(ball / 6), s = bat.xi[3 + (o % 3)], ns = bat.xi[4 + (o % 3)], bw = fld.xi[6 + (o % 4)];
+  return { striker: s && { id: s.id, name: nm(s.id), r: 12 + ball % 23, b: 9 + ball % 17 }, nonStriker: ns && { id: ns.id, name: nm(ns.id), r: 7 + ball % 11, b: 6 + ball % 9 }, bowler: bw && { id: bw.id, name: nm(bw.id), o: (o % 4) + '.' + (ball % 6), r: 14 + ball % 9, w: o % 3 } };
+}
 async function demoApi(fn, b) {
-  await new Promise(r => setTimeout(r, 120));
+  await new Promise(r => setTimeout(r, 80)); await demoData();
   const bad = m => { const e = new Error(m); e.status = 400; throw e; };
   if (!/^\d{6}$/.test(String(b.code || ''))) { const e = new Error('Umpire code is not valid'); e.status = 401; throw e; }
   const who = 'Practice Umpire';
   if (fn === 'login') return { ok: true, name: who };
   if (fn === 'state') {
-    DM.ball++; DM.live.overs = Math.floor(DM.ball / 6) + '.' + (DM.ball % 6);
+    DM.ball++; DM.live.overs = Math.floor(DM.ball / 6) + '.' + (DM.ball % 6); Object.assign(DM.live, demoCrease(DM.live, DM.ball));
+    DM.ball2++; DM.live2.overs = Math.floor(DM.ball2 / 6) + '.' + (DM.ball2 % 6); Object.assign(DM.live2, demoCrease(DM.live2, DM.ball2));
     const open = { taps: true, marks: true };
-    const matches = [Object.assign({ state: 'live', open }, DM.live), Object.assign({ state: 'ended', open }, DM.ended), Object.assign({ state: 'upcoming', open }, DM.next)];
+    const matches = [Object.assign({ state: 'live', open }, DM.live), Object.assign({ state: 'live', open }, DM.live2), Object.assign({ state: 'ended', open }, DM.ended), Object.assign({ state: 'upcoming', open }, DM.next)];
     const mine = {}; matches.forEach(m => { mine[m.id] = DM.events.filter(e => e.match_id === m.id).slice().reverse(); });
     const subs = {}; matches.forEach(m => { subs[m.id] = DM.subs.filter(x => x.match_id === m.id && !x.undone); });
-    return { ok: true, name: who, now: Date.now(), relayAgeSec: 5, matches, players: DM.players, teams: DM.teams, mine, keepers: Object.assign({}, DM.keepers), fair: Object.assign({}, DM.fair), lineups: JSON.parse(JSON.stringify(DM.lineups)), subs, jerseys: Object.assign({}, DM.jerseys) };
+    return { ok: true, name: who, now: Date.now(), relayAgeSec: 5, matches, players: DM.players, teams: DM.teams, mine, keepers: Object.assign({}, DM.keepers), captains: Object.assign({}, DM.captains), fair: Object.assign({}, DM.fair), lineups: JSON.parse(JSON.stringify(DM.lineups)), subs, jerseys: Object.assign({}, DM.jerseys) };
   }
   if (fn === 'event') { const pts = (EV[b.ev] || bad('Unknown event')).p; if (!DM.events.find(e => e.cid === b.cid)) DM.events.push({ cid: b.cid, ts: b.ts || Date.now(), match_id: String(b.matchId), player_id: String(b.playerId), team_id: String(b.teamId), code: b.ev, pts, over: b.over || '', undone: 0, role: b.role || '' }); return { ok: true, pts }; }
   if (fn === 'undo') { const e = DM.events.find(x => x.cid === b.cid); if (e) { if (Date.now() - e.ts > 180000) bad('Too late to undo here; ask the admin on the Awards Podium'); e.undone = 1; } return { ok: true }; }
   if (fn === 'keeper') { DM.keepers[b.matchId + ':' + b.teamId] = { team_id: String(b.teamId), player_id: String(b.playerId), by: who }; return { ok: true }; }
+  if (fn === 'captain') { DM.captains[b.matchId + ':' + b.teamId] = { team_id: String(b.teamId), player_id: String(b.playerId), by: who }; return { ok: true }; }
   if (fn === 'fairplay') { DM.fair[b.matchId + ':' + b.teamId] = { team_id: String(b.teamId), spirit: +b.spirit, clean: +b.clean }; return { ok: true }; }
   if (fn === 'lineup') { DM.lineups[b.matchId + ':' + b.teamId] = { xi: b.xi, src: who }; return { ok: true }; }
   if (fn === 'sub') { if (!DM.subs.find(x => x.sid === b.sid)) DM.subs.push({ sid: b.sid, ts: b.ts || Date.now(), match_id: String(b.matchId), team_id: String(b.teamId), out_id: String(b.outId), in_id: String(b.inId), kind: b.kind, by: who }); return { ok: true }; }
@@ -268,12 +317,22 @@ async function load(quiet) {
     if (e.status === 401) { logout('Your code was changed. Enter the new code.'); return; }
     if (!S.data) S.data = store.get('xtapCache', null);
   }
-  const busy = $('#sheet').classList.contains('show') || S.setXI || S.pick;
+  const busy = $('#sheet').classList.contains('show') || S.setXI || S.pick || document.querySelector('.dlg');
+  const sig = S.view === 'match' ? fieldSig() : '';
   if (!quiet || S.view !== 'match') render();
-  else if (!busy && S.tab !== 'fair') viewMatch();
+  else if (!busy && S.tab !== 'fair' && sig !== S.lastSig) viewMatch();
   else refreshHead();
+  S.lastSig = sig;
 }
-setInterval(() => { if (S.code && document.visibilityState === 'visible') load(true); }, 20000);
+// what the field screen depends on; if none of it changed, only the score strip is refreshed (no flicker)
+function fieldSig() { const m = matchById(S.match); if (!m || !S.data) return ''; const k = m.id + ':'; const pick = o => JSON.stringify(Object.keys(o || {}).filter(x => x.startsWith(k)).map(x => o[x])); return [m.battingTeamId, pick(S.data.lineups), pick(S.data.keepers), pick(S.data.captains), JSON.stringify((S.data.subs || {})[m.id] || []), ((S.data.mine || {})[m.id] || []).map(t => t.cid + t.undone).join(), JSON.stringify(S.data.jerseys || {}).length].join('|'); }
+// refresh: every 10 s during a live match, 30 s otherwise; paused when the screen is off. About 360 calls an hour per umpire.
+let lastLoad = 0;
+setInterval(() => {
+  if (!S.code || document.visibilityState !== 'visible') return;
+  const m = S.view === 'match' && matchById(S.match), live = m ? m.state === 'live' : (S.data && S.data.matches || []).some(x => x.state === 'live');
+  if (Date.now() - lastLoad >= (live ? 10000 : 30000)) { lastLoad = Date.now(); load(true); }
+}, 2000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.code) { load(true); flush(); } });
 
 const matchById = id => S.data && S.data.matches.find(m => String(m.id) === String(id));
@@ -285,6 +344,7 @@ const teamOf = (m, id) => String(m.a.id) === String(id) ? m.a : m.b;
 
 // ---------- views ----------
 function render() {
+  if (S.view !== 'match') document.body.classList.remove('match');
   $('#back').hidden = S.view === 'list' || !S.code;
   pill();
   if (!S.code) return viewLogin();
@@ -335,18 +395,21 @@ function viewList() {
 function headHtml(m) {
   const bat = String(m.battingTeamId || '');
   return `<div class="card"><div class="score">
-      <div class="side ${bat === String(m.a.id) ? 'bat' : ''}"><b>${esc(m.a.name)}</b><span>${esc(m.a.score || '–')}</span></div><div class="vs">v</div>
-      <div class="side ${bat === String(m.b.id) ? 'bat' : ''}" style="text-align:right"><b>${esc(m.b.name)}</b><span>${esc(m.b.score || '–')}</span></div></div>
-      <div class="over">${m.state === 'live' ? '<span class="tag live">LIVE</span> ' + (m.overs ? 'Over ' + esc(m.overs) : '') : m.state === 'ended' ? (m.open.taps ? 'Match ended · taps still open' : 'Match ended · taps closed, fair play open') : 'Not started yet on CricHeroes'}</div></div>`;
+      <div class="side ${bat === String(m.a.id) ? 'bat' : ''}"><b>${m.a.logo ? `<img class="tl" onerror="this.remove()" src="${esc(m.a.logo)}" alt="">` : ''}${esc(m.a.name)}</b><span>${esc(m.a.score || '–')}</span></div><div class="vs">v</div>
+      <div class="side ${bat === String(m.b.id) ? 'bat' : ''}" style="text-align:right"><b>${esc(m.b.name)}${m.b.logo ? `<img class="tl r" onerror="this.remove()" src="${esc(m.b.logo)}" alt="">` : ''}</b><span>${esc(m.b.score || '–')}</span></div></div>
+      <div class="over">${m.state === 'live' ? '<span class="tag live">LIVE</span> ' + (m.overs ? 'Over ' + esc(m.overs) : '') : m.state === 'ended' ? (m.open.taps ? 'Match ended · taps still open' : 'Match ended · taps closed, fair play open') : 'Not started yet on CricHeroes'}</div>
+      ${m.state === 'live' && (m.striker || m.bowler) ? `<div class="live2"><div><em>🏏 ON STRIKE</em><b>${esc(m.striker ? m.striker.name : '–')} <small>${m.striker ? esc(m.striker.r) + '(' + esc(m.striker.b) + ')' : ''}</small></b>${m.nonStriker ? `<span style="font-size:11px;color:var(--mute)">${esc(m.nonStriker.name)} ${esc(m.nonStriker.r)}(${esc(m.nonStriker.b)})</span>` : ''}</div><div><em>🎯 BOWLING</em><b>${esc(m.bowler ? m.bowler.name : '–')}</b>${m.bowler ? `<span style="font-size:11px;color:var(--mute)">${esc(m.bowler.o)}-${esc(m.bowler.r)}-${esc(m.bowler.w)}</span>` : ''}</div></div>` : ''}</div>`;
 }
 function refreshHead() { const m = matchById(S.match); const h = $('#head'); if (m && h) h.innerHTML = headHtml(m); }
 
 function viewMatch() {
   const m = matchById(S.match);
+  document.body.classList.add('match'); document.documentElement.style.setProperty('--hh', document.querySelector('header.top').offsetHeight + (DEMO ? $('#demobar').offsetHeight : 0) + 'px');
   const tabs = [['tap', 'FIELD'], ['fair', 'FAIR PLAY'], ['taps', 'MY TAPS']];
   $('#app').innerHTML = `<div id="head">${headHtml(m)}</div>
     <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${tabs.map(([k, t]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="body"></div>`;
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.setXI = null; S.pick = null; viewMatch(); });
+  $('#body').classList.toggle('scroll', S.tab !== 'tap' || !!S.setXI || !onField(m, fieldingTeam(m)));
   ({ tap: tabField, fair: tabFair, taps: tabTaps })[S.tab](m, $('#body'));
 }
 const seg = (m, cur) => `<div class="seg">${[m.a, m.b].map(t => `<button data-side="${esc(t.id)}" class="${String(cur) === String(t.id) ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div>`;
@@ -382,18 +445,41 @@ function tabField(m, el) {
   const cur = onField(m, side);
   if (S.setXI === side || !cur) return setupXI(m, el, side, !!cur);
   const lu = S.data.lineups[m.id + ':' + side];
+  const capId = capOf(m, side);
   el.innerHTML = `<div class="hint fh">Fielding now <span class="ml">· ഫീൽഡിംഗ് ടീം</span> — tap a player to give points</div>${seg(m, side)}
-    <div class="xi" style="margin-top:8px">${cur.map(p => { const pl = S.data.players[p.id] || { n: 'Player ' + p.id, p: '' }; const net = netFor(m, p.id);
+    <div class="xi fit" style="margin-top:8px">${cur.map(p => { const pl = S.data.players[p.id] || { n: 'Player ' + p.id, p: '' }; const net = netFor(m, p.id);
       return `<button class="blk" data-p="${esc(p.id)}"><div class="ph" ${pl.p ? `style="background-image:url('${esc(pl.p)}')"` : ''}>${pl.p ? '' : esc(initials(pl.n))}</div>
         ${jno(p.id) ? `<div class="no">${esc(jno(p.id))}</div>` : ''}
-        <div class="chips">${p.id === String(keeper || '') ? '<span class="chip k">🧤 WK</span>' : ''}${/c/.test(p.role) ? '<span class="chip c">C</span>' : ''}${p.kind === 'sub' ? '<span class="chip sub">SUB</span>' : ''}${p.kind === 'impact' ? '<span class="chip imp">IMPACT</span>' : ''}</div>
+        <div class="chips">${p.id === String(keeper || '') ? '<span class="chip k">🧤 WK</span>' : ''}${p.id === capId ? '<span class="chip c">C</span>' : ''}${p.kind === 'sub' ? '<span class="chip sub">SUB</span>' : ''}${p.kind === 'impact' ? '<span class="chip imp">IMPACT</span>' : ''}</div>
         <div class="nm">${esc(pl.n)}</div>${net ? `<div class="net ${net > 0 ? 'pos' : 'neg'}">${net > 0 ? '+' : ''}${net} pts</div>` : ''}</button>`; }).join('')}</div>
     ${m.open.taps ? '' : '<div class="hint" style="color:var(--gold)">Taps are closed for this match. Fair play marks are still open.</div>'}
-    <button class="link" id="editxi">Edit Playing XI of ${esc(team.name)}</button>
-    <div class="foot" style="margin-top:0">Playing XI ${lu.src === 'relay' ? 'from CricHeroes' : 'set by ' + esc(lu.src)}</div>`;
+    <div class="xifoot"><span>XI ${lu.src === 'relay' ? 'from CricHeroes' : 'set by ' + esc(lu.src)}</span><button id="editxi">Edit Playing XI</button></div>`;
   el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; tabField(m, el); });
   el.querySelectorAll('.blk').forEach(b => b.onclick = () => openPlayer(m, side, b.dataset.p));
   $('#editxi').onclick = () => { S.setXI = side; S.pick = null; S.find = ''; tabField(m, el); };
+  requestAnimationFrame(fitXI);
+}
+// size the player blocks so the whole XI fills the space left on this screen, never more
+function fitXI() {
+  const x = document.querySelector('.xi.fit'); if (!x) return;
+  const n = x.children.length, cols = innerWidth <= 480 ? 4 : innerWidth <= 760 ? 4 : 6, rows = Math.ceil(n / cols);
+  x.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  const foot = (document.querySelector('.xifoot') || { offsetHeight: 0 }).offsetHeight + 8;
+  const avail = innerHeight - x.getBoundingClientRect().top - foot - 10, gap = 6;
+  const colW = (x.clientWidth - gap * (cols - 1)) / cols;
+  const bh = Math.max(72, Math.min(colW * 1.45, (avail - gap * (rows - 1)) / rows));
+  x.style.setProperty('--bh', bh + 'px'); x.classList.toggle('tight', bh < 100);
+}
+addEventListener('resize', () => requestAnimationFrame(fitXI));
+const capOf = (m, side) => { const o = (S.data.captains || {})[m.id + ':' + side]; if (o) return String(o.player_id); const lu = S.data.lineups[m.id + ':' + side]; const c = lu && lu.xi.find(p => /c/.test(p.role || '')); return c ? String(c.id) : ''; };
+// a friendly yes/no box (instead of the browser's plain confirm)
+function ask(title, text, yes) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<div class="box"><h3>${title}</h3><p>${text}</p><div class="row2"><button class="no">Cancel</button><button class="yes">${yes || 'Yes, change'}</button></div></div>`;
+    document.body.appendChild(d); const done = v => { d.remove(); res(v); };
+    d.querySelector('.no').onclick = () => done(false); d.querySelector('.yes').onclick = () => done(true); d.onclick = e => { if (e.target === d) done(false); };
+  });
 }
 
 // Playing XI not known yet (or being corrected): pick the players from the squad
@@ -452,17 +538,29 @@ function openPlayer(m, side, pid, mode) {
       (jno(pid) ? '' : `<div class="hint" style="margin:0 0 4px">Jersey number (saved for the whole tournament)</div><div class="jin"><input class="txt" id="jn" inputmode="numeric" maxlength="4" placeholder="No."><button id="js">Save</button></div>`) +
       (m.open.taps ? `<div class="hint">Tap the points — saved at once <span class="ml">· പോയിന്റ് ടാപ്പ് ചെയ്യുക</span></div>
       <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} ${i === 4 ? 'wide' : ''}" data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>` : '<div class="hint" style="color:var(--gold)">Taps are closed for this match.</div>') +
-      `<div class="acts">
-        <button id="awk" class="${isK ? 'on' : ''}">🧤 ${isK ? 'Keeper ✓' : 'Mark keeper'}</button>
+      `<div class="acts" style="grid-template-columns:repeat(4,1fr)">
+        <button id="awk" class="${isK ? 'on' : ''}">🧤 ${isK ? 'Keeper ✓' : 'Make keeper'}</button>
+        <button id="acap" class="${capOf(m, side) === String(pid) ? 'on' : ''}">© ${capOf(m, side) === String(pid) ? 'Captain ✓' : 'Make captain'}</button>
         ${me.kind === 'sub' ? `<button id="aback">↩ ${esc(pName(me.forId).split(' ')[0])} back</button>` : '<button id="asub">⇄ Substitute</button>'}
         <button id="aimp">⚡ Impact sub</button></div>`;
     sh.querySelectorAll('.ev').forEach(b => b.onclick = () => { closeSheet(); record(m, side, pid, b.dataset.ev, me.kind === 'sub' ? 'sub' : ''); });
-    $('#awk').onclick = () => {
+    $('#awk').onclick = async () => {
       if (isK) return;
       if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the keeper', null, true);
+      const was = keeper ? pName(keeper) : 'nobody';
+      if (!await ask('🧤 Change wicket-keeper?', `From <b>${esc(was)}</b> to <b>${esc(pl.n)}</b>.<br>From now on, keeping points go to ${esc(pl.n)}. Points tapped earlier stay with ${esc(was)}.`, 'Yes, make keeper')) return;
       S.data.keepers[m.id + ':' + side] = { team_id: side, player_id: pid, by: S.name };
-      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid } }); saveQ(); flush();
-      closeSheet(); toast('🧤 Keeper confirmed', pl.n + ' · ' + teamOf(m, side).name); viewMatch();
+      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid, ts: Date.now() } }); saveQ(); flush();
+      closeSheet(); toast('🧤 Keeper changed', pl.n + ' · ' + teamOf(m, side).name); viewMatch();
+    };
+    $('#acap').onclick = async () => {
+      if (capOf(m, side) === String(pid)) return;
+      if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the captain', null, true);
+      const was = capOf(m, side) ? pName(capOf(m, side)) : 'nobody';
+      if (!await ask('© Change captain?', `From <b>${esc(was)}</b> to <b>${esc(pl.n)}</b> for this match.`, 'Yes, make captain')) return;
+      (S.data.captains = S.data.captains || {})[m.id + ':' + side] = { team_id: side, player_id: pid, by: S.name };
+      queue.push({ fn: 'captain', body: { matchId: m.id, teamId: side, playerId: pid } }); saveQ(); flush();
+      closeSheet(); toast('© Captain changed', pl.n + ' · ' + teamOf(m, side).name); viewMatch();
     };
     if ($('#asub')) $('#asub').onclick = () => openPlayer(m, side, pid, 'sub');
     if ($('#aback')) $('#aback').onclick = () => doSub(m, side, pid, me.forId, 'back');
@@ -593,6 +691,14 @@ async function viewAdmin() {
   draw();
 }
 
+(() => {   // full-screen toggle (hidden where the phone does not allow it, e.g. iPhone Safari)
+  const de = document.documentElement, can = de.requestFullscreen || de.webkitRequestFullscreen;
+  const btn = $('#fsb'); if (!can) { btn.hidden = true; return; }
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const paint = () => { $('#fsi').setAttribute('d', isFs() ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'); btn.title = isFs() ? 'Exit full screen' : 'Full screen'; setTimeout(fitXI, 200); };
+  btn.onclick = () => { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else can.call(de).catch && can.call(de).catch(() => {}); };
+  document.addEventListener('fullscreenchange', paint); document.addEventListener('webkitfullscreenchange', paint);
+})();
 if (DEMO) { $('#demobar').hidden = false; document.title = 'TENVOX XTAP · Practice'; }
 render();
 if (S.code) { load(); flush(); }

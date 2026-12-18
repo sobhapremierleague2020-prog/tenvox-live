@@ -109,6 +109,19 @@ h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
 .jin button{padding:0 18px;border-radius:12px;background:var(--gold);color:#201600;font-weight:800}
 .pl.sel2{border-color:var(--green);background:#0f3b2c}
 .cnt{position:sticky;bottom:10px;margin-top:12px}
+/* phones: the whole Playing XI on one screen (4 across, compact header) */
+@media(max-width:480px){
+  .xi{grid-template-columns:repeat(4,1fr);gap:6px}
+  .blk{padding:4px 4px 6px;border-radius:12px}.blk .ph{border-radius:9px;font-size:20px}
+  .blk .no{left:6px;top:6px;min-width:26px;height:26px;font-size:15px;border-radius:7px;border-width:1.5px}
+  .blk .nm{font-size:11px;margin-top:4px}.blk .chips{right:5px;top:5px}.chip{font-size:8px;padding:2px 4px}
+  .blk .net{font-size:10px}
+  .tabs{margin:8px 0 2px;top:46px}.tabs button{padding:8px 4px}
+  .score .side span{font-size:17px}.over{margin-top:3px}
+  #head .card{padding:10px 12px}
+  .hint.fh{display:none}
+}
+@media(max-height:700px){header.top{padding:7px 12px}.brand small{display:none}main{padding-top:8px}}
 /* toast with undo */
 .toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;overflow:hidden}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -324,8 +337,8 @@ function tabField(m, el) {
   const cur = onField(m, side);
   if (S.setXI === side || !cur) return setupXI(m, el, side, !!cur);
   const lu = S.data.lineups[m.id + ':' + side];
-  el.innerHTML = `<div class="hint">Fielding now <span class="ml">· ഫീൽഡിംഗ് ടീം</span> — tap a player to give points</div>${seg(m, side)}
-    <div class="xi" style="margin-top:12px">${cur.map(p => { const pl = S.data.players[p.id] || { n: 'Player ' + p.id, p: '' }; const net = netFor(m, p.id);
+  el.innerHTML = `<div class="hint fh">Fielding now <span class="ml">· ഫീൽഡിംഗ് ടീം</span> — tap a player to give points</div>${seg(m, side)}
+    <div class="xi" style="margin-top:8px">${cur.map(p => { const pl = S.data.players[p.id] || { n: 'Player ' + p.id, p: '' }; const net = netFor(m, p.id);
       return `<button class="blk" data-p="${esc(p.id)}"><div class="ph" ${pl.p ? `style="background-image:url('${esc(pl.p)}')"` : ''}>${pl.p ? '' : esc(initials(pl.n))}</div>
         ${jno(p.id) ? `<div class="no">${esc(jno(p.id))}</div>` : ''}
         <div class="chips">${p.id === String(keeper || '') ? '<span class="chip k">🧤 WK</span>' : ''}${/c/.test(p.role) ? '<span class="chip c">C</span>' : ''}${p.kind === 'sub' ? '<span class="chip sub">SUB</span>' : ''}${p.kind === 'impact' ? '<span class="chip imp">IMPACT</span>' : ''}</div>

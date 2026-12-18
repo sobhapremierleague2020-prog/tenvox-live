@@ -251,6 +251,7 @@ const EV = {
   GC: { t: 'Great catch', ml: 'മികച്ച ക്യാച്ച്', p: 3 },
   DH: { t: 'Direct-hit run-out', ml: 'ഡയറക്ട് ഹിറ്റ് റൺഔട്ട്', p: 3 },
   SB: { t: 'Saved boundary', ml: 'ബൗണ്ടറി തടഞ്ഞു', p: 2 },
+  OF: { t: 'Outstanding fielding', ml: 'മികച്ച ഫീൽഡിങ്', p: 1 },
   DC: { t: 'Dropped catch', ml: 'ക്യാച്ച് വിട്ടു', p: -2 },
   MF: { t: 'Misfield – boundary given', ml: 'മിസ്ഫീൽഡ് – ബൗണ്ടറി പോയി', p: -1 }
 };
@@ -339,7 +340,7 @@ async function demoApi(fn, b) {
     const subs = {}; matches.forEach(m => { subs[m.id] = DM.subs.filter(x => x.match_id === m.id && !x.undone); });
     return { ok: true, name: who, now: Date.now(), relayAgeSec: 5, matches, players: DM.players, teams: DM.teams, mine, keepers: Object.assign({}, DM.keepers), captains: Object.assign({}, DM.captains), duty: owed(), fair: Object.assign({}, DM.fair), lineups: JSON.parse(JSON.stringify(DM.lineups)), subs, jerseys: Object.assign({}, DM.jerseys) };
   }
-  if (fn === 'event') { const pts = (EV[b.ev] || bad('Unknown event')).p; if (!DM.events.find(e => e.cid === b.cid)) DM.events.push({ cid: b.cid, ts: b.ts || Date.now(), match_id: String(b.matchId), player_id: String(b.playerId), team_id: String(b.teamId), code: b.ev, pts, over: b.over || '', undone: 0, role: b.role || '' }); return { ok: true, pts }; }
+  if (fn === 'event') { const pts = (EV[b.ev] || bad('Unknown event')).p; if (b.ev === 'OF' && DM.events.filter(e => e.code === 'OF' && !e.undone && e.match_id === String(b.matchId) && e.player_id === String(b.playerId)).length >= 2) bad('Outstanding fielding is limited to 2 per player per match', 409); if (!DM.events.find(e => e.cid === b.cid)) DM.events.push({ cid: b.cid, ts: b.ts || Date.now(), match_id: String(b.matchId), player_id: String(b.playerId), team_id: String(b.teamId), code: b.ev, pts, over: b.over || '', undone: 0, role: b.role || '' }); return { ok: true, pts }; }
   if (fn === 'undo') { const e = DM.events.find(x => x.cid === b.cid); if (e) { if (Date.now() - e.ts > 180000) bad('Too late to undo here; ask the admin on the Awards Podium'); e.undone = 1; } return { ok: true }; }
   if (fn === 'keeper') { DM.keepers[b.matchId + ':' + b.teamId] = { team_id: String(b.teamId), player_id: String(b.playerId), by: who }; return { ok: true }; }
   if (fn === 'captain') { DM.captains[b.matchId + ':' + b.teamId] = { team_id: String(b.teamId), player_id: String(b.playerId), by: who }; return { ok: true }; }
@@ -754,7 +755,7 @@ function openPlayer(m, side, pid, mode) {
     sh.innerHTML = head +
       (jno(pid) ? '' : `<div class="hint" style="margin:0 0 4px">Jersey number (saved for the whole tournament)</div><div class="jin"><input class="txt" id="jn" inputmode="numeric" maxlength="4" placeholder="No."><button id="js">Save</button></div>`) +
       (m.open.taps ? `<div class="hint">Tap the points — saved at once <span class="ml">· പോയിന്റ് ടാപ്പ് ചെയ്യുക</span></div>
-      <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} ${i === 4 ? 'wide' : ''}" data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>` : '<div class="hint" style="color:var(--gold)">Taps are closed for this match.</div>') +
+      <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} " data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>` : '<div class="hint" style="color:var(--gold)">Taps are closed for this match.</div>') +
       `<div class="acts" style="grid-template-columns:repeat(4,1fr)">
         <button id="awk" class="${isK ? 'on' : ''}">🧤 ${isK ? 'Keeper ✓' : 'Make keeper'}</button>
         <button id="acap" class="${capOf(m, side) === String(pid) ? 'on' : ''}">© ${capOf(m, side) === String(pid) ? 'Captain ✓' : 'Make captain'}</button>

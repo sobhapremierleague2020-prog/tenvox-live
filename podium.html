@@ -90,7 +90,7 @@ const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
 const TOUR = (new URLSearchParams(location.search).get('t') || 'knpl').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'knpl';
 const TQ = TOUR === 'knpl' ? '' : '?t=' + TOUR;
 const LB = n => (S.D && S.D.labels && S.D.labels[n]) || n;
-const EV = { GC: ['Great catch', 3], DH: ['Direct-hit run-out', 3], SB: ['Saved boundary', 2], DC: ['Dropped catch', -2], MF: ['Misfield – boundary', -1] };
+const EV = { GC: ['Great catch', 3], DH: ['Direct-hit run-out', 3], SB: ['Saved boundary', 2], OF: ['Outstanding fielding', 1], DC: ['Dropped catch', -2], MF: ['Misfield – boundary', -1] };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ini = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();

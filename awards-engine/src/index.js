@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 // 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
 const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
 const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -26,7 +26,8 @@ async function sha(text) {
   return [...new Uint8Array(d)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 // Field Impact points (KNPL-7 awards deck): great catch, direct-hit run-out, saved boundary, dropped catch, misfield costing a boundary
-const POINTS = { GC: 3, DH: 3, SB: 2, DC: -2, MF: -1 };
+const POINTS = { GC: 3, DH: 3, SB: 2, OF: 1, DC: -2, MF: -1 };
+const OF_CAP = 2;   // Outstanding fielding (+1): at most 2 per player per match
 const titleCase = s => String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
 const safeEq = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && a.length > 0 && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
 
@@ -268,6 +269,7 @@ export class AwardStore extends DurableObject {
       if (!b.cid || !b.matchId || !b.playerId) bad('Event details missing');
       if (this.sql.exec('SELECT cid FROM events WHERE cid=?', String(b.cid)).toArray().length) return { ok: true, duplicate: true };   // resent from the offline queue
       if (!this.window(b.matchId, b.ts).taps) bad('Entry is closed for this match', 409);
+      if (b.ev === 'OF' && this.sql.exec("SELECT COUNT(*) AS n FROM events WHERE match_id=? AND player_id=? AND code='OF' AND undone=0", String(b.matchId), String(b.playerId)).one().n >= OF_CAP) bad('Outstanding fielding is limited to ' + OF_CAP + ' per player per match', 409);
       const role = b.role === 'sub' ? 'sub' : '';
       this.sql.exec('INSERT INTO events (cid, ts, match_id, player_id, code, pts, by, undone, team_id, over, role) VALUES (?,?,?,?,?,?,?,0,?,?,?)', String(b.cid), +b.ts || Date.now(), String(b.matchId), String(b.playerId), b.ev, pts, who, String(b.teamId || ''), String(b.over || ''), role);
       this.addLog('event', b.matchId, who, [b.cid, b.playerId, b.teamId || '', b.ev, pts, b.over || '', +b.ts || Date.now(), role].join(','));

@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.7.1';
+const VERSION = '0.8.0';
 const hash36 = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length.toString(36); };
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 
@@ -61,6 +61,7 @@ export class AwardStore extends DurableObject {
       CREATE TABLE IF NOT EXISTS subs (sid TEXT PRIMARY KEY, ts INTEGER, match_id TEXT, team_id TEXT, out_id TEXT, in_id TEXT, kind TEXT, by TEXT, undone INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS jerseys (tid TEXT, player_id TEXT, no TEXT, by TEXT, ts INTEGER, PRIMARY KEY (tid, player_id));
       CREATE TABLE IF NOT EXISTS keeper_log (match_id TEXT, team_id TEXT, player_id TEXT, by TEXT, ts INTEGER);
+      CREATE TABLE IF NOT EXISTS xtappers (match_id TEXT, who TEXT, ts INTEGER);
       CREATE TABLE IF NOT EXISTS captains (match_id TEXT, team_id TEXT, player_id TEXT, by TEXT, ts INTEGER, PRIMARY KEY (match_id, team_id));
       CREATE TABLE IF NOT EXISTS fairplay (match_id TEXT, team_id TEXT, by TEXT, spirit REAL, clean REAL, ts INTEGER, PRIMARY KEY (match_id, team_id, by));
     `);
@@ -165,13 +166,42 @@ export class AwardStore extends DurableObject {
   async xtap(fn, b, who) {
     const bad = (m, st) => { throw Object.assign(new Error(m), { user: 1, status: st || 400 }); };
     if (fn === 'login') return { ok: true, name: who };
+    // ---- one XTAPPER per match: the umpire holding the match is the only one who can tap or change it; another umpire can take over ----
+    const holders = mid => this.sql.exec('SELECT who, ts FROM xtappers WHERE match_id=? ORDER BY ts', String(mid)).toArray();
+    const holderAt = (mid, ts) => { const h = holders(mid); if (!h.length) return null; let c = h[0]; h.forEach(x => { if (x.ts <= ts) c = x; }); return c; };
+    const matchName = mid => { const m = JSON.parse(this.get('fixtures_recent') || '[]').concat(JSON.parse(this.get('fixtures_live') || '[]')).find(x => String(x.id) === String(mid)); return m ? m.a.name + ' v ' + m.b.name : 'the last match'; };
+    // fair play still owed: an ended match (marks still open) where this umpire was XTAPPER and has not marked both teams
+    const duty = () => this.sql.exec('SELECT DISTINCT match_id FROM xtappers WHERE who=?', who).toArray().map(r => r.match_id)
+      .filter(mid => +this.get('end:' + mid) && !JSON.parse(this.get('live') || '[]').includes(mid) && this.window(mid).marks
+        && this.sql.exec('SELECT COUNT(DISTINCT team_id) AS n FROM fairplay WHERE match_id=? AND by=?', mid, who).toArray()[0].n < 2);
+    const claim = mid => {
+      const owed = duty().filter(x => x !== String(mid));
+      if (owed.length) bad('Give the fair play marks for ' + matchName(owed[0]) + ' first', 428);
+      this.sql.exec('INSERT INTO xtappers VALUES (?,?,?)', String(mid), who, Date.now()); this.addLog('xtapper', mid, who, '');
+    };
+    const mustHold = (mid, ts) => {       // tap / keeper / captain / XI / sub changes
+      if (!mid) return;
+      const h = holderAt(mid, Math.min(+ts || Date.now(), Date.now()));
+      if (!h) return claim(mid);           // first umpire to act on a match becomes its XTAPPER
+      if (h.who !== who) bad(h.who + ' is the XTAPPER for this match now. Tap "Take over" to switch.', 423);
+    };
+    if (fn === 'claim') {
+      if (!b.matchId) bad('Match missing');
+      const w = this.window(b.matchId); if (!w.taps) bad('Taps are closed for this match', 409);
+      const h = holders(b.matchId).slice(-1)[0];
+      if (h && h.who === who) return { ok: true, xtapper: who };
+      if (h && !b.takeover) return { ok: true, heldBy: h.who, since: h.ts };
+      claim(b.matchId);
+      return { ok: true, xtapper: who, from: h ? h.who : null };
+    }
+    if (['event', 'keeper', 'captain', 'lineup', 'sub', 'unsub'].includes(fn)) mustHold(b.matchId, fn === 'event' || fn === 'sub' ? b.ts : 0);
     if (fn === 'state') {
       const sq = await this.squads();
       const pick = k => JSON.parse(this.get(k) || '[]');
       const live = pick('fixtures_live'), up = pick('fixtures_up').slice(0, 4);
       const recent = pick('fixtures_recent').filter(m => this.window(m.id).marks && !live.find(l => String(l.id) === String(m.id)));
       const matches = [...live.map(m => Object.assign({ state: 'live' }, m)), ...recent.map(m => Object.assign({ state: 'ended' }, m)), ...up.map(m => Object.assign({ state: 'upcoming' }, m))]
-        .map(m => Object.assign(m, { open: this.window(m.id) }));
+        .map(m => Object.assign(m, { open: this.window(m.id), xtapper: (holders(m.id).slice(-1)[0] || {}).who || null }));
       const ids = new Set(); matches.forEach(m => { ids.add(String(m.a.id)); ids.add(String(m.b.id)); });
       const players = {}; Object.entries(sq.squads || {}).forEach(([pid, p]) => { if (ids.has(String(p.t))) players[pid] = p; });
       const mine = {}, keepers = {}, captains = {}, fair = {}, lineups = {}, subs = {};
@@ -188,7 +218,7 @@ export class AwardStore extends DurableObject {
       // and when nothing at all changed since the phone's last copy (sv) the reply is just "same"
       const roster = { players, teams: sq.teams || [], jerseys };
       const rv = hash36(JSON.stringify(roster));
-      const cur = { matches, mine, keepers, captains, fair, lineups, subs };
+      const cur = { matches, mine, keepers, captains, fair, lineups, subs, duty: duty() };
       const sv = rv + '.' + hash36(JSON.stringify(cur));
       const base = { ok: true, name: who, now: Date.now(), relayAgeSec: this.health().relayAgeSec, sv, rv };
       if (b.sv && b.sv === sv) return Object.assign(base, { same: 1 });

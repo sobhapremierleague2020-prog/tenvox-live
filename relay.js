@@ -270,7 +270,7 @@
   const eng = { have: null, sent: {}, mvp: {}, busy: false, last: '', fails: 0 };
   async function engine(path, body) {
     const key = localStorage.getItem(ENGINE_KEY); if (!key) return null;
-    const r = await tfetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key }, body || {})) });
+    const r = await tfetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key }, body || {})) });
     const out = await r.json().catch(() => ({}));
     if (r.status === 401) { eng.badKey = true; throw new Error('Award Engine key is not valid'); }
     if (!r.ok || !out.ok) throw new Error('Award Engine ' + r.status + (out.error ? ': ' + out.error : ''));

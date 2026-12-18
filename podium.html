@@ -92,13 +92,13 @@ const ini = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0
 const S = { key: sessionStorage.getItem('podKey') || '', by: localStorage.getItem('podBy') || '', view: 'matches', D: null, open: {} };
 
 async function api(fn, body) {
-  const r = await fetch(ENGINE + '/podium/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: S.key, by: S.by }, body || {})) });
+  const r = await fetch(ENGINE + '/podium/' + fn, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.key, by: S.by }, body || {})) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) { const e = new Error(j.error || 'Server ' + r.status); e.status = r.status; throw e; }
   return j;
 }
 async function adminCall(path, body) {
-  const r = await fetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: S.key }, body)) });
+  const r = await fetch(ENGINE + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.key }, body)) });
   const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.error || 'Server ' + r.status); return j;
 }
 

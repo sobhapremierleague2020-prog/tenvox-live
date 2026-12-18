@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#081428">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>TENVOX XTAP</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://tenvox-awards.sobhapremierleague2020.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Noto+Sans+Malayalam:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#081428;--card:#0F2547;--card2:#12305C;--line:#21406E;--ink:#F4F1EA;--mute:#94A6C2;--green:#18C97A;--gold:#F7B500;--red:#E63964;--blue:#35A9FF}
@@ -152,6 +152,47 @@ body.match #body.scroll{overflow:auto}
 @media(max-height:720px){.live2{margin-top:5px;gap:6px}.live2 div{padding:4px 7px}.live2 span{display:none}.over{margin-top:2px}
   .tabs{margin:6px 0 0;padding:4px 0}.tabs button{padding:7px 4px}.seg{padding:3px}.seg button{padding:6px}.xi.fit{margin-top:6px!important}}
 .xi.fit.tight .blk .nm{font-size:11px;line-height:1.15;max-height:2.3em}.xi.fit.tight .no{font-size:15px;padding:1px 5px}
+/* ---- Edit Playing XI: fixed top, scrolling squad, fixed save bar ---- */
+.xihd{display:flex;align-items:baseline;gap:8px;margin:8px 2px 6px;flex-wrap:wrap}.xihd b{font-size:15px}
+.xiscroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:6px}
+.xiscroll .find{position:sticky;top:0;z-index:2;margin-bottom:8px;box-shadow:0 6px 12px var(--bg)}
+.grid{grid-template-columns:repeat(4,1fr);gap:7px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(5,1fr)}}
+.pl{position:relative;min-height:0;padding:5px 4px 7px;border-radius:12px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:3px;content-visibility:auto;contain-intrinsic-size:auto 120px}
+.pl[hidden]{display:none}
+.pl .ph{width:100%;height:auto;aspect-ratio:1;border-radius:9px;margin:0;font-size:16px}
+.pl .pn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+.pl .jn{position:absolute;left:7px;top:7px;font-style:normal;font-weight:800;font-size:12px;color:var(--gold);background:rgba(8,20,40,.88);border:1.5px solid var(--gold);border-radius:6px;padding:0 4px;line-height:18px}
+.pl .tick{display:none;position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--green);color:#062014;font-style:normal;font-weight:900;font-size:13px;line-height:22px}
+.pl.sel2{border-color:var(--green);background:#0f3b2c;box-shadow:0 0 0 1.5px var(--green) inset}.pl.sel2 .tick{display:block}
+.pl.sel2 .ph{opacity:.92}
+.xibar{display:flex;gap:8px;align-items:center;padding:8px 0 2px;border-top:1px solid var(--line);background:var(--bg)}
+.xibar .ct{display:flex;align-items:baseline;gap:3px;padding:0 6px;min-width:66px}.xibar .ct b{font-size:26px;font-weight:800;color:var(--gold)}.xibar .ct span{color:var(--mute);font-weight:700}
+.xibar .ct.ok b{color:var(--green)}.xibar .ct.over b{color:var(--red)}
+.xibar button{flex:1;padding:13px 8px;border-radius:13px;font-weight:800;font-size:15px}
+.xibar .go{background:var(--green);color:#062014}.xibar .go:disabled{opacity:.4}.xibar .ghost{flex:.6;background:var(--card);border:1px solid var(--line)}
+/* ---- Fair play: one screen, tap = saved ---- */
+.fp{padding:11px 12px;margin-bottom:9px}.fp h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:15px}
+.fp h3 span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp .tot{font-size:20px}.fp .tot small{font-size:11px;color:var(--mute);margin-left:1px}
+.fp .st{font-size:11px;font-weight:700;color:var(--green);min-width:58px;text-align:right}
+.fp .row{margin:6px 0 4px;font-size:12px}
+.steps{gap:5px}.steps button{height:42px;font-size:16px;border-radius:11px}
+.steps button.on{box-shadow:0 0 0 2px #18C97A55}
+/* ---- My taps ---- */
+.tap{padding:9px 10px;gap:9px;margin-bottom:6px}.tap .w b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tap .p{min-width:30px;text-align:center}
+.tabs .bd{font-style:normal;display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:var(--gold);color:#201600;font-size:10px;line-height:17px}
+.tabs button.on .bd{background:#062014;color:var(--green)}
+/* ---- match list & sign-in on small phones ---- */
+.m{padding:12px;margin-bottom:8px}
+@media(max-height:700px){.login{padding-top:2vh}.login h1{font-size:28px}.login p{margin:4px 0 12px}.dots{margin:6px 0 12px}.pad button{height:54px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* slim score card while picking the XI, marking fair play or reading taps: more room for the work */
+body.slim #head .card{padding:7px 10px}body.slim #head .live2,body.slim #head .over{display:none}
+body.slim #head .score .side span{font-size:15px}body.slim #head .score .side b{font-size:13px}
+body.slim .tabs{margin-top:6px}
+@media(max-height:720px){body.slim #body>.hint{display:none}.fp{padding:9px 10px;margin-bottom:7px}.fp .row{margin:4px 0 3px}.steps button{height:38px}}
 /* toast with undo */
 .toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;overflow:hidden}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -202,16 +243,20 @@ const store = {
 };
 const S = { code: store.get('xtapCode', ''), name: store.get('xtapName', ''), data: null, view: 'list', match: null, tab: 'tap', ev: null, side: null, keeperSide: null, find: '' };
 let queue = store.get('xtapQueue', []);
+const NET = { ms: 0, fail: 0, busy: false };   // last reply time and failures in a row: drives the signal pill and the back-off
 
 async function api(fn, body) {
   if (DEMO) return demoApi(fn, Object.assign({ code: S.code }, body || {}));
-  const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000);
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), fn === 'state' ? 12000 : 20000), t0 = Date.now();
   try {
-    const r = await fetch(ENGINE + '/xtap/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ code: S.code }, body || {})), signal: c.signal });
+    // text/plain = a "simple" request: no extra permission round-trip before every call (half the waiting on a weak network)
+    const r = await fetch(ENGINE + '/xtap/' + fn, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ code: S.code }, body || {})), signal: c.signal, keepalive: fn !== 'state' });
+    NET.ms = Date.now() - t0; NET.fail = 0;
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) { const e = new Error(j.error || ('Server ' + r.status)); e.status = r.status; throw e; }
     return j;
-  } finally { clearTimeout(t); }
+  } catch (e) { if (!e.status) { NET.fail++; NET.ms = Date.now() - t0; } throw e; }
+  finally { clearTimeout(t); }
 }
 
 // ---------- practice mode: a small copy of the Award Engine's XTAP rules, in memory ----------
@@ -222,7 +267,7 @@ async function demoData() {
   let T = [];
   try { T = await (await fetch('xtap-demo-squads.json', { cache: 'force-cache' })).json(); } catch (e) { T = []; }
   const players = {}, jerseys = {}, byName = {};
-  T.forEach(t => { byName[t.name] = t; t.p.forEach(([id, n, ph, no]) => { players[id] = { n, p: ph ? 'https://drive.google.com/thumbnail?id=' + ph + '&sz=w400' : '', t: t.id }; if (no) jerseys[id] = String(no); }); });
+  T.forEach(t => { byName[t.name] = t; t.p.forEach(([id, n, ph, no]) => { players[id] = { n, p: ph ? 'https://drive.google.com/thumbnail?id=' + ph + '&sz=w240' : '', t: t.id }; if (no) jerseys[id] = String(no); }); });
   const team = n => byName[n] || T[0];
   const xi = t => t.p.slice(0, 11).map((p, i) => ({ id: p[0], role: i === 0 ? 'c' : i === 2 ? 'wk' : '' }));
   const side = (n, score) => { const t = team(n); return { id: t.id, name: t.name, logo: t.logo, score: score || '' }; };
@@ -273,7 +318,12 @@ async function demoApi(fn, b) {
 }
 
 // ---------- offline-safe sending ----------
-function saveQ() { store.set('xtapQueue', queue); pill(); }
+function saveQ() {
+  const key = q => ['fairplay', 'keeper', 'captain', 'lineup'].includes(q.fn) ? q.fn + ':' + q.body.matchId + ':' + q.body.teamId : q.fn === 'jersey' ? 'jersey:' + q.body.playerId : null;
+  const last = {}; queue.forEach((q, i) => { const k = key(q); if (k) last[k] = i; });
+  queue = queue.filter((q, i) => { const k = key(q); return !k || last[k] === i; });   // e.g. fair play changed 3 times offline → only the final marks are sent
+  store.set('xtapQueue', queue); pill();
+}
 let flushing = false;
 async function flush() {
   if (flushing || !queue.length || !S.code) return;
@@ -289,11 +339,13 @@ async function flush() {
     }
   } finally { flushing = false; pill(); }
 }
-setInterval(flush, 5000); addEventListener('online', flush);
+setInterval(() => { if (!NET.fail || Date.now() % (5000 * Math.min(6, NET.fail + 1)) < 5000) flush(); }, 5000); addEventListener('online', () => { NET.fail = 0; flush(); load(true); });
 function pill() {
   const p = $('#pill'); if (!S.code) { p.hidden = true; return; } p.hidden = false;
   if (queue.length) { p.className = 'pill wait'; p.textContent = queue.length + ' waiting' + (navigator.onLine ? '' : ' · offline'); }
   else if (!navigator.onLine) { p.className = 'pill bad'; p.textContent = 'Offline'; }
+  else if (NET.fail) { p.className = 'pill bad'; p.textContent = 'No signal · retrying'; }
+  else if (NET.ms > 4000) { p.className = 'pill wait'; p.textContent = 'Weak signal ✓'; }
   else { p.className = 'pill ok'; p.textContent = 'All sent ✓'; }
 }
 addEventListener('offline', pill);
@@ -312,17 +364,41 @@ function hideToast() { $('#toast').classList.remove('show'); }
 
 // ---------- data ----------
 async function load(quiet) {
-  try { S.data = await api('state'); S.name = S.data.name; store.set('xtapName', S.name); store.set('xtapCache', S.data); }
-  catch (e) {
-    if (e.status === 401) { logout('Your code was changed. Enter the new code.'); return; }
+  if (NET.busy) return; NET.busy = true;
+  try {
+    if (!S.data) S.data = store.get('xtapCache', null);          // show the last copy at once, then update it
+    const have = S.data || {};
+    const r = await api('state', { sv: have.sv, rv: have.rv });
+    if (r.same) Object.assign(S.data, { now: r.now, relayAgeSec: r.relayAgeSec, name: r.name });   // nothing changed: a reply of ~150 bytes
+    else {
+      const next = Object.assign({}, r);
+      if (!r.players) ['players', 'teams', 'jerseys'].forEach(k => { next[k] = have[k] || {}; });   // squad list unchanged: reuse the phone's copy
+      keepLocal(next); S.data = next; store.set('xtapCache', S.data);
+    }
+    S.name = S.data.name; store.set('xtapName', S.name);
+  } catch (e) {
+    if (e.status === 401) { NET.busy = false; logout('Your code was changed. Enter the new code.'); return; }
     if (!S.data) S.data = store.get('xtapCache', null);
-  }
+  } finally { NET.busy = false; pill(); }
+  if (!S.data) return render();
   const busy = $('#sheet').classList.contains('show') || S.setXI || S.pick || document.querySelector('.dlg');
   const sig = S.view === 'match' ? fieldSig() : '';
   if (!quiet || S.view !== 'match') render();
   else if (!busy && S.tab !== 'fair' && sig !== S.lastSig) viewMatch();
   else refreshHead();
   S.lastSig = sig;
+}
+// changes made on this phone that are still waiting to send stay on screen after a refresh
+function keepLocal(d) {
+  queue.forEach(q => { const b = q.body, k = b.matchId + ':' + b.teamId;
+    if (q.fn === 'keeper') d.keepers[k] = { team_id: b.teamId, player_id: b.playerId, by: S.name };
+    if (q.fn === 'captain') (d.captains = d.captains || {})[k] = { team_id: b.teamId, player_id: b.playerId, by: S.name };
+    if (q.fn === 'lineup') d.lineups[k] = { xi: b.xi, src: S.name };
+    if (q.fn === 'fairplay') d.fair[k] = { team_id: b.teamId, spirit: b.spirit, clean: b.clean };
+    if (q.fn === 'jersey') (d.jerseys = d.jerseys || {})[b.playerId] = b.no;
+    if (q.fn === 'event' && d.mine && !(d.mine[b.matchId] || []).find(t => t.cid === b.cid)) (d.mine[b.matchId] = d.mine[b.matchId] || []).unshift({ cid: b.cid, ts: b.ts, player_id: b.playerId, team_id: b.teamId, code: b.ev, pts: EV[b.ev].p, over: b.over || '', undone: 0 });
+    if (q.fn === 'sub' && d.subs) { const l = d.subs[b.matchId] = d.subs[b.matchId] || []; if (!l.find(x => x.sid === b.sid)) l.push({ sid: b.sid, ts: b.ts, team_id: b.teamId, out_id: b.outId, in_id: b.inId, kind: b.kind, by: S.name }); }
+  });
 }
 // what the field screen depends on; if none of it changed, only the score strip is refreshed (no flicker)
 function fieldSig() { const m = matchById(S.match); if (!m || !S.data) return ''; const k = m.id + ':'; const pick = o => JSON.stringify(Object.keys(o || {}).filter(x => x.startsWith(k)).map(x => o[x])); return [m.battingTeamId, pick(S.data.lineups), pick(S.data.keepers), pick(S.data.captains), JSON.stringify((S.data.subs || {})[m.id] || []), ((S.data.mine || {})[m.id] || []).map(t => t.cid + t.undone).join(), JSON.stringify(S.data.jerseys || {}).length].join('|'); }
@@ -331,7 +407,8 @@ let lastLoad = 0;
 setInterval(() => {
   if (!S.code || document.visibilityState !== 'visible') return;
   const m = S.view === 'match' && matchById(S.match), live = m ? m.state === 'live' : (S.data && S.data.matches || []).some(x => x.state === 'live');
-  if (Date.now() - lastLoad >= (live ? 10000 : 30000)) { lastLoad = Date.now(); load(true); }
+  const every = (live ? 10000 : 30000) * Math.min(6, 1 + NET.fail) + (NET.ms > 4000 ? 10000 : 0);   // weak signal: wait longer between tries
+  if (Date.now() - lastLoad >= every) { lastLoad = Date.now(); load(true); }
 }, 2000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.code) { load(true); flush(); } });
 
@@ -344,7 +421,7 @@ const teamOf = (m, id) => String(m.a.id) === String(id) ? m.a : m.b;
 
 // ---------- views ----------
 function render() {
-  if (S.view !== 'match') document.body.classList.remove('match');
+  if (S.view !== 'match') document.body.classList.remove('match', 'slim');
   $('#back').hidden = S.view === 'list' || !S.code;
   pill();
   if (!S.code) return viewLogin();
@@ -408,21 +485,35 @@ function viewMatch() {
   const tabs = [['tap', 'FIELD'], ['fair', 'FAIR PLAY'], ['taps', 'MY TAPS']];
   $('#app').innerHTML = `<div id="head">${headHtml(m)}</div>
     <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${tabs.map(([k, t]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="body"></div>`;
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.setXI = null; S.pick = null; viewMatch(); });
-  $('#body').classList.toggle('scroll', S.tab !== 'tap' || !!S.setXI || !onField(m, fieldingTeam(m)));
-  ({ tap: tabField, fair: tabFair, taps: tabTaps })[S.tab](m, $('#body'));
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { if (S.tab === b.dataset.t) return; S.tab = b.dataset.t; S.setXI = null; S.pick = null; S.find = '';
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); showTab(m); });
+  showTab(m);
+}
+function showTab(m) {
+  const el = $('#body'); el.scrollTop = 0;
+  document.body.classList.toggle('slim', S.tab !== 'tap');
+  el.classList.toggle('scroll', S.tab !== 'tap' || !!S.setXI || !onField(m, fieldingTeam(m)));
+  ({ tap: tabField, fair: tabFair, taps: tabTaps })[S.tab](m, el);
+  const n = (S.data.mine[m.id] || []).filter(t => !t.undone).length, tb = document.querySelector('.tabs [data-t="taps"]');
+  if (tb) tb.innerHTML = 'MY TAPS' + (n ? ` <i class="bd">${n}</i>` : '');
 }
 const seg = (m, cur) => `<div class="seg">${[m.a, m.b].map(t => `<button data-side="${esc(t.id)}" class="${String(cur) === String(t.id) ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div>`;
+// photo at the size it is shown: a Drive thumbnail is asked for small (blocks) or bigger (the player window)
+const photo = (u, w) => u ? String(u).replace(/([?&]sz=)w\d+/, '$1w' + (w || 160)) : '';
+const bg = (u, w) => u ? `style="background-image:url('${esc(photo(u, w))}')"` : '';
 const jno = id => (S.data.jerseys || {})[id] || '';
 function playerGrid(list, selSet) {
-  const f = S.find.trim().toLowerCase();
-  const shown = f ? list.filter(p => p.n.toLowerCase().includes(f) || String(jno(p.id)).toLowerCase() === f) : list;
-  return (list.length > 9 ? `<input class="find" id="find" placeholder="Find player or jersey no…" value="${esc(S.find)}">` : '') +
-    `<div class="grid">${shown.map(p => `<button class="pl ${selSet && selSet.has(p.id) ? 'sel2' : ''}" data-p="${esc(p.id)}">
-      <div class="ph" ${p.p ? `style="background-image:url('${esc(p.p)}')"` : ''}>${p.p ? '' : esc(initials(p.n))}</div>${jno(p.id) ? '<b style="color:var(--gold)">#' + esc(jno(p.id)) + '</b> ' : ''}${esc(p.n)}${selSet && selSet.has(p.id) ? '<br><span style="color:var(--green);font-size:11px">✓ Playing</span>' : ''}</button>`).join('')}</div>` +
+  return (list.length > 9 ? `<input class="find" id="find" type="search" autocomplete="off" placeholder="🔍 Find name or jersey no…" value="${esc(S.find)}">` : '') +
+    `<div class="grid">${list.map(p => `<button class="pl ${selSet && selSet.has(p.id) ? 'sel2' : ''}" data-p="${esc(p.id)}" data-q="${esc((p.n + ' ' + jno(p.id)).toLowerCase())}">
+      <div class="ph" ${bg(p.p, 240)}>${p.p ? '' : esc(initials(p.n))}</div>${jno(p.id) ? `<i class="jn">${esc(jno(p.id))}</i>` : ''}<span class="pn">${esc(p.n)}</span><em class="tick">✓</em></button>`).join('')}</div>` +
     (!list.length ? '<div class="empty">Squad not loaded yet. Ask the admin to start the TENVOX Relay.</div>' : '');
 }
-function wireFind(redraw) { const f = $('#find'); if (!f) return; f.oninput = () => { S.find = f.value; const pos = f.selectionStart; redraw(); const g = $('#find'); g.focus(); g.setSelectionRange(pos, pos); }; }
+// search hides cards in place: no redraw, no photo reload, the keyboard stays open
+function wireFind(root) {
+  const f = (root || document).querySelector('#find'); if (!f) return;
+  const run = () => { S.find = f.value; const q = f.value.trim().toLowerCase(); (root || document).querySelectorAll('.pl').forEach(b => { b.hidden = !!q && !b.dataset.q.includes(q); }); };
+  f.oninput = run; run();
+}
 
 // who is on the field now: the Playing XI with every substitute / impact change applied in order
 function onField(m, team) {
@@ -443,12 +534,13 @@ function tabField(m, el) {
   const side = fieldingTeam(m), team = teamOf(m, side);
   const keeper = (S.data.keepers[m.id + ':' + side] || {}).player_id;
   const cur = onField(m, side);
-  if (S.setXI === side || !cur) return setupXI(m, el, side, !!cur);
+  document.body.classList.toggle('slim', S.setXI === side || !cur);
+  if (S.setXI === side || !cur) { requestAnimationFrame(() => document.documentElement.style.setProperty('--hh', document.querySelector('header.top').offsetHeight + (DEMO ? $('#demobar').offsetHeight : 0) + 'px')); return setupXI(m, el, side, !!cur); }
   const lu = S.data.lineups[m.id + ':' + side];
   const capId = capOf(m, side);
   el.innerHTML = `<div class="hint fh">Fielding now <span class="ml">· ഫീൽഡിംഗ് ടീം</span> — tap a player to give points</div>${seg(m, side)}
     <div class="xi fit" style="margin-top:8px">${cur.map(p => { const pl = S.data.players[p.id] || { n: 'Player ' + p.id, p: '' }; const net = netFor(m, p.id);
-      return `<button class="blk" data-p="${esc(p.id)}"><div class="ph" ${pl.p ? `style="background-image:url('${esc(pl.p)}')"` : ''}>${pl.p ? '' : esc(initials(pl.n))}</div>
+      return `<button class="blk" data-p="${esc(p.id)}"><div class="ph" ${bg(pl.p, 240)}>${pl.p ? '' : esc(initials(pl.n))}</div>
         ${jno(p.id) ? `<div class="no">${esc(jno(p.id))}</div>` : ''}
         <div class="chips">${p.id === String(keeper || '') ? '<span class="chip k">🧤 WK</span>' : ''}${p.id === capId ? '<span class="chip c">C</span>' : ''}${p.kind === 'sub' ? '<span class="chip sub">SUB</span>' : ''}${p.kind === 'impact' ? '<span class="chip imp">IMPACT</span>' : ''}</div>
         <div class="nm">${esc(pl.n)}</div>${net ? `<div class="net ${net > 0 ? 'pos' : 'neg'}">${net > 0 ? '+' : ''}${net} pts</div>` : ''}</button>`; }).join('')}</div>
@@ -456,7 +548,7 @@ function tabField(m, el) {
     <div class="xifoot"><span>XI ${lu.src === 'relay' ? 'from CricHeroes' : 'set by ' + esc(lu.src)}</span><button id="editxi">Edit Playing XI</button></div>`;
   el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; tabField(m, el); });
   el.querySelectorAll('.blk').forEach(b => b.onclick = () => openPlayer(m, side, b.dataset.p));
-  $('#editxi').onclick = () => { S.setXI = side; S.pick = null; S.find = ''; tabField(m, el); };
+  $('#editxi').onclick = () => { S.setXI = side; S.pick = null; S.find = ''; el.classList.remove('scroll'); tabField(m, el); };
   requestAnimationFrame(fitXI);
 }
 // size the player blocks so the whole XI fills the space left on this screen, never more
@@ -487,26 +579,31 @@ function setupXI(m, el, side, editing) {
   const team = teamOf(m, side);
   const lu = S.data.lineups[m.id + ':' + side];
   if (!S.pick || S.pick.side !== side) S.pick = { side, set: new Set(lu ? lu.xi.map(p => String(p.id)) : []) };
-  const draw = () => {
-    const n = S.pick.set.size;
-    el.innerHTML = `${seg(m, side)}<div class="hint">${editing ? 'Correct' : 'Set'} the Playing XI of <b style="color:var(--ink)">${esc(team.name)}</b>${editing ? '' : ' — CricHeroes has not shown it yet'}. Tap to select. <span class="ml">കളിക്കുന്ന 11 പേരെ തിരഞ്ഞെടുക്കുക</span></div>
-      ${playerGrid(players(side), S.pick.set)}
-      <div class="cnt"><button class="big" id="savexi" ${n < 11 || n > 12 ? 'disabled' : ''}>Save Playing XI (${n} selected${n === 12 ? ', with Impact Player' : ''})</button>
-      ${editing ? '<button class="big ghost" id="cancelxi">Cancel</button>' : ''}</div>`;
-    el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; S.setXI = null; S.pick = null; tabField(m, el); });
-    el.querySelectorAll('.pl').forEach(b => b.onclick = () => { const id = b.dataset.p; S.pick.set.has(id) ? S.pick.set.delete(id) : S.pick.set.add(id); draw(); });
-    wireFind(draw);
-    $('#savexi').onclick = () => {
-      if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the Playing XI', null, true);
-      const old = lu ? lu.xi : [];
-      const xi = [...S.pick.set].map(id => ({ id, role: (old.find(p => String(p.id) === id) || {}).role || '' }));
-      S.data.lineups[m.id + ':' + side] = { xi, src: S.name };
-      queue.push({ fn: 'lineup', body: { matchId: m.id, teamId: side, xi } }); saveQ(); flush();
-      S.setXI = null; S.pick = null; S.find = ''; toast('Playing XI saved', team.name + ' · ' + xi.length + ' players'); tabField(m, el);
-    };
-    if ($('#cancelxi')) $('#cancelxi').onclick = () => { S.setXI = null; S.pick = null; tabField(m, el); };
+  el.classList.remove('scroll');
+  el.innerHTML = `${seg(m, side)}
+    <div class="xihd"><b>${editing ? 'Correct' : 'Pick'} the Playing XI</b><span class="ml">കളിക്കുന്ന 11 പേരെ തൊടുക</span></div>
+    <div class="xiscroll">${playerGrid(players(side), S.pick.set)}</div>
+    <div class="xibar"><div class="ct"><b id="xin">0</b><span>/ 11</span></div>
+      ${editing ? '<button class="ghost" id="cancelxi">Cancel</button>' : ''}<button class="go" id="savexi">Save XI</button></div>`;
+  const upd = () => {     // only the counter and the Save button change: tapping a player is instant
+    const n = S.pick.set.size, ok = n === 11 || n === 12;
+    $('#xin').textContent = n; $('#xin').parentElement.className = 'ct ' + (ok ? 'ok' : n > 12 ? 'over' : '');
+    $('#savexi').disabled = !ok; $('#savexi').textContent = n === 12 ? 'Save XI + Impact' : 'Save XI';
   };
-  draw();
+  el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.side = b.dataset.side; S.setXI = null; S.pick = null; tabField(m, el); });
+  el.querySelector('.grid').onclick = e => { const b = e.target.closest('.pl'); if (!b) return; const id = b.dataset.p;
+    if (S.pick.set.has(id)) S.pick.set.delete(id); else S.pick.set.add(id);
+    b.classList.toggle('sel2', S.pick.set.has(id)); if (navigator.vibrate) navigator.vibrate(8); upd(); };
+  wireFind(el); upd();
+  $('#savexi').onclick = () => {
+    if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the Playing XI', null, true);
+    const old = lu ? lu.xi : [];
+    const xi = [...S.pick.set].map(id => ({ id, role: (old.find(p => String(p.id) === id) || {}).role || '' }));
+    S.data.lineups[m.id + ':' + side] = { xi, src: S.name };
+    queue.push({ fn: 'lineup', body: { matchId: m.id, teamId: side, xi } }); saveQ(); flush();
+    S.setXI = null; S.pick = null; S.find = ''; toast('Playing XI saved', team.name + ' · ' + xi.length + ' players'); tabField(m, el);
+  };
+  if ($('#cancelxi')) $('#cancelxi').onclick = () => { S.setXI = null; S.pick = null; S.find = ''; tabField(m, el); };
 }
 
 // ---------- the big window for one player ----------
@@ -518,7 +615,7 @@ function openPlayer(m, side, pid, mode) {
   const keeper = (S.data.keepers[m.id + ':' + side] || {}).player_id;
   const isK = String(keeper) === String(pid);
   const sh = $('#sheet'); S.find = '';
-  const head = `<div class="who"><div class="ph" ${pl.p ? `style="background-image:url('${esc(pl.p)}')"` : ''}>${pl.p ? '' : esc(initials(pl.n))}</div>
+  const head = `<div class="who"><div class="ph" ${bg(pl.p, 240)}>${pl.p ? '' : esc(initials(pl.n))}</div>
     <div>${jno(pid) ? `<div class="big-no">#${esc(jno(pid))}</div>` : ''}<b>${esc(pl.n)}</b><span>${esc(teamOf(m, side).name)}${me.kind === 'sub' ? ' · substitute for ' + esc(pName(me.forId)) : ''}${me.kind === 'impact' ? ' · Impact Player' : ''}${isK ? ' · 🧤 keeper' : ''}</span></div>
     <button class="x" id="sx">✕</button></div>`;
   if (mode === 'sub' || mode === 'impact') {
@@ -530,7 +627,7 @@ function openPlayer(m, side, pid, mode) {
       sh.querySelectorAll('.pl').forEach(b => b.onclick = () => doSub(m, side, pid, b.dataset.p, mode));
       $('#sback').onclick = () => openPlayer(m, side, pid);
       $('#sx').onclick = closeSheet;
-      wireFind(draw);
+      wireFind(sh);
     };
     draw();
   } else {
@@ -613,26 +710,29 @@ async function undoTap(m, cid) {
 function tabFair(m, el) {
   if (!m.open.marks) { el.innerHTML = '<div class="empty">Fair play marking is closed for this match.</div>'; return; }
   const box = t => {
-    const f = S.data.fair[m.id + ':' + t.id] || {}; const sp = f.spirit, cl = f.clean;
-    return `<div class="card fp" data-team="${esc(t.id)}"><h3>${esc(t.name)} ${f.spirit != null && !f.draft ? '<span class="saved">✓ Saved</span>' : ''}</h3>
-      <div class="row"><span>Spirit of the game <span class="ml">· കളിയുടെ മനോഭാവം</span></span><span>/ 6</span></div>
+    const f = S.data.fair[m.id + ':' + t.id] || {}, sp = f.spirit, cl = f.clean;
+    return `<div class="card fp" data-team="${esc(t.id)}"><h3><span>${esc(t.name)}</span><b class="tot">${sp != null && cl != null ? sp + cl : '–'}<small>/10</small></b><span class="st">${sp != null && cl != null ? '✓ Saved' : ''}</span></h3>
+      <div class="row"><span>Spirit of the game <span class="ml">· മനോഭാവം</span></span><span>/ 6</span></div>
       <div class="steps" data-k="spirit">${[0, 1, 2, 3, 4, 5, 6].map(n => `<button class="${sp === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div>
       <div class="row"><span>No unfair play <span class="ml">· അന്യായ കളി ഇല്ല</span></span><span>/ 4</span></div>
-      <div class="steps" data-k="clean">${[0, 1, 2, 3, 4].map(n => `<button class="${cl === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div>
-      <div class="row" style="justify-content:flex-end;font-size:15px">Total&nbsp;<b>${sp != null && cl != null ? sp + cl : '–'}</b>&nbsp;/ 10</div>
-      <button class="big save" ${sp == null || cl == null ? 'disabled' : ''}>Save marks for ${esc(t.name)}</button></div>`;
+      <div class="steps" data-k="clean">${[0, 1, 2, 3, 4].map(n => `<button class="${cl === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div></div>`;
   };
-  el.innerHTML = `<div class="hint">Mark both teams after the match. Each umpire marks separately. <span class="ml">രണ്ട് ടീമിനും മാർക്ക് നൽകുക</span></div>${box(m.a)}${box(m.b)}`;
+  el.innerHTML = `<div class="hint">Mark both teams. Saved as soon as both marks are tapped. <span class="ml">രണ്ടും തൊട്ടാൽ സേവ് ആകും</span></div>${box(m.a)}${box(m.b)}`;
   el.querySelectorAll('.fp').forEach(card => {
     const tid = card.dataset.team, key = m.id + ':' + tid;
-    card.querySelectorAll('.steps button').forEach(b => b.onclick = () => {
-      const f = S.data.fair[key] = Object.assign({}, S.data.fair[key] || {}, { draft: 1 });
-      f[b.parentElement.dataset.k] = +b.dataset.v; tabFair(m, el);
-    });
-    card.querySelector('.save').onclick = () => {
-      const f = S.data.fair[key];
-      queue.push({ fn: 'fairplay', body: { matchId: m.id, teamId: tid, spirit: f.spirit, clean: f.clean } }); saveQ(); flush();
-      delete f.draft; toast('Fair play saved', teamOf(m, tid).name + ': ' + (f.spirit + f.clean) + ' / 10'); tabFair(m, el);
+    card.onclick = e => {
+      const b = e.target.closest('.steps button'); if (!b) return;
+      const f = S.data.fair[key] = Object.assign({}, S.data.fair[key] || {});
+      f[b.parentElement.dataset.k] = +b.dataset.v;
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      const done = f.spirit != null && f.clean != null;
+      card.querySelector('.tot').innerHTML = (done ? f.spirit + f.clean : '–') + '<small>/10</small>';
+      if (!done) return;
+      clearTimeout(card._t); card.querySelector('.st').textContent = 'Saving…';
+      card._t = setTimeout(() => {     // a short pause so quick corrections go as one save
+        queue.push({ fn: 'fairplay', body: { matchId: m.id, teamId: tid, spirit: f.spirit, clean: f.clean } }); saveQ(); flush();
+        card.querySelector('.st').textContent = '✓ Saved';
+      }, 700);
     };
   });
 }

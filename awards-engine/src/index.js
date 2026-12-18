@@ -3,7 +3,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
+const hash36 = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length.toString(36); };
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...h } });
 
 // gzip + base64: match data is stored compressed (about a quarter of its size)
@@ -30,7 +31,7 @@ export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim());
-    const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) || origin.startsWith('https://cricheroes.com') ? origin : allowed[0] || '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
+    const cors = { 'Access-Control-Allow-Origin': allowed.includes(origin) || origin.startsWith('https://cricheroes.com') ? origin : allowed[0] || '*', 'Access-Control-Max-Age': '86400', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const stub = env.STORE.get(env.STORE.idFromName('tournament'));
     const res = await stub.fetch(req);
@@ -183,7 +184,15 @@ export class AwardStore extends DurableObject {
         this.sql.exec('SELECT team_id, spirit, clean FROM fairplay WHERE match_id=? AND by=?', String(m.id), who).toArray().forEach(f => { fair[m.id + ':' + f.team_id] = f; });
       });
       const jerseys = {}; this.sql.exec("SELECT player_id, no FROM jerseys WHERE tid=? OR tid='' ORDER BY tid", this.tid()).toArray().forEach(j => { if (players[j.player_id]) jerseys[j.player_id] = j.no; });
-      return { ok: true, name: who, now: Date.now(), relayAgeSec: this.health().relayAgeSec, matches, players, teams: sq.teams || [], mine, keepers, captains, fair, lineups, subs, jerseys };
+      // small replies for weak networks: the squad list (photos, names, jerseys) is sent only when it changed (rv),
+      // and when nothing at all changed since the phone's last copy (sv) the reply is just "same"
+      const roster = { players, teams: sq.teams || [], jerseys };
+      const rv = hash36(JSON.stringify(roster));
+      const cur = { matches, mine, keepers, captains, fair, lineups, subs };
+      const sv = rv + '.' + hash36(JSON.stringify(cur));
+      const base = { ok: true, name: who, now: Date.now(), relayAgeSec: this.health().relayAgeSec, sv, rv };
+      if (b.sv && b.sv === sv) return Object.assign(base, { same: 1 });
+      return Object.assign(base, cur, b.rv === rv ? {} : roster);
     }
     if (fn === 'event') {
       const pts = POINTS[b.ev]; if (pts === undefined) bad('Unknown event');

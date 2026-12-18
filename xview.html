@@ -1743,7 +1743,7 @@ $('#logout').onclick = () => { setAdmin(false); setTab('live'); };
 // ================= TENVOX XVIEW additions =================
 const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
 const KNPL_API = 'https://knpl7-finance-api.sobhapremierleague2020.workers.dev';
-const DREAM_JOIN = 'https://knplseason7.github.io/knpl7/paw-picks/';
+const DREAM_JOIN = 'https://knplseason7.github.io/knpl7/paw-picks/live.html';
 const QP = new URLSearchParams(location.search);
 let TOUR = (QP.get('t') || '').toLowerCase().replace(/[^a-z0-9-]/g, ''), TC = null, AW = null, TNAME = '';
 const TQ = () => TOUR && TOUR !== 'knpl' ? '?t=' + TOUR : '';
@@ -1851,7 +1851,7 @@ async function renderDream() {
   $('#tabDream').hidden = false;
   if (!renderDream._at || Date.now() - renderDream._at > 60000) { renderDream._at = Date.now(); try { const r = await fetch(ENGINE + '/public/dreamxi' + TQ(), { cache: 'no-store' }); renderDream._d = r.ok ? await r.json() : null; } catch (e) { renderDream._d = null; } }
   const d = renderDream._d, rows = d && d.ok && d.rows || [];
-  el.innerHTML = `<div class="dx"><div class="join"><h3>🎯 TENVOX Dream XI</h3><p>Pick your 12 from the two squads before the toss. Points come from the CricHeroes MVP list; your captain scores double. Free to play.</p><a href="${DREAM_JOIN}" target="_blank" rel="noopener">Join the contest ›</a></div>
+  el.innerHTML = `<div class="dx"><div class="join"><h3>🎯 TENVOX Dream XI</h3><p>Pick 12 from the two squads before the toss, within the Skill Rating cap. Points come from the CricHeroes MVP list; your Captain scores double. Free to play.</p><a href="${DREAM_JOIN}" target="_blank" rel="noopener">Join the contest ›</a></div>
     <div class="lbx"><h3>LEADERBOARD${d && d.updated ? ' · ' + esc(new Date(d.updated).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })) : ''}</h3>${rows.length ? rows.slice(0, 10).map(r => `<div class="row"><span class="rk">${r.rank}</span><b>${esc(r.name)}</b><span class="v">${esc(r.pts)}</span></div>`).join('') : '<div class="empty" style="margin:6px 0"><b>LEADERBOARD OPENS WITH THE CONTEST</b>The top players show here as soon as the first match is scored.</div>'}</div></div>`;
 }
 // ---- Food counters (KNPL): which counter each team eats at, from the Food Arrangement plan ----
@@ -1864,6 +1864,10 @@ const KNPL_LOGO = n => 'https://knplseason7.github.io/knpl7/draft/logos/' + Stri
 function renderFood() {
   const el = $('#v-food'); if (!el) return;
   const r = FD && FD.ok ? FD.result : null;
+  const anySet = r && r.meals.some(m => m.teams.some(x => x.counter));
+  if (!anySet && Date.now() < Date.parse('2027-02-05T00:00:00+05:30')) {   // before the food count window: no counters to show yet
+    el.innerHTML = '<div class="empty" style="padding:40px 16px"><b>🍽 FOOD COUNT WINDOW OPENS ON 5TH FEBRUARY 2027</b>Each team\'s Breakfast, Lunch and Tea counter shows here once the team submits its food count.</div>'; return;
+  }
   if (!r) { el.innerHTML = '<div class="empty"><b>FOOD COUNTERS</b>The counter plan appears here closer to the tournament.</div>'; return; }
   const day = r.day, t = x => x ? new Date(x).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }) : '';
   const meal = m => {

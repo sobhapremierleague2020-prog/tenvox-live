@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 // 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
 const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
 const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -86,6 +86,8 @@ export class AwardStore extends DurableObject {
       CREATE TABLE IF NOT EXISTS jerseys (tid TEXT, player_id TEXT, no TEXT, by TEXT, ts INTEGER, PRIMARY KEY (tid, player_id));
       CREATE TABLE IF NOT EXISTS keeper_log (match_id TEXT, team_id TEXT, player_id TEXT, by TEXT, ts INTEGER);
       CREATE TABLE IF NOT EXISTS xtappers (match_id TEXT, who TEXT, ts INTEGER);
+      CREATE TABLE IF NOT EXISTS dx_users (mobile TEXT PRIMARY KEY, name TEXT, pin TEXT, ts INTEGER);
+      CREATE TABLE IF NOT EXISTS dx_picks (mobile TEXT, match_id TEXT, xi TEXT, c TEXT, ts INTEGER, PRIMARY KEY (mobile, match_id));
       CREATE TABLE IF NOT EXISTS captains (match_id TEXT, team_id TEXT, player_id TEXT, by TEXT, ts INTEGER, PRIMARY KEY (match_id, team_id));
       CREATE TABLE IF NOT EXISTS fairplay (match_id TEXT, team_id TEXT, by TEXT, spirit REAL, clean REAL, ts INTEGER, PRIMARY KEY (match_id, team_id, by));
     `);
@@ -103,6 +105,8 @@ export class AwardStore extends DurableObject {
       if (req.method === 'GET' && p === '/public/which') { const ch = String(url.searchParams.get('ch') || ''); const x = ch && this.list().find(y => y.ch === ch); return json({ ok: true, t: x ? x.id : 'knpl', name: x ? x.name : 'KNPL' }, 200, { 'Cache-Control': 'public, max-age=60' }); }
       if (req.method === 'GET' && p === '/public/tcfg') return json(this.publicCfg(), 200, { 'Cache-Control': 'public, max-age=60' });
       if (req.method === 'GET' && p === '/public/logo') { const l = this.get('logo'); if (!l) return new Response('', { status: 404 }); const [, mime, b64] = l.match(/^data:([^;]+);base64,(.*)$/) || []; return new Response(Uint8Array.from(atob(b64 || ''), c => c.charCodeAt(0)), { headers: { 'Content-Type': mime || 'image/png', 'Cache-Control': 'public, max-age=86400' } }); }
+      if (req.method === 'GET' && p === '/public/dreamxi') return json(await this.dxBoard(), 200, { 'Cache-Control': 'public, max-age=30' });
+      if (p.startsWith('/dx/') && req.method === 'POST') { const b = await req.json(); return json(await this.dx(p.slice(4), b, req.headers.get('CF-Connecting-IP') || '')); }
       if (req.method === 'GET' && p === '/public/awards') return json(await this.published(url.searchParams.get('match')), 200, { 'Cache-Control': 'public, max-age=30' });
       const body = req.method === 'POST' ? await req.json() : {};
       // ---- TENVOX Relay (CricHeroes) ----
@@ -400,6 +404,92 @@ export class AwardStore extends DurableObject {
       fair: this.sql.exec('SELECT match_id, team_id, by, spirit, clean FROM fairplay').toArray(),
       teamInputs: src.captain === false ? {} : JSON.parse(this.get('teaminputs') || '{}'),
     };
+  }
+
+  // ---------- TENVOX Dream XI (live contest): pick 12 from the two squads under a Skill Rating cap, Captain 2x,
+  // points = CricHeroes match MVP points. Picks lock when the match starts. Same rules as the practice page.
+  dxRules() { return { XI: 12, MIN_SIDE: 3, MAX_SIDE: 9, CAP_PCT: 0.8, C: 2 }; }
+  async dxSR() {          // Skill Rating per CricHeroes player: Player Card (CricHeroes id -> Reg ID) + the Dream XI players list (Reg ID -> SR)
+    let c = this._dxsr; const kv = c ? null : JSON.parse(this.get('dx_sr') || 'null');
+    if (!c && kv) c = this._dxsr = kv;
+    if (!c || Date.now() - c.at > 6 * 3600000) {
+      try { const r = await fetch('https://knplseason7.github.io/knpl7/paw-picks/data/players.json', { cf: { cacheTtl: 3600 } }); const L = await r.json(); const m = {}; L.forEach(x => { m[String(x.id).padStart(4, '0')] = +x.sr || 30; }); c = this._dxsr = { at: Date.now(), m }; this.set('dx_sr', JSON.stringify(c)); }
+      catch (e) { if (!c) c = { at: 0, m: {} }; }
+    }
+    const pm = JSON.parse(this.get('pmaster') || '{}');
+    return id => { const reg = pm[id] && pm[id].reg; return reg && c.m[String(reg).padStart(4, '0')] || 30; };
+  }
+  dxFixtures() {
+    const pick = k => JSON.parse(this.get(k) || '[]'), live = pick('fixtures_live'), now = Date.now(), recent = new Set(pick('fixtures_recent').map(m => String(m.id)));
+    const st = m => live.some(l => String(l.id) === String(m.id)) ? 'locked' : (+this.get('end:' + m.id) || recent.has(String(m.id)) ? 'done' : (m.start && Date.parse(m.start) <= now ? 'locked' : 'open'));
+    const all = [...live, ...pick('fixtures_up'), ...pick('fixtures_recent')]; const seen = new Set();
+    return all.filter(m => !seen.has(String(m.id)) && seen.add(String(m.id))).map(m => ({ id: String(m.id), round: m.round || '', start: m.start || '', a: { id: String(m.a.id), name: m.a.name, logo: m.a.logo || '' }, b: { id: String(m.b.id), name: m.b.name, logo: m.b.logo || '' }, state: st(m) }));
+  }
+  async dxPool(m, sr) {
+    const sq = await this.squads(), R = this.dxRules();
+    const players = Object.entries(sq.squads || {}).filter(([, q]) => String(q.t) === m.a.id || String(q.t) === m.b.id).map(([id, q]) => ({ id: String(id), n: q.n, t: String(q.t), p: q.p || '', sr: sr(id) }));
+    const srs = players.map(x => x.sr).sort((x, y) => y - x), top = srs.slice(0, R.XI).reduce((a, b) => a + b, 0), low = srs.slice(-R.XI).reduce((a, b) => a + b, 0);
+    // 80% of the best possible XI, but never below what the 12 lowest-rated players need (an XI must always be possible)
+    return { players, cap: Math.max(Math.round(top * R.CAP_PCT / 5) * 5, Math.ceil((low + 10) / 5) * 5) };
+  }
+  dxScore(matchId, xi, c) {
+    const rows = this.sql.exec('SELECT player_id, total FROM mvp WHERE match_id=?', String(matchId)).toArray(); if (!rows.length) return null;
+    const v = {}; rows.forEach(r => { v[String(r.player_id)] = +r.total || 0; }); const R = this.dxRules();
+    const out = xi.map(id => { const base = v[id] || 0, mult = id === c ? R.C : 1; return { id, base, mult, pts: Math.round(base * mult * 100) / 100 }; });
+    return { rows: out, total: Math.round(out.reduce((a, r) => a + r.pts, 0) * 100) / 100 };
+  }
+  async dxBoard() {
+    if (this._dxb && Date.now() - this._dxb.at < 30000) return this._dxb.out;
+    const users = {}; this.sql.exec('SELECT mobile, name FROM dx_users').toArray().forEach(u => { users[u.mobile] = { name: u.name, pts: 0, played: 0 }; });
+    const scored = new Set(this.sql.exec('SELECT DISTINCT match_id FROM mvp').toArray().map(r => String(r.match_id)));
+    this.sql.exec('SELECT mobile, match_id, xi, c FROM dx_picks').toArray().forEach(p => { const u = users[p.mobile]; if (!u || !scored.has(String(p.match_id))) return; const s = this.dxScore(p.match_id, JSON.parse(p.xi), p.c); if (s) { u.pts += s.total; u.played++; } });
+    const list = Object.values(users).filter(u => u.played).sort((x, y) => y.pts - x.pts || x.name.localeCompare(y.name));
+    let rank = 0, prev = null; const rows = list.slice(0, 50).map((u, i) => { if (u.pts !== prev) { rank = i + 1; prev = u.pts; } return { rank, name: u.name, pts: Math.round(u.pts * 10) / 10, played: u.played }; });
+    const out = { ok: true, updated: Date.now(), players: Object.keys(users).length, rows };
+    this._dxb = { at: Date.now(), out }; return out;
+  }
+  async dx(fn, b, ip) {
+    const bad = (m, st) => { throw Object.assign(new Error(m), { user: 1, status: st || 400 }); };
+    const mob = mob10(b.mobile); if (!mob) bad('Enter your 10-digit mobile number');
+    const pin = String(b.pin || '').trim(); if (!/^\d{4}$/.test(pin)) bad('Enter a 4-digit PIN');
+    this._dxbad = this._dxbad || new Map(); const f = this._dxbad.get(ip) || { n: 0, t: Date.now() }; if (Date.now() - f.t > 600000) { f.n = 0; f.t = Date.now(); }
+    if (f.n >= 10) bad('Too many wrong PINs. Wait 10 minutes and try again', 429);
+    const h = await sha('dx|' + mob + '|' + pin);
+    let u = this.sql.exec('SELECT mobile, name, pin FROM dx_users WHERE mobile=?', mob).toArray()[0];
+    if (!u) {
+      if (fn !== 'join') bad('Sign in first', 401);
+      const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (name.length < 2) bad('Enter your name');
+      this.sql.exec('INSERT INTO dx_users VALUES (?,?,?,?)', mob, name, h, Date.now()); this.addLog('dx-join', mob.slice(-4), name, '');
+      u = { mobile: mob, name, pin: h };
+    } else if (u.pin !== h) { f.n++; this._dxbad.set(ip, f); bad('Wrong PIN for this mobile number', 401); }
+    if (fn === 'join') return { ok: true, name: u.name };
+    const R = this.dxRules(), sr = await this.dxSR(), fx = this.dxFixtures();
+    if (fn === 'state') {
+      const mine = {}; this.sql.exec('SELECT match_id, xi, c FROM dx_picks WHERE mobile=?', mob).toArray().forEach(p => { mine[p.match_id] = { xi: JSON.parse(p.xi), c: p.c }; });
+      const matches = [];
+      for (const m of fx) {
+        const my = mine[m.id], o = Object.assign({}, m, { mine: my || null });
+        if (m.state === 'open' || my) Object.assign(o, await this.dxPool(m, sr));
+        if (my) o.score = this.dxScore(m.id, my.xi, my.c);
+        matches.push(o);
+      }
+      return { ok: true, name: u.name, rules: R, matches };
+    }
+    if (fn === 'pick') {
+      const m = fx.find(x => x.id === String(b.matchId)) || bad('Match not found');
+      if (m.state !== 'open') bad('Picks are locked: this match has started', 409);
+      const { players, cap } = await this.dxPool(m, sr), P = {}; players.forEach(x => { P[x.id] = x; });
+      const xi = [...new Set((b.xi || []).map(String))], c = String(b.c || '');
+      if (xi.length !== R.XI) bad('Pick ' + R.XI + ' players');
+      if (xi.some(id => !P[id])) bad('A picked player is not in these two squads');
+      const used = xi.reduce((a, id) => a + P[id].sr, 0); if (used > cap) bad('Your XI is over the Skill Rating cap (' + used + ' / ' + cap + ')');
+      for (const t of [m.a, m.b]) { const n = xi.filter(id => P[id].t === t.id).length; if (n < R.MIN_SIDE || n > R.MAX_SIDE) bad('Pick ' + R.MIN_SIDE + ' to ' + R.MAX_SIDE + ' players from ' + t.name); }
+      if (!xi.includes(c)) bad('Choose your Captain');
+      this.sql.exec('INSERT INTO dx_picks VALUES (?,?,?,?,?) ON CONFLICT(mobile,match_id) DO UPDATE SET xi=excluded.xi, c=excluded.c, ts=excluded.ts', mob, m.id, JSON.stringify(xi), c, Date.now());
+      this.addLog('dx-pick', m.id, u.name, mob.slice(-4) + ':' + xi.join(',') + '|c=' + c);
+      return { ok: true, saved: true };
+    }
+    bad('Not found', 404);
   }
 
   // ---------- tournament settings (KNPL keeps its original store and settings) ----------

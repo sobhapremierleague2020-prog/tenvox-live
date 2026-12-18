@@ -1747,7 +1747,7 @@ const DREAM_JOIN = 'https://knplseason7.github.io/knpl7/paw-picks/';
 const QP = new URLSearchParams(location.search);
 let TOUR = (QP.get('t') || '').toLowerCase().replace(/[^a-z0-9-]/g, ''), TC = null, AW = null, TNAME = '';
 const TQ = () => TOUR && TOUR !== 'knpl' ? '?t=' + TOUR : '';
-const isKnpl = () => (TC && TC.type === 'knpl') || /namboodiri|knpl/i.test(TNAME);
+const isKnpl = () => QP.get('t') === 'knpl' || /namboodiri|knpl/i.test(TNAME);   // Dream XI and food counters: KNPL only
 // tournament name, organiser and logo: CricHeroes first, the Award Engine's settings for a Non-KNPL tournament
 let branded = '';
 function brand(T) {

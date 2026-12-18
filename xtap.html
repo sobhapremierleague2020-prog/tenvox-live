@@ -144,6 +144,7 @@ input.txt{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line
   <div class="brand"><b>TENVOX</b> XTAP<small>EVERY CATCH · EVERY SAVE · EVERY CALL</small></div>
   <div class="pill" id="pill" hidden></div>
 </header>
+<div id="demobar" hidden style="background:#F7B500;color:#201600;text-align:center;font:800 12px Poppins,sans-serif;letter-spacing:.06em;padding:6px 10px">PRACTICE MODE · nothing is saved · try every button<br><span class="ml" style="color:#3a2a00;font-size:11px">പരിശീലന മോഡ് · ഒന്നും സേവ് ആകില്ല</span></div>
 <main id="app"></main>
 <div class="veil" id="veil"></div><div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"><div class="w"><b id="tT"></b><span id="tS"></span></div><button id="tU">UNDO</button><div class="bar" id="tB"></div></div>
@@ -161,14 +162,18 @@ const EV = {
 const UNDO_SECS = 30;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Practice mode (xtap.html?demo=1): the same screens on made-up KNPL data, all inside this phone; nothing is sent or saved anywhere.
+const DEMO = /[?&]demo=1\b/.test(location.search);
+const PK = DEMO ? 'xtapDemo_' : '';
 const store = {
-  get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  get: (k, d) => { try { const v = localStorage.getItem(PK + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem(PK + k, JSON.stringify(v)); } catch (e) { } }
 };
 const S = { code: store.get('xtapCode', ''), name: store.get('xtapName', ''), data: null, view: 'list', match: null, tab: 'tap', ev: null, side: null, keeperSide: null, find: '' };
 let queue = store.get('xtapQueue', []);
 
 async function api(fn, body) {
+  if (DEMO) return demoApi(fn, Object.assign({ code: S.code }, body || {}));
   const c = new AbortController(); const t = setTimeout(() => c.abort(), 15000);
   try {
     const r = await fetch(ENGINE + '/xtap/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ code: S.code }, body || {})), signal: c.signal });
@@ -176,6 +181,46 @@ async function api(fn, body) {
     if (!r.ok || !j.ok) { const e = new Error(j.error || ('Server ' + r.status)); e.status = r.status; throw e; }
     return j;
   } finally { clearTimeout(t); }
+}
+
+// ---------- practice mode: a small copy of the Award Engine's XTAP rules, in memory ----------
+const DM = (() => {
+  const FIRST = ['Arjun', 'Vishnu', 'Hari', 'Govind', 'Krishnan', 'Narayanan', 'Sreeraj', 'Akhil', 'Madhav', 'Rahul', 'Sandeep', 'Nikhil', 'Deepak', 'Anand', 'Kiran', 'Rohit', 'Sooraj', 'Adithya', 'Varun', 'Manu', 'Ajay', 'Vivek', 'Gokul', 'Pranav', 'Sanjay', 'Abhijith', 'Jayan', 'Unni'];
+  const T = [{ id: 'A', name: 'Madhura Mavericks' }, { id: 'B', name: 'Kombans of Pataleeputhra' }, { id: 'C', name: 'Kalinga United' }, { id: 'D', name: 'Gandhara Giants' }];
+  const players = {}, jerseys = {};
+  T.forEach((t, ti) => { for (let i = 0; i < 14; i++) { const id = t.id + (i + 1); players[id] = { n: FIRST[(ti * 7 + i) % FIRST.length] + ' ' + 'KNPSMRVGDA'[(i + ti) % 10], p: '', t: t.id }; if (i < 12) jerseys[id] = String([7, 10, 18, 23, 45, 9, 33, 11, 5, 99, 21, 3][i]); } });
+  const xi = t => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n, i) => ({ id: t + n, role: i === 0 ? 'c' : i === 3 ? 'wk' : '' }));
+  const fx = (id, a, b, bat, extra) => Object.assign({ id, round: 'Practice', a: Object.assign({}, T.find(x => x.id === a)), b: Object.assign({}, T.find(x => x.id === b)), battingTeamId: bat, overs: '' }, extra || {});
+  return { players, jerseys, teams: T, ball: 37,
+    live: fx('P1', 'A', 'B', 'A', { a: { id: 'A', name: 'Madhura Mavericks', score: '64/3' }, b: { id: 'B', name: 'Kombans of Pataleeputhra', score: '' } }),
+    ended: fx('P0', 'C', 'D', 'D', { a: { id: 'C', name: 'Kalinga United', score: '92/6' }, b: { id: 'D', name: 'Gandhara Giants', score: '95/4' }, winner: 'Gandhara Giants' }),
+    next: fx('P2', 'D', 'A', null),
+    lineups: { 'P1:B': { xi: xi('B'), src: 'relay' }, 'P0:C': { xi: xi('C'), src: 'relay' }, 'P0:D': { xi: xi('D'), src: 'relay' } },
+    keepers: { 'P1:B': { team_id: 'B', player_id: 'B4', by: 'CricHeroes' } }, events: [], subs: [], fair: {} };
+})();
+async function demoApi(fn, b) {
+  await new Promise(r => setTimeout(r, 120));
+  const bad = m => { const e = new Error(m); e.status = 400; throw e; };
+  if (!/^\d{6}$/.test(String(b.code || ''))) { const e = new Error('Umpire code is not valid'); e.status = 401; throw e; }
+  const who = 'Practice Umpire';
+  if (fn === 'login') return { ok: true, name: who };
+  if (fn === 'state') {
+    DM.ball++; DM.live.overs = Math.floor(DM.ball / 6) + '.' + (DM.ball % 6);
+    const open = { taps: true, marks: true };
+    const matches = [Object.assign({ state: 'live', open }, DM.live), Object.assign({ state: 'ended', open }, DM.ended), Object.assign({ state: 'upcoming', open }, DM.next)];
+    const mine = {}; matches.forEach(m => { mine[m.id] = DM.events.filter(e => e.match_id === m.id).slice().reverse(); });
+    const subs = {}; matches.forEach(m => { subs[m.id] = DM.subs.filter(x => x.match_id === m.id && !x.undone); });
+    return { ok: true, name: who, now: Date.now(), relayAgeSec: 5, matches, players: DM.players, teams: DM.teams, mine, keepers: Object.assign({}, DM.keepers), fair: Object.assign({}, DM.fair), lineups: JSON.parse(JSON.stringify(DM.lineups)), subs, jerseys: Object.assign({}, DM.jerseys) };
+  }
+  if (fn === 'event') { const pts = (EV[b.ev] || bad('Unknown event')).p; if (!DM.events.find(e => e.cid === b.cid)) DM.events.push({ cid: b.cid, ts: b.ts || Date.now(), match_id: String(b.matchId), player_id: String(b.playerId), team_id: String(b.teamId), code: b.ev, pts, over: b.over || '', undone: 0, role: b.role || '' }); return { ok: true, pts }; }
+  if (fn === 'undo') { const e = DM.events.find(x => x.cid === b.cid); if (e) { if (Date.now() - e.ts > 180000) bad('Too late to undo here; ask the admin on the Awards Podium'); e.undone = 1; } return { ok: true }; }
+  if (fn === 'keeper') { DM.keepers[b.matchId + ':' + b.teamId] = { team_id: String(b.teamId), player_id: String(b.playerId), by: who }; return { ok: true }; }
+  if (fn === 'fairplay') { DM.fair[b.matchId + ':' + b.teamId] = { team_id: String(b.teamId), spirit: +b.spirit, clean: +b.clean }; return { ok: true }; }
+  if (fn === 'lineup') { DM.lineups[b.matchId + ':' + b.teamId] = { xi: b.xi, src: who }; return { ok: true }; }
+  if (fn === 'sub') { if (!DM.subs.find(x => x.sid === b.sid)) DM.subs.push({ sid: b.sid, ts: b.ts || Date.now(), match_id: String(b.matchId), team_id: String(b.teamId), out_id: String(b.outId), in_id: String(b.inId), kind: b.kind, by: who }); return { ok: true }; }
+  if (fn === 'unsub') { const x = DM.subs.find(y => y.sid === b.sid); if (x) x.undone = 1; return { ok: true }; }
+  if (fn === 'jersey') { DM.jerseys[b.playerId] = String(b.no); return { ok: true, saved: 1 }; }
+  bad('Not found');
 }
 
 // ---------- offline-safe sending ----------
@@ -254,8 +299,8 @@ function viewLogin(msg) {
   $('#app').innerHTML = `<div class="login"><h1><b>X</b>TAP</h1><p>Enter your 6-digit umpire code<br><span class="ml">നിങ്ങളുടെ 6 അക്ക കോഡ് നൽകുക</span></p>
     <div class="dots">${'<i></i>'.repeat(6)}</div>
     <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => `<button ${k === '' ? 'style="visibility:hidden"' : ''} data-k="${k}">${k}</button>`).join('')}</div>
-    <div class="err" id="err">${esc(msg || '')}</div>
-    <div class="foot"><a href="#" id="adm">Admin: set umpire codes</a></div></div>`;
+    <div class="err" id="err">${esc(msg || '')}</div>${DEMO ? '<div class="hint" style="text-align:center;color:var(--gold)">Practice: type any 6 digits, e.g. 123456</div>' : ''}
+    ${DEMO ? '' : '<div class="foot"><a href="#" id="adm">Admin: set umpire codes</a></div>'}</div>`;
   const dots = [...document.querySelectorAll('.dots i')];
   const draw = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
   document.querySelectorAll('.pad button').forEach(b => b.onclick = async () => {
@@ -266,7 +311,7 @@ function viewLogin(msg) {
       catch (e) { S.code = ''; code = ''; draw(); $('#err').textContent = e.status === 401 || e.status === 429 ? e.message : 'No connection. Try again.'; }
     }
   });
-  $('#adm').onclick = e => { e.preventDefault(); S.view = 'admin'; viewAdmin(); $('#back').hidden = false; };
+  if ($('#adm')) $('#adm').onclick = e => { e.preventDefault(); S.view = 'admin'; viewAdmin(); $('#back').hidden = false; };
 }
 function logout(msg) { S.code = ''; store.set('xtapCode', ''); S.view = 'list'; viewLogin(msg); pill(); }
 
@@ -548,6 +593,7 @@ async function viewAdmin() {
   draw();
 }
 
+if (DEMO) { $('#demobar').hidden = false; document.title = 'TENVOX XTAP · Practice'; }
 render();
 if (S.code) { load(); flush(); }
 </script>

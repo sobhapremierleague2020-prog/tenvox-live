@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 // 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
 const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
 const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -149,18 +149,16 @@ export class AwardStore extends DurableObject {
     this.set('umpires', JSON.stringify(clean)); this.addLog('umpires', 'list', 'admin', clean.map(u => u.name + ' ' + u.mobile.slice(0, 2) + '******' + u.mobile.slice(-2)).join(', '));
     return { ok: true, umpires: clean.map(u => u.name) };
   }
-  // the mobile number must match one on the list, and the name must match that person's name
+  // the mobile number must match one on the list (the name typed is not checked; the name on the list is used)
   // wrong tries are counted per device address: 8 wrong tries in 10 minutes pauses that address for 10 minutes
   umpire(b, ip) {
     this._bad = this._bad || new Map(); const now = Date.now(), f = this._bad.get(ip) || { n: 0, t: now };
     if (now - f.t > 10 * 60000) { f.n = 0; f.t = now; }
     if (f.n >= 8) throw Object.assign(new Error('Too many wrong tries. Wait 10 minutes and try again'), { user: 1, status: 429 });
     const list = JSON.parse(this.get('umpires') || '[]');
-    const mob = mob10(b && b.mobile), nk = nameKey(b && b.name);
+    const mob = mob10(b && b.mobile);
     const u = mob && list.find(x => x.mobile && safeEq(mob, x.mobile));
-    const k = u ? nameKey(u.name) : '';
-    const nameOk = u && nk.length >= 3 && (nk === k || k.startsWith(nk) || nk.startsWith(k) || k.split(' ').includes(nk));
-    if (!nameOk) { f.n++; this._bad.set(ip, f); throw Object.assign(new Error('Name and mobile number do not match an authorised XTAPPER. Ask the admin to add you.'), { user: 1, status: 401 }); }
+    if (!u) { f.n++; this._bad.set(ip, f); throw Object.assign(new Error('This mobile number is not on the XTAPPERS list. Ask the admin to add you.'), { user: 1, status: 401 }); }
     return u.name;
   }
   // a match is open for taps while live, and for 30 minutes after it ends (fair play marks: 3 hours)

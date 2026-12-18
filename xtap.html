@@ -311,7 +311,7 @@ function demoCrease(m, ball) {
 async function demoApi(fn, b) {
   await new Promise(r => setTimeout(r, 80)); await demoData();
   const bad = m => { const e = new Error(m); e.status = 400; throw e; };
-  if (!/^[6-9]\d{9}$/.test(String(b.mobile || '')) || String(b.name || '').trim().length < 3) { const e = new Error('Enter your name and a 10-digit mobile number'); e.status = 401; throw e; }
+  if (!/^[6-9]\d{9}$/.test(String(b.mobile || '')) || String(b.name || '').trim().length < 2) { const e = new Error('Enter your name and a 10-digit mobile number'); e.status = 401; throw e; }
   const who = String(b.name).trim().replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).slice(0, 30);
   if (fn === 'login') return { ok: true, name: who };
   const take = mid => { DM.hold[mid] = who; DM.served[mid] = 1; };
@@ -475,7 +475,7 @@ function viewLogin(msg) {
   $('#lf').onsubmit = async e => {
     e.preventDefault();
     const name = $('#ln').value.trim(), m = mob();
-    if (name.length < 3) { $('#err').textContent = 'Enter your name as given to the admin.'; return $('#ln').focus(); }
+    if (name.length < 2) { $('#err').textContent = 'Enter your name.'; return $('#ln').focus(); }
     if (!/^[6-9]\d{9}$/.test(m)) { $('#err').textContent = 'Enter your 10-digit mobile number.'; return $('#lm').focus(); }
     $('#err').textContent = 'Checking…'; $('#lgo').disabled = true; S.code = m; S.login = name;
     try {
@@ -868,7 +868,7 @@ async function viewAdmin() {
   try { list = (await call({})).list; } catch (e) { sessionStorage.removeItem('xtapAdmin'); return ask(e.status === 401 ? 'That admin key is not right.' : 'No connection.'); }
   const draw = msg => {
     $('#app').innerHTML = `<h2>Admin · XTAPPERS</h2><div class="card">
-      <div class="hint" style="margin-top:0">Only people on this list can sign in to XTAP, with <b style="color:var(--ink)">their name and this mobile number</b>. They can take over a match from each other.</div>
+      <div class="hint" style="margin-top:0">Only people on this list can sign in to XTAP, with <b style="color:var(--ink)">this mobile number</b> (the name shown in XTAP is the one on this list). They can take over a match from each other.</div>
       ${list.map((u, i) => `<div class="urow"><input class="txt" data-i="${i}" data-f="name" value="${esc(u.name)}" placeholder="Name" autocapitalize="words"><input class="txt" data-i="${i}" data-f="mobile" value="${esc(u.mobile || '')}" type="tel" inputmode="numeric" maxlength="17" placeholder="Mobile number"><button data-x="${i}" title="Remove">✕</button></div>`).join('')}
       ${!list.length ? '<div class="empty" style="padding:12px">No XTAPPERS yet. Add the umpires who will tap.</div>' : ''}
       <button class="big ghost" id="add">+ Add XTAPPER</button><button class="big" id="save">Save list</button><div class="err" id="msg" style="color:${msg && msg.ok ? 'var(--green)' : 'var(--red)'}">${esc(msg ? msg.t : '')}</div></div>

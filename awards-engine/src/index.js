@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG } from './awards.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 // 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
 const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
 const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -280,8 +280,12 @@ export class AwardStore extends DurableObject {
     if (fn === 'keeper') {
       if (!b.matchId || !b.teamId || !b.playerId) bad('Keeper details missing');
       if (!this.window(b.matchId).marks) bad('Entry is closed for this match', 409);
-      this.setKeeper(b.matchId, b.teamId, b.playerId, who, Math.min(+b.ts || Date.now(), Date.now()));
-      this.addLog('keeper', b.matchId, who, [b.teamId, b.playerId, +b.ts || Date.now()].join(','));
+      if (b.mode === 'start') {          // CricHeroes / earlier marking was wrong: this player kept from the first ball
+        this.sql.exec('DELETE FROM keeper_log WHERE match_id=? AND team_id=?', String(b.matchId), String(b.teamId));
+        this.sql.exec('DELETE FROM keepers WHERE match_id=? AND team_id=?', String(b.matchId), String(b.teamId));
+        this.setKeeper(b.matchId, b.teamId, b.playerId, who, 0);
+      } else this.setKeeper(b.matchId, b.teamId, b.playerId, who, Math.min(+b.ts || Date.now(), Date.now()));   // keeper changed during the match
+      this.addLog('keeper', b.matchId, who, [b.teamId, b.playerId, b.mode === 'start' ? 'from start' : +b.ts || Date.now()].join(','));
       return { ok: true };
     }
     if (fn === 'captain') {
@@ -512,9 +516,12 @@ export class AwardStore extends DurableObject {
 
   // every keeper change is kept with its time, so keeping credit and debit go to whoever was keeping at that moment
   setKeeper(matchId, teamId, playerId, by, ts) {
-    const m = String(matchId), t = String(teamId), p = String(playerId), at = +ts || Date.now();
-    const cur = this.sql.exec('SELECT player_id FROM keepers WHERE match_id=? AND team_id=?', m, t).toArray()[0];
-    if (cur && cur.player_id === p) return;
+    const m = String(matchId), t = String(teamId), p = String(playerId), at = ts === 0 ? 0 : (+ts || Date.now());
+    const cur = this.sql.exec('SELECT player_id, by FROM keepers WHERE match_id=? AND team_id=?', m, t).toArray()[0];
+    if (cur && cur.player_id === p) {      // same player: an umpire confirming the CricHeroes keeper locks it (later CricHeroes changes no longer move it)
+      if (cur.by === 'CricHeroes' && by !== 'CricHeroes') this.sql.exec('UPDATE keepers SET by=? WHERE match_id=? AND team_id=?', by, m, t);
+      return;
+    }
     this.sql.exec('INSERT INTO keepers VALUES (?,?,?,?,?) ON CONFLICT(match_id,team_id) DO UPDATE SET player_id=excluded.player_id, by=excluded.by, ts=excluded.ts', m, t, p, by, at);
     this.sql.exec('INSERT INTO keeper_log VALUES (?,?,?,?,?)', m, t, p, by, at);
   }
@@ -529,10 +536,11 @@ export class AwardStore extends DurableObject {
     if (cur && cur.xi === text) return { ok: true, unchanged: true };
     this.sql.exec('INSERT INTO lineups VALUES (?,?,?,?,?) ON CONFLICT(match_id,team_id) DO UPDATE SET xi=excluded.xi, src=excluded.src, ts=excluded.ts', String(matchId), String(teamId), text, by, Date.now());
     this.addLog('lineup', matchId, by, teamId + ':' + list.map(p => p.id + (p.role ? '/' + p.role : '')).join(','));
-    // keeper marked on CricHeroes fills the keeper slot, unless an umpire has already confirmed one
+    // XTAP first, CricHeroes otherwise: the keeper marked on CricHeroes is used (and follows CricHeroes changes)
+    // until an umpire marks a keeper in XTAP; from then on the umpire's marking stands
     const wk = list.find(p => p.role === 'wk' || p.role === 'wkc');
-    if (wk && by === 'relay' && !this.sql.exec('SELECT 1 FROM keepers WHERE match_id=? AND team_id=?', String(matchId), String(teamId)).toArray().length)
-      this.setKeeper(matchId, teamId, wk.id, 'CricHeroes', Date.now());
+    const k = this.sql.exec('SELECT player_id, by FROM keepers WHERE match_id=? AND team_id=?', String(matchId), String(teamId)).toArray()[0];
+    if (wk && by === 'relay' && (!k || (k.by === 'CricHeroes' && k.player_id !== wk.id))) this.setKeeper(matchId, teamId, wk.id, 'CricHeroes', k ? Date.now() : 0);
     return { ok: true, stored: true };
   }
   // Jersey numbers are kept per player for the whole tournament

@@ -212,6 +212,7 @@ body.slim .tabs{margin-top:6px}
 #lgo{margin-top:18px}
 .urow{display:grid;grid-template-columns:1.3fr 1fr 40px;gap:6px;margin-bottom:6px}.urow .txt{min-width:0;padding:10px}.urow button{border-radius:10px;background:var(--card2);color:var(--red);font-weight:800}
 .tchip{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:0 auto 12px;padding:4px 12px 4px 4px;border:1.5px solid var(--line);border-radius:99px;font-size:12.5px;font-weight:700}.tchip img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#fff}.tchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg .opt{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:var(--card2);border:1px solid var(--line);margin-bottom:8px}.dlg .opt b{display:block;font-size:14.5px}.dlg .opt span{font-size:12px;color:var(--mute)}.dlg .opt:active{border-color:var(--green)}
 /* toast with undo */
 .toast{position:fixed;left:50%;bottom:18px;z-index:40;transform:translateX(-50%) translateY(140%);width:min(94vw,520px);background:#0b1d3a;border:1px solid var(--green);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);transition:transform .25s;overflow:hidden}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -674,6 +675,15 @@ function fitXI() {
 }
 addEventListener('resize', () => requestAnimationFrame(fitXI));
 const capOf = (m, side) => { const o = (S.data.captains || {})[m.id + ':' + side]; if (o) return String(o.player_id); const lu = S.data.lineups[m.id + ':' + side]; const c = lu && lu.xi.find(p => /c/.test(p.role || '')); return c ? String(c.id) : ''; };
+// a box with a few big choices; resolves with the chosen value, or null on Cancel
+function choose(title, text, opts) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<div class="box"><h3>${title}</h3><p>${text}</p>${opts.map(o => `<button class="opt" data-v="${o[0]}"><b>${o[1]}</b><span>${o[2]}</span></button>`).join('')}<button class="no" style="width:100%;padding:12px;border-radius:12px;margin-top:4px">Cancel</button></div>`;
+    document.body.appendChild(d); const done = v => { d.remove(); res(v); };
+    d.querySelectorAll('.opt').forEach(b => b.onclick = () => done(b.dataset.v)); d.querySelector('.no').onclick = () => done(null); d.onclick = e => { if (e.target === d) done(null); };
+  });
+}
 // a friendly yes/no box (instead of the browser's plain confirm)
 function ask(title, text, yes) {
   return new Promise(res => {
@@ -755,10 +765,14 @@ function openPlayer(m, side, pid, mode) {
       if (isK) return;
       if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the keeper', null, true);
       const was = keeper ? pName(keeper) : 'nobody';
-      if (!await ask('🧤 Change wicket-keeper?', `From <b>${esc(was)}</b> to <b>${esc(pl.n)}</b>.<br>From now on, keeping points go to ${esc(pl.n)}. Points tapped earlier stay with ${esc(was)}.`, 'Yes, make keeper')) return;
+      // two cases: CricHeroes (or the earlier marking) was wrong from the start, or the keeper really changed during the match
+      const mode = await choose('🧤 Make ' + esc(pl.n) + ' the keeper?', `Now marked: <b>${esc(was)}</b>. Which is it?`, [
+        ['start', '✏️ Wrong marking — ' + esc(pl.n) + ' kept from the first ball', 'All keeping points of this match go to ' + esc(pl.n) + '.'],
+        ['now', '⇄ Keeper changed now', 'Points before this stay with ' + esc(was) + '; from now they go to ' + esc(pl.n) + '.']]);
+      if (!mode) return;
       S.data.keepers[m.id + ':' + side] = { team_id: side, player_id: pid, by: S.name };
-      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid, ts: Date.now() } }); saveQ(); flush();
-      closeSheet(); toast('🧤 Keeper changed', pl.n + ' · ' + teamOf(m, side).name); viewMatch();
+      queue.push({ fn: 'keeper', body: { matchId: m.id, teamId: side, playerId: pid, ts: Date.now(), mode } }); saveQ(); flush();
+      closeSheet(); toast(mode === 'start' ? '🧤 Keeper corrected' : '🧤 Keeper changed', pl.n + ' · ' + (mode === 'start' ? 'from the first ball' : 'from now')); viewMatch();
     };
     $('#acap').onclick = async () => {
       if (capOf(m, side) === String(pid)) return;

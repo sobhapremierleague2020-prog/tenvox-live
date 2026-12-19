@@ -90,7 +90,7 @@ const ENGINE = 'https://tenvox-awards.sobhapremierleague2020.workers.dev';
 const TOUR = (new URLSearchParams(location.search).get('t') || 'knpl').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'knpl';
 const TQ = TOUR === 'knpl' ? '' : '?t=' + TOUR;
 const LB = n => (S.D && S.D.labels && S.D.labels[n]) || n;
-const EV = { GC: ['Great catch', 3], DH: ['Direct-hit run-out', 3], SB: ['Saved boundary', 2], OF: ['Outstanding fielding', 1], DC: ['Dropped catch', -2], MF: ['Misfield – boundary', -1] };
+const EV = { GC: ['Great catch', 3], DH: ['Direct-hit run-out', 3], SB: ['Saved boundary', 2], OF: ['Outstanding fielding', 1], XW: ['XHONOUR · The Walk', 0], XR: ['XHONOUR · Rope Truth', 0], XC: ['XHONOUR · Clean Call', 0], XA: ['XHONOUR · The Recall', 0], DC: ['Dropped catch', -2], MF: ['Misfield – boundary', -1] };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ini = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -209,7 +209,7 @@ async function fixPanel(id, el) {
   const m = S.D.matches.find(x => x.matchId === id);
   const inMatch = (S.D.players || []).filter(p => p.team && [m.a, m.b].length);
   el.innerHTML = `<b>Field events tapped</b> <span style="color:var(--mute);font-size:12px">(remove a wrong one or restore it; every change is logged with your reason)</span>
-    ${evs.length ? evs.map(e => `<div class="ev ${e.undone ? 'u' : ''}"><span class="p ${e.pts > 0 ? 'pos' : 'neg'}">${e.pts > 0 ? '+' : ''}${e.pts}</span><span>${esc((EV[e.code] || [e.code])[0])} · <b>${esc(name(e.player_id))}</b> · by ${esc(e.by)}${e.over ? ' · over ' + esc(e.over) : ''}${e.role === 'sub' ? ' · as substitute' : ''}${flag(e)}</span>
+    ${evs.length ? evs.map(e => `<div class="ev ${e.undone ? 'u' : ''}"><span class="p ${e.pts > 0 ? 'pos' : e.pts < 0 ? 'neg' : 'pos'}">${/^X/.test(e.code) ? '🏅' : (e.pts > 0 ? '+' : '') + e.pts}</span><span>${esc((EV[e.code] || [e.code])[0])} · <b>${esc(name(e.player_id))}</b> · by ${esc(e.by)}${e.over ? ' · over ' + esc(e.over) : ''}${e.role === 'sub' ? ' · as substitute' : ''}${flag(e)}</span>
       <button class="b" data-cid="${esc(e.cid)}" data-restore="${e.undone ? 1 : ''}">${e.undone ? 'Restore' : 'Remove'}</button></div>`).join('') : '<div style="color:var(--mute);padding:6px 0">No field events for this match.</div>'}
     <div class="row" style="margin-top:12px"><div><label>Add a missed event · player</label><select id="ap-${id}">${(S.D.players || []).filter(p => S.D.matches).map(p => `<option value="${esc(p.id)}|${esc(p.team)}">${esc(p.name)} (${esc(p.teamName || '')})</option>`).join('')}</select></div>
       <div><label>Event</label><select id="ae-${id}">${Object.entries(EV).map(([k, v]) => `<option value="${k}">${v[0]} (${v[1] > 0 ? '+' : ''}${v[1]})</option>`).join('')}</select></div>
@@ -231,7 +231,7 @@ function brand(tc) {
   el.style.borderColor = tc.theme || ''; document.title = (tc.name || 'TENVOX') + ' · Awards Podium';
 }
 // ---------- SEASON AWARDS ----------
-const SEASON_ORDER = ['Star of the League', 'Best Batter', 'Best Bowler', 'Best Fielder', 'Best Keeper', 'Best Captain', 'Emerging Player', 'Unsung Hero', 'Kayika Sreshta', 'Gouthamam Award', 'Fair Play', 'Fastest Fifty', 'Best Economy', 'Four Square', 'Smashing Sixer'];
+const SEASON_ORDER = ['Star of the League', 'Best Batter', 'Best Bowler', 'Best Fielder', 'Best Keeper', 'Best Captain', 'Emerging Player', 'Unsung Hero', 'Kayika Sreshta', 'Gouthamam Award', 'Fair Play', 'Gentleman Award', 'Fastest Fifty', 'Best Economy', 'Four Square', 'Smashing Sixer'];
 function viewSeason() {
   const se = S.D.season;
   const box = t => { const l = se[t] || [];

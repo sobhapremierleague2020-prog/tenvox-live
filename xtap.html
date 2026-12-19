@@ -59,6 +59,7 @@ h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
 .ev.neg{background:linear-gradient(150deg,#4a1426,#3a0f1e);border-color:#E6396466}.ev.neg .pts{color:var(--red)}
 .ev.sel{outline:3px solid var(--gold);outline-offset:2px}
 .ev.wide{grid-column:span 2;min-height:74px}
+.xhon{display:block;width:100%;margin:10px 0 2px;padding:11px 14px;border-radius:14px;border:1.5px solid #F7B50099;background:linear-gradient(135deg,#3a2c05,#12305C);color:#F4F1EA;text-align:left;font:inherit;font-size:15px;cursor:pointer}.xhon b{color:var(--gold);letter-spacing:.06em}.xhon span{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
 .ball{margin:2px 0 6px;padding:8px 12px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1a;font-size:13px;line-height:1.35}.ball b{color:var(--gold)}.ball span{display:block;font-size:11px;color:var(--mute)}
 .hint{color:var(--mute);font-size:13px;margin:12px 2px 8px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -254,7 +255,12 @@ const EV = {
   SB: { t: 'Saved boundary', ml: 'ബൗണ്ടറി തടഞ്ഞു', p: 2 },
   OF: { t: 'Outstanding fielding', ml: 'മികച്ച ഫീൽഡിങ്', p: 1 },
   DC: { t: 'Dropped catch', ml: 'ക്യാച്ച് വിട്ടു', p: -2 },
-  MF: { t: 'Misfield – boundary given', ml: 'മിസ്ഫീൽഡ് – ബൗണ്ടറി പോയി', p: -1 }
+  MF: { t: 'Misfield – boundary given', ml: 'മിസ്ഫീൽഡ് – ബൗണ്ടറി പോയി', p: -1 },
+  // XHONOUR: true sportsmanship. No field points; each moment adds to the team's Fair Play (max +2 a match) and to the Gentleman award
+  XW: { t: 'The Walk', p: 0, hon: 1, d: 'Given not out, but walked: knew they edged it' },
+  XR: { t: 'Rope Truth', p: 0, hon: 1, d: 'Given out caught, but admitted touching the rope' },
+  XC: { t: 'Clean Call', p: 0, hon: 1, d: 'Given out, but admitted the catch was not clean' },
+  XA: { t: 'The Recall', p: 0, hon: 1, d: 'Withdrew an appeal or called the batter back' }
 };
 const UNDO_SECS = 30;
 const $ = s => document.querySelector(s);
@@ -760,13 +766,20 @@ function openPlayer(m, side, pid, mode) {
     sh.innerHTML = head +
       (jno(pid) ? '' : `<div class="hint" style="margin:0 0 4px">Jersey number (saved for the whole tournament)</div><div class="jin"><input class="txt" id="jn" inputmode="numeric" maxlength="4" placeholder="No."><button id="js">Save</button></div>`) +
       (m.open.taps ? ballLine(m) + `<div class="hint">Tap the points — saved at once <span class="ml">· പോയിന്റ് ടാപ്പ് ചെയ്യുക</span></div>
-      <div class="evs">${Object.entries(EV).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} " data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>` : '<div class="hint" style="color:var(--gold)">Taps are closed for this match.</div>') +
+      <div class="evs">${Object.entries(EV).filter(([k, e]) => !e.hon).map(([k, e], i) => `<button class="ev ${e.p > 0 ? 'pos' : 'neg'} " data-ev="${k}"><span class="pts">${e.p > 0 ? '+' : ''}${e.p}</span><b>${e.t}</b><span class="ml">${e.ml}</span></button>`).join('')}</div>` : '<div class="hint" style="color:var(--gold)">Taps are closed for this match.</div>') +
+      (m.open.taps ? `<button class="xhon" id="axh">🏅 <b>XHONOUR</b><span>Mark true sportsmanship · no points to the player, adds to team Fair Play</span></button>` : '') +
       `<div class="acts" style="grid-template-columns:repeat(4,1fr)">
         <button id="awk" class="${isK ? 'on' : ''}">🧤 ${isK ? 'Keeper ✓' : 'Make keeper'}</button>
         <button id="acap" class="${capOf(m, side) === String(pid) ? 'on' : ''}">© ${capOf(m, side) === String(pid) ? 'Captain ✓' : 'Make captain'}</button>
         ${me.kind === 'sub' ? `<button id="aback">↩ ${esc(pName(me.forId).split(' ')[0])} back</button>` : '<button id="asub">⇄ Substitute</button>'}
         <button id="aimp">⚡ Impact sub</button></div>`;
     sh.querySelectorAll('.ev').forEach(b => b.onclick = () => { closeSheet(); record(m, side, pid, b.dataset.ev, me.kind === 'sub' ? 'sub' : ''); });
+    if ($('#axh')) $('#axh').onclick = async () => {
+      const k = await choose('🏅 XHONOUR · ' + esc(pl.n), 'Mark only when the player admitted something <b>against their own interest</b> that changed, or would have changed, the umpire\'s decision.',
+        Object.entries(EV).filter(([, e]) => e.hon).map(([c, e]) => [c, e.t, e.d]));
+      if (!k) return;
+      closeSheet(); record(m, side, pid, k, me.kind === 'sub' ? 'sub' : '');
+    };
     $('#awk').onclick = async () => {
       if (isK) return;
       if (!m.open.marks) return toast('Entry closed', 'Ask the admin to correct the keeper', null, true);
@@ -832,7 +845,7 @@ function record(m, side, pid, ev, role) {
   (S.data.mine[m.id] = S.data.mine[m.id] || []).unshift({ cid, ts: body.ts, player_id: pid, team_id: side, code: ev, pts: e.p, over: body.over, undone: 0, pending: 1 });
   if (navigator.vibrate) navigator.vibrate(40);
   viewMatch();
-  toast(`${e.p > 0 ? '+' : ''}${e.p}  ${e.t}`, pName(pid) + (role ? ' (substitute)' : '') + (body.over ? ' · over ' + body.over : ''), () => undoTap(m, cid));
+  toast(e.hon ? '🏅 XHONOUR · ' + e.t : `${e.p > 0 ? '+' : ''}${e.p}  ${e.t}`, pName(pid) + (role ? ' (substitute)' : '') + (body.over ? ' · over ' + body.over : ''), () => undoTap(m, cid));
   flush();
 }
 async function undoTap(m, cid) {
@@ -886,8 +899,8 @@ function tabTaps(m, el) {
   el.innerHTML = !list.length ? '<div class="empty">No taps yet for this match.</div>' :
     `<div class="hint">${list.filter(t => !t.undone).length} taps · net ${list.filter(t => !t.undone).reduce((s, t) => s + t.pts, 0)} points</div>` +
     list.map(t => { const e = EV[t.code] || { t: t.code }; const canUndo = !t.undone && now - t.ts < 3 * 60000;
-      return `<div class="tap ${t.undone ? 'undone' : ''}"><span class="p ${t.pts > 0 ? 'pos' : 'neg'}">${t.pts > 0 ? '+' : ''}${t.pts}</span>
-        <div class="w"><b>${esc(e.t)} · ${esc(pName(t.player_id))}</b><span>${new Date(t.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${t.over ? ' · over ' + esc(t.over) : ''}${t.undone ? ' · undone' : ''}${queue.find(q => q.body.cid === t.cid) ? ' · waiting to send' : ''}</span></div>
+      return `<div class="tap ${t.undone ? 'undone' : ''}"><span class="p ${t.pts < 0 ? 'neg' : 'pos'}">${e.hon ? '🏅' : (t.pts > 0 ? '+' : '') + t.pts}</span>
+        <div class="w"><b>${e.hon ? 'XHONOUR · ' : ''}${esc(e.t)} · ${esc(pName(t.player_id))}</b><span>${new Date(t.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${t.over ? ' · over ' + esc(t.over) : ''}${t.undone ? ' · undone' : ''}${queue.find(q => q.body.cid === t.cid) ? ' · waiting to send' : ''}</span></div>
         ${canUndo ? `<button data-c="${esc(t.cid)}">Undo</button>` : ''}</div>`; }).join('') +
     '<div class="foot">Undo here works for 3 minutes. After that, ask the admin to correct it on the Awards Podium.</div>';
   el.querySelectorAll('.tap button').forEach(b => b.onclick = () => undoTap(m, b.dataset.c));

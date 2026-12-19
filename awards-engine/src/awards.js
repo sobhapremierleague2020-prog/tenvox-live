@@ -5,6 +5,7 @@
 
 export const CONFIG = {
   minMatches: 3,                          // season awards: at least 3 matches
+  honour: { pts: 1, capPerMatch: 2 },     // XHONOUR: every moment is recorded; each adds +1 to the team's Fair Play in that match, at most +2 per match
   refPerf: 16, refTop: 3, refBoost: 1.05, // Skill Rating references: Performance = top 16 average, Win-Impact / Awards / Field = top 3 average, each x1.05
   matchAwardPts: { star: 5, starFinal: 8, gameChanger: 3, salute: 2, risingStar: 2 },   // points each match award adds to the Awards part
   starOfMatch: { mvp: 60, win: 20, field: 20, fallbackMvp: 50, fallbackWin: 50 },
@@ -26,6 +27,8 @@ const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
 const balls = o => { const [a, b] = String(o || '0').split('.'); return num(a) * 6 + num(b); };
 const r2 = v => Math.round(v * 100) / 100;
 const byDesc = (f, ...tb) => (x, y) => { const d = f(y) - f(x); if (d) return d; for (const t of tb) { const e = t(y) - t(x); if (e) return e; } return String(x.id).localeCompare(String(y.id)); };
+
+export const HONOUR = { XW: 'The Walk', XR: 'Rope Truth', XC: 'Clean Call', XA: 'The Recall' };   // XHONOUR moments (no field points)
 
 // ---------- XTAP +3 taps checked against the CricHeroes scorecard ----------
 // A Great catch must match a catch by that fielder, a Direct-hit run-out a run-out naming that fielder,
@@ -221,10 +224,20 @@ export function computeAwards(D, cfgIn) {
   const fifties = []; L.forEach(p => p.inns.filter(i => i.r >= 50).forEach(i => fifties.push({ p, i })));
   season['Fastest Fifty'] = fifties.sort((x, y) => x.i.b - y.i.b || y.i.r - x.i.r).slice(0, 5).map((x, i) => ({ rank: i + 1, id: x.p.id, name: x.p.name, team: x.p.team, score: x.i.b, parts: { Innings: x.i.r + ' off ' + x.i.b, check: 'balls for the whole innings; confirm balls-to-50 on CricHeroes' }, matches: x.p.m }));
 
-  // ---- Fair Play (team average of both umpires' marks out of 10) ----
-  const fpT = {}; (D.fair || []).forEach(f => { const t = String(f.team_id); (fpT[t] = fpT[t] || []).push(num(f.spirit) + num(f.clean)); });
+  // ---- Fair Play: per match, the average of the umpires' marks out of 10, plus the XHONOUR bonus (+1 a moment, at most +2 a match) ----
   const teamName = t => ((D.teams || []).find(x => String(x.id) === t) || {}).name || (matches.find(m => String(m.a.id) === t) || {}).a?.name || (matches.find(m => String(m.b.id) === t) || {}).b?.name || 'Team ' + t;
-  season['Fair Play'] = Object.entries(fpT).map(([t, v]) => ({ id: t, name: teamName(t), team: t, score: r2(sum(v) / v.length), parts: { 'Marks given': v.length, Average: r2(sum(v) / v.length) + ' / 10' } })).sort(byDesc(x => x.score)).slice(0, 5).map((x, i) => Object.assign(x, { rank: i + 1, kind: 'team' }));
+  const hon = (D.events || []).filter(e => HONOUR[e.code] && !e.undone), HN = C.honour || { pts: 1, capPerMatch: 2 };
+  const fpM = {}; (D.fair || []).forEach(f => { const k = f.match_id + '|' + f.team_id; (fpM[k] = fpM[k] || []).push(num(f.spirit) + num(f.clean)); });
+  const FP = {}; Object.entries(fpM).forEach(([k, v]) => { const [mid, t] = k.split('|'); const n = hon.filter(e => String(e.match_id) === mid && String(e.team_id) === t).length; (FP[t] = FP[t] || []).push({ base: sum(v) / v.length, bonus: Math.min(HN.capPerMatch, n * HN.pts), n }); });
+  season['Fair Play'] = Object.entries(FP).map(([t, v]) => { const base = sum(v.map(x => x.base)) / v.length, bonus = sum(v.map(x => x.bonus)) / v.length, n = sum(v.map(x => x.n));
+    return { id: t, name: teamName(t), team: t, score: r2(base + bonus), parts: { 'Matches marked': v.length, "Umpires' marks": r2(base) + ' / 10', 'XHONOUR bonus': '+' + r2(bonus) + ' a match', 'XHONOUR moments': n } }; })
+    .sort(byDesc(x => x.score)).slice(0, 5).map((x, i) => Object.assign(x, { rank: i + 1, kind: 'team' }));
+
+  // ---- Gentleman award: the most XHONOUR moments (true sportsmanship) in the season; ties go to the earlier moment ----
+  const HP = {}; hon.forEach(e => { const id = String(e.player_id); (HP[id] = HP[id] || []).push(e); });
+  season['Gentleman Award'] = Object.entries(HP).map(([id, v]) => { const p = P.get(id) || {}, kinds = {}; v.forEach(e => { kinds[HONOUR[e.code]] = (kinds[HONOUR[e.code]] || 0) + 1; });
+    return { id, name: p.name || (info[id] && (info[id].n || info[id].name)) || 'Player ' + id, team: p.team || String(v[0].team_id), score: v.length, first: Math.min(...v.map(e => num(e.ts))), parts: Object.assign({ 'XHONOUR moments': v.length }, kinds), matches: p.m }; })
+    .sort((a, b) => b.score - a.score || a.first - b.first).slice(0, 5).map((x, i) => { delete x.first; return Object.assign(x, { rank: i + 1 }); });
   const spread = []; matches.forEach(m => [m.a.id, m.b.id].forEach(t => { const v = (D.fair || []).filter(f => String(f.match_id) === String(m.id) && String(f.team_id) === String(t)); if (v.length >= 2) { const s = v.map(f => num(f.spirit) + num(f.clean)); if (Math.max(...s) - Math.min(...s) >= 3) spread.push(`${teamName(String(t))} in ${m.a.name} v ${m.b.name}: umpires' marks differ (${s.join(' v ')})`); } }));
   spread.forEach(s => notes.push('Fair Play spread: ' + s));
 

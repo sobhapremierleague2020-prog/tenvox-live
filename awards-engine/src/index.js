@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { computeAwards, CONFIG, tapCheck } from './awards.js';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 // 10-digit Indian mobile (drops +91 / 0 / spaces); '' if not valid
 const mob10 = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : ''; };
 const nameKey = v => String(v == null ? '' : v).toLowerCase().replace(/[^a-z\u0d00-\u0d7f ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -26,7 +26,7 @@ async function sha(text) {
   return [...new Uint8Array(d)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 // Field Impact points (KNPL-7 awards deck): great catch, direct-hit run-out, saved boundary, dropped catch, misfield costing a boundary
-const POINTS = { GC: 3, DH: 3, SB: 2, OF: 1, DC: -2, MF: -1 };
+const POINTS = { GC: 3, DH: 3, SB: 2, OF: 1, DC: -2, MF: -1, XW: 0, XR: 0, XC: 0, XA: 0 };   // X* = XHONOUR moments: no field points, they feed Fair Play and the Gentleman award
 const OF_CAP = 2;   // Outstanding fielding (+1): at most 2 per player per match
 const titleCase = s => String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
 const safeEq = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && a.length > 0 && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
@@ -67,7 +67,7 @@ const tourId = v => { const s = String(v || '').toLowerCase().trim(); return /^[
 const storeOf = (env, t) => env.STORE.get(env.STORE.idFromName(t === 'knpl' ? 'tournament' : 't:' + t));
 const registry = env => env.STORE.get(env.STORE.idFromName('registry'));
 // awards each kind of tournament can run; a Non-KNPL tournament has no Player Card, categories or KNPL history
-const ALL_AWARDS = ['Star of the Match', 'Game Changer', 'Salute', 'Rising Star of the Match', 'Star of the League', 'Best Batter', 'Best Bowler', 'Best Fielder', 'Best Keeper', 'Emerging Player', 'Unsung Hero', 'Kayika Sreshta', 'Gouthamam Award', 'Four Square', 'Smashing Sixer', 'Best Economy', 'Fastest Fifty', 'Fair Play', 'Best Captain', 'Russet Cap XI'];
+const ALL_AWARDS = ['Star of the Match', 'Game Changer', 'Salute', 'Rising Star of the Match', 'Star of the League', 'Best Batter', 'Best Bowler', 'Best Fielder', 'Best Keeper', 'Emerging Player', 'Unsung Hero', 'Kayika Sreshta', 'Gouthamam Award', 'Four Square', 'Smashing Sixer', 'Best Economy', 'Fastest Fifty', 'Fair Play', 'Gentleman Award', 'Best Captain', 'Russet Cap XI'];
 const NEEDS = { 'Rising Star of the Match': 'categories', 'Unsung Hero': 'categories', 'Emerging Player': 'player', 'Kayika Sreshta': 'player', 'Gouthamam Award': 'knpl', 'Best Captain': 'captain' };
 const KNPL_CFG = { type: 'knpl', name: 'KNPL', season: '7', org: 'Kerala Namboodiris Premier League', theme: '#F7B500', sources: { cricheroes: true, xtap: true, player: true, jersey: true, history: true, categories: true, captain: true }, awards: {} };
 
@@ -505,7 +505,7 @@ export class AwardStore extends DurableObject {
     if (need === 'knpl') return c.type === 'knpl';
     return !(need && s[need] === false);
   }
-  labels() { const c = this.tcfg(), o = {}; ALL_AWARDS.forEach(n => { const a = (c.awards || {})[n]; o[n] = (a && a.label) || (c.type !== 'knpl' && n === 'Russet Cap XI' ? 'Team of the Tournament' : n); }); return o; }
+  labels() { const c = this.tcfg(), o = {}; ALL_AWARDS.forEach(n => { const a = (c.awards || {})[n]; o[n] = (a && a.label) || (c.type !== 'knpl' && n === 'Russet Cap XI' ? 'Team of the Tournament' : n === 'Gentleman Award' ? (c.type === 'knpl' ? 'Gentleman of KNPL-' + (c.season || '7') : 'Gentleman of ' + (c.name || 'the Tournament')) : n); }); return o; }
   publicCfg() {
     const c = this.tcfg(), logo = this.get('logo');
     return { ok: true, id: c.id || 'knpl', type: c.type, name: c.name, season: c.season, org: c.org, theme: c.theme || '#18C97A', chLink: c.chLink || '', sources: c.sources || {},
